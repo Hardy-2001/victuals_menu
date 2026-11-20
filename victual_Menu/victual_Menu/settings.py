@@ -223,24 +223,6 @@ STORAGES = {
 # ☁️ PERMANENT CLOUD MEDIA STORAGE CONFIGURATION MATRIX
 # ==============================================================================
 
-CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': 'bggsbtry',
-    'API_KEY': '964211934149961',     # Keep your real API key here
-    'API_SECRET': 'vlcCeXeVICjEoMNWMes_j_GKRDM', # Keep your real API secret here
-}
-
-STORAGES = {
-    "default": {
-        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
-    },
-    # 🟢 FIXED: Switched to standard StaticFilesStorage to ignore broken dead links in older apps!
-    "staticfiles": {
-        "BACKEND": "whitenoise.storage.StaticFilesStorage",
-    },
-}
-
-GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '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')
-
 # 🟢 FIXED: Synchronized matching compatibility layer to drop strict compression failure crashes
 
 
