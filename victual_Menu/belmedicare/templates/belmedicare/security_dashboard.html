@@ -1,0 +1,186 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Security Dashboard | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Security Dashboard{% endblock %}
+
+{% block content %}
+<!-- 👑 DYNAMIC WELCOME HERO CANOPY BANNER (EXACT LAYOUT SYNC) -->
+<div class="dashboard-banner-welcome-canopy" style="background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); {% if hospital_config.hero_banner_image %}background-image: url('{{ hospital_config.hero_banner_image.url }}'); background-size: cover; background-position: center;{% endif %}">
+    <!-- 🟢 REAL FIELD TAGS: Synchronized straight from your active multi-tenant records! -->
+    <h2>{{ hospital_config.hero_title }}</h2>
+    <p>{{ hospital_config.hero_subtitle }}</p>
+</div>
+
+<!-- 📊 NUMERICAL TOTALS STATUS HIGHLIGHT CARDS LEDGER (SECURITY METRICS DECK) -->
+<div class="numerical-metrics-quad-grid-matrix" style="margin-bottom: 30px;">
+
+    <!-- Box 1: Dynamic Monthly Fuel Spent -->
+    <div class="summary-metric-card-box">
+        <div class="card-metric-data-lines">
+            <span>Total Fuel Spent (Monthly)</span>
+            <!-- 🌟 Clean numeric output ensures your automated dashboard JS counter animates smoothly -->
+            <h3>₦{{ total_fuel_spent }}</h3>
+            <span class="neutral-growth-trend"><i class="fa-solid fa-chart-line"></i> Live aggregate sync</span>
+        </div>
+        <div class="metric-accent-icon-wrapper color-blue"><i class="fa-solid fa-gas-pump"></i></div>
+    </div>
+
+    <!-- Box 2: Dynamic Monthly Maintenance Expenses -->
+    <div class="summary-metric-card-box">
+        <div class="card-metric-data-lines">
+            <span>Total Maintenance Expenses</span>
+            <h3>₦{{ total_maintenance_spent }}</h3>
+            <span class="neutral-growth-trend"><i class="fa-solid fa-chart-line"></i> Live aggregate sync</span>
+        </div>
+        <div class="metric-accent-icon-wrapper color-green"><i class="fa-solid fa-gears"></i></div>
+    </div>
+
+    <!-- Box 3: Active Incidents Logged This Month -->
+    <div class="summary-metric-card-box">
+        <div class="card-metric-data-lines">
+            <span>Active Incidents Logged</span>
+            <h3>{{ active_incidents_count }}</h3>
+            <span class="neutral-growth-trend"><i class="fa-solid fa-shield-halved"></i> Monthly tracking</span>
+        </div>
+        <div class="metric-accent-icon-wrapper color-purple"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    </div>
+
+    <!-- Box 4: Active Visitor Passes Issued -->
+    <div class="summary-metric-card-box">
+        <div class="card-metric-data-lines">
+            <span>Active Visitor Gate Passes</span>
+            <h3>{{ active_visitor_passes }}</h3>
+            <span class="neutral-growth-trend"><i class="fa-solid fa-users"></i> Monthly gate count</span>
+        </div>
+        <div class="metric-accent-icon-wrapper color-emerald"><i class="fa-solid fa-id-card-clip"></i></div>
+    </div>
+</div>
+
+
+
+
+<!-- =========================================================================
+     📬 COMMUNICATION CENTER: TWO-COLUMN MESSAGING SPLIT DECK
+     ========================================================================= -->
+
+{% include 'belmedicare/includes/shift_comms_panel.html' %}
+
+
+
+<!-- =========================================================================
+     🎛️ ADVANCED HMS CONTROLS QUAD-TAB CANVAS DECK ASSEMBLY (SECURITY DECK)
+     ========================================================================= -->
+<div class="hms-tabbed-deck-container" style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; box-shadow: var(--shadow-soft-elevation); overflow: hidden;">
+
+    <!-- 🎚️ Tab Buttons Navigation row bar -->
+    <div class="tab-triggers-strip-row" style="background-color: var(--bg-canvas-gray); border-bottom: 1px solid var(--border-light-gray); display: flex; padding: 0 10px;">
+        <button class="hms-tab-btn active-tab-btn" onclick="switchHospitalTab(event, 'sec-fuel')" style="padding: 16px 24px; background: none; border: none; font-family: var(--font-stack-sans); font-size: 13px; font-weight: 700; color: var(--primary-blue); border-bottom: 3px solid var(--primary-blue); cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-gas-pump"></i> Fuel / Expense Logs
+        </button>
+        <button class="hms-tab-btn" onclick="switchHospitalTab(event, 'sec-visitor')" style="padding: 16px 24px; background: none; border: none; font-family: var(--font-stack-sans); font-size: 13px; font-weight: 700; color: var(--sidebar-text-muted); cursor: pointer; transition: all 0.2s ease; border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-id-card-clip"></i> Visitor Registry
+        </button>
+        <button class="hms-tab-btn" onclick="switchHospitalTab(event, 'sec-handover')" style="padding: 16px 24px; background: none; border: none; font-family: var(--font-stack-sans); font-size: 13px; font-weight: 700; color: var(--sidebar-text-muted); cursor: pointer; transition: all 0.2s ease; border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-clipboard-user"></i> Shift Handover
+        </button>
+
+    </div>
+
+    <!-- 📥 Tab Content Windows Stages Deck Panel Layouts -->
+    <div class="tab-panes-deck-wrapper" style="padding: 24px;">
+
+        <!-- ⛽ SUB-TAB 1: DYNAMIC FUEL / EXPENSE ENTRIES -->
+        <div id="sec-fuel" class="hms-tab-pane-view">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border-light-gray); color: var(--sidebar-text-muted); font-weight: 700;">
+                        <th style="padding: 10px 12px;">Logged Date</th>
+                        <th style="padding: 10px 12px;">Item / Activity Description</th>
+                        <th style="padding: 10px 12px;">Operational Status</th>
+                        <th style="padding: 10px 12px; text-align: right;">Cost Charge (₦)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in security_logs_list %}
+                        {% if log.log_category == 'fuel' or log.log_category == 'maintenance' %}
+                        <tr style="border-bottom: 1px solid var(--border-light-gray);">
+                            <td style="padding: 12px; color: var(--sidebar-text-muted); white-space: nowrap;">{{ log.recorded_at|date:"d M Y" }}</td>
+                            <td style="padding: 12px; font-weight: 600; color: var(--text-navy-charcoal);">
+                                {% if log.log_category == 'fuel' %}
+                                    <i class="fa-solid fa-gas-pump" style="margin-right:8px; color: #f59e0b;"></i>
+                                {% else %}
+                                    <i class="fa-solid fa-wrench" style="margin-right:8px; color: #3b82f6;"></i>
+                                {% endif %}
+                                {{ log.entry_description }}
+                            </td>
+                            <td style="padding: 12px;">
+                                <span style="color: var(--trend-positive-emerald); background: #e6fbf4; padding: 2px 6px; border-radius:4px; font-size: 11px; font-weight: 700; text-transform: uppercase;">VERIFIED</span>
+                            </td>
+                            <td style="padding: 12px; text-align: right; font-weight: 700; color: var(--text-navy-charcoal);">₦{{ log.log_expense_amount }}</td>
+                        </tr>
+                        {% endif %}
+                    {% empty %}
+                        <tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--sidebar-text-muted); font-style: italic;">No operational logs loaded.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 🪪 SUB-TAB 2: DYNAMIC VISITOR REGISTRY LOG -->
+        <div id="sec-visitor" class="hms-tab-pane-view" style="display: none;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border-light-gray); color: var(--sidebar-text-muted); font-weight: 700;">
+                        <th style="padding: 10px 12px;">Check-In Time</th>
+                        <th style="padding: 10px 12px;">Visitor & Purpose</th>
+                        <th style="padding: 10px 12px;">Credentials / Badge</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in security_logs_list %}
+                        {% if log.log_category == 'visitor' %}
+                        <tr style="border-bottom: 1px solid var(--border-light-gray);">
+                            <td style="padding: 12px; color: var(--sidebar-text-muted); white-space: nowrap;">{{ log.recorded_at|date:"d M Y, h:i A" }}</td>
+                            <td style="padding: 12px; font-weight: 600; color: var(--text-navy-charcoal);">{{ log.entry_description }}</td>
+                            <td style="padding: 12px;"><span style="background:#e6fbf4; color:#047857; padding:4px 8px; border-radius:4px; font-weight:700;">{{ log.log_meta_data }}</span></td>
+                        </tr>
+                        {% endif %}
+                    {% empty %}
+                        <tr><td colspan="3" style="padding: 24px; text-align: center; color: var(--sidebar-text-muted); font-style: italic;">No active visitors logged today.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 📋 SUB-TAB 3: DYNAMIC SHIFT HANDOVER MATRIX -->
+        <div id="sec-handover" class="hms-tab-pane-view" style="display: none;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border-light-gray); color: var(--sidebar-text-muted); font-weight: 700;">
+                        <th style="padding: 10px 12px;">Relief Time</th>
+                        <th style="padding: 10px 12px;">Duty Handshake Report Notes</th>
+                        <th style="padding: 10px 12px;">Exchange Officers</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in security_logs_list %}
+                        {% if log.log_category == 'handover' %}
+                        <tr style="border-bottom: 1px solid var(--border-light-gray);">
+                            <td style="padding: 12px; color: var(--sidebar-text-muted); white-space: nowrap;">{{ log.recorded_at|date:"d M Y, h:i A" }}</td>
+                            <td style="padding: 12px; color: var(--text-navy-charcoal);">{{ log.entry_description }}</td>
+                            <td style="padding: 12px; font-weight: 700; color: var(--primary-blue);">{{ log.log_meta_data }}</td>
+                        </tr>
+                        {% endif %}
+                    {% empty %}
+                        <tr><td colspan="3" style="padding: 24px; text-align: center; color: var(--sidebar-text-muted); font-style: italic;">No shift handover transactions recorded.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+
+
+    </div>
+</div>
+{% endblock %}

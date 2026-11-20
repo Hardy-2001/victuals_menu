@@ -1,0 +1,272 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Login | {{ hospital_config.hero_title }}</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body.hms-login-stage {
+            min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 14px;
+            background-color: #0f172a;
+            {% if hospital_config.hero_banner_image %}
+            background-image: linear-gradient(135deg, rgba(15, 23, 42, 0.78) 0%, rgba(13, 148, 136, 0.45) 100%), url('{{ hospital_config.hero_banner_image.url }}');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            {% else %}
+            background-image: radial-gradient(circle at top left, #1e293b 0%, #0f172a 55%, #042f2e 100%);
+            {% endif %}
+        }
+        .hms-login-card {
+            width: 100%;
+            max-width: 440px;
+            background: rgba(248, 250, 252, 0.97);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 22px;
+            padding: 28px 26px 26px 26px;
+            box-shadow: 0 25px 55px rgba(2, 6, 23, 0.45);
+        }
+        .hms-role-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        @media (max-width: 420px) {
+            .hms-login-card {
+                padding: 22px 18px;
+            }
+            .hms-role-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .hms-role-pill {
+            border: 1px solid #cbd5e1;
+            background: #e2e8f0;
+            color: #334155;
+            border-radius: 999px;
+            padding: 8px 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+        .hms-role-pill:hover {
+            background: #cbd5e1;
+            color: #0f172a;
+        }
+        .hms-role-pill.active-role {
+            background: #0c4a6e;
+            color: #ffffff;
+            border-color: #0c4a6e;
+            box-shadow: 0 3px 10px rgba(12, 74, 110, 0.25);
+        }
+    </style>
+</head>
+<body class="hms-login-stage">
+
+    <div class="hms-login-card">
+
+        <!-- 🏥 DYNAMIC BRANDING HEADER (100% FROM DJANGO ADMIN) -->
+        <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 22px;">
+            {% if hospital_config.hospital_logo %}
+                <img src="{{ hospital_config.hospital_logo.url }}" alt="{{ hospital_config.hero_title }}" style="width: 52px; height: 52px; object-fit: contain; border-radius: 12px; background: #ffffff; padding: 4px; border: 1px solid #e2e8f0; flex-shrink: 0;">
+            {% else %}
+                <div style="width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #0d9488 0%, #0369a1 100%); color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 6px 14px rgba(13, 148, 136, 0.25);">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7V2z"/></svg>
+                </div>
+            {% endif %}
+
+            <div style="min-width: 0;">
+                <h1 style="font-size: 19px; font-weight: 800; color: #0c4a6e; line-height: 1.2; word-break: break-word;">
+                    {{ hospital_config.hero_title }}
+                </h1>
+                <p style="font-size: 12.5px; font-weight: 600; color: #64748b; margin-top: 3px;">
+                    {{ hospital_config.hero_subtitle|default:"Secure Staff Portal" }}
+                </p>
+            </div>
+        </div>
+
+        {% if error_message %}
+        <div style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 11px; padding: 10px 13px; font-size: 12.5px; font-weight: 700; margin-bottom: 16px; line-height: 1.4;">
+            {{ error_message }}
+        </div>
+        {% endif %}
+
+        <form method="POST" id="hms-gateway-login-form">
+            {% csrf_token %}
+            <input type="hidden" name="selected_functional_role" id="selected-functional-role-input" value="doctor">
+
+            <!-- Staff ID or Username Input -->
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 11px; padding: 9px 13px; margin-bottom: 12px;">
+                <label for="login-username-input" style="display: block; font-size: 11px; font-weight: 800; color: #334155; margin-bottom: 2px;">
+                    Staff ID or Username
+                </label>
+                <input type="text" id="login-username-input" name="username" required autocomplete="username" placeholder="Enter your staff ID or username" style="width: 100%; border: none; outline: none; font-size: 13.5px; font-weight: 600; color: #0f172a; background: transparent;">
+            </div>
+
+            <!-- Password Input + Show/Hide Eye Button -->
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 11px; padding: 9px 13px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <div style="flex: 1; min-width: 0;">
+                    <label for="login-password-input" style="display: block; font-size: 11px; font-weight: 800; color: #334155; margin-bottom: 2px;">
+                        Password
+                    </label>
+                    <input type="password" id="login-password-input" name="password" required autocomplete="current-password" placeholder="Enter your password" style="width: 100%; border: none; outline: none; font-size: 13.5px; font-weight: 600; color: #0f172a; background: transparent;">
+                </div>
+                <button type="button" onclick="toggleLoginPasswordVisibility()" title="Show / Hide Password" style="background: none; border: none; color: #64748b; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; justify-content: center;">
+                    <svg id="login-eye-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+            </div>
+            <!-- Select Role Pill Matrix -->
+            <div style="margin-bottom: 16px;">
+                <div style="font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 9px;">
+                    Select Role
+                </div>
+                <div class="hms-role-grid">
+                    <button type="button" class="hms-role-pill active-role" data-role="doctor" onclick="selectLoginRolePill(this)">Doctor</button>
+                    <button type="button" class="hms-role-pill" data-role="nurse" onclick="selectLoginRolePill(this)">Nurse</button>
+                    <button type="button" class="hms-role-pill" data-role="front_desk" onclick="selectLoginRolePill(this)">Reception</button>
+                    <button type="button" class="hms-role-pill" data-role="admin" onclick="selectLoginRolePill(this)">Admin</button>
+                    <button type="button" class="hms-role-pill" data-role="pharmacy" onclick="selectLoginRolePill(this)">Pharmacy</button>
+                    <button type="button" class="hms-role-pill" data-role="laboratory" onclick="selectLoginRolePill(this)">Lab</button>
+                    <button type="button" class="hms-role-pill" data-role="radiography" onclick="selectLoginRolePill(this)">Radiography</button>
+                    <button type="button" class="hms-role-pill" data-role="security" onclick="selectLoginRolePill(this)">Security</button>
+                </div>
+            </div>
+
+            <!-- Remember Me Row -->
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; font-size: 12px;">
+                <label style="display: inline-flex; align-items: center; gap: 7px; color: #475569; font-weight: 600; cursor: pointer;">
+                    <input type="checkbox" id="login-remember-me" style="width: 15px; height: 15px; accent-color: #0d9488; cursor: pointer;">
+                    Remember me
+                </label>
+                <span style="color: #64748b; font-weight: 600;">Authorized Staff Only</span>
+            </div>
+
+                        <!-- Primary Teal Sign In CTA -->
+            <button type="submit" style="width: 100%; background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: #ffffff; border: none; border-radius: 12px; padding: 13px 18px; font-size: 15.5px; font-weight: 800; letter-spacing: 0.2px; cursor: pointer; box-shadow: 0 8px 20px rgba(13, 148, 136, 0.28);">
+                Sign In
+            </button>
+
+            <!-- Red Patient Login Trigger Link -->
+            <div style="text-align: center; margin-top: 16px;">
+                <button type="button" onclick="openPatientLoginModal()" style="background: none; border: none; color: #dc2626; font-size: 14px; font-weight: 800; cursor: pointer; text-decoration: none; padding: 4px 10px;">
+                    Patient Login
+                </button>
+            </div>
+        </form>
+
+    </div>
+
+    <!-- ❤️ PATIENT LOGIN POPUP MODAL -->
+    <div id="hms-patient-login-modal" style="display: {% if patient_error_message %}flex{% else %}none{% endif %}; position: fixed; inset: 0; width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+        <div style="width: 100%; max-width: 410px; background: #f8fafc; border-radius: 22px; padding: 26px 24px; box-shadow: 0 25px 55px rgba(2, 6, 23, 0.45); position: relative;">
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px;">
+                <div>
+                    <h2 style="font-size: 21px; font-weight: 800; color: #0c4a6e; margin: 0;">Patient Login</h2>
+                    <p style="font-size: 13px; color: #64748b; font-weight: 500; margin-top: 3px;">Login to your personal health portal</p>
+                </div>
+                <button type="button" onclick="closePatientLoginModal()" style="background: none; border: none; font-size: 24px; line-height: 1; color: #64748b; cursor: pointer; padding: 2px 6px;">&times;</button>
+            </div>
+
+            {% if patient_error_message %}
+            <div style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 11px; padding: 10px 13px; font-size: 12.5px; font-weight: 700; margin-bottom: 14px;">
+                {{ patient_error_message }}
+            </div>
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="login_mode" value="patient_portal">
+
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 11px; padding: 9px 13px; margin-bottom: 12px;">
+                    <label for="patient-id-input" style="display: block; font-size: 11px; font-weight: 800; color: #334155; margin-bottom: 2px;">
+                        Patient ID or Phone Number
+                    </label>
+                    <input type="text" id="patient-id-input" name="patient_identifier" required placeholder="Enter patient ID or phone" style="width: 100%; border: none; outline: none; font-size: 13.5px; font-weight: 600; color: #0f172a; background: transparent;">
+                </div>
+
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 11px; padding: 9px 13px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                    <div style="flex: 1; min-width: 0;">
+                        <label for="patient-pwd-input" style="display: block; font-size: 11px; font-weight: 800; color: #334155; margin-bottom: 2px;">
+                            Password
+                        </label>
+                        <input type="password" id="patient-pwd-input" name="patient_password" required placeholder="Enter your password" style="width: 100%; border: none; outline: none; font-size: 13.5px; font-weight: 600; color: #0f172a; background: transparent;">
+                    </div>
+                    <button type="button" onclick="togglePatientPasswordVisibility()" title="Show / Hide Password" style="background: none; border: none; color: #64748b; cursor: pointer; padding: 4px;">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 12px;">
+                    <label style="display: inline-flex; align-items: center; gap: 7px; color: #475569; font-weight: 600; cursor: pointer;">
+                        <input type="checkbox" style="width: 15px; height: 15px; accent-color: #0d9488;">
+                        Remember me
+                    </label>
+                    <span style="color: #0c4a6e; font-weight: 700;">Forgot Password</span>
+                </div>
+
+                <button type="submit" style="width: 100%; background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: #ffffff; border: none; border-radius: 12px; padding: 13px 18px; font-size: 15.5px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 20px rgba(13, 148, 136, 0.28);">
+                    Login
+                </button>
+
+                <div style="text-align: center; margin-top: 14px; font-size: 12.5px; color: #475569; font-weight: 600;">
+                    Need help? Ask Reception.
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function selectLoginRolePill(btnEl) {
+            document.querySelectorAll('.hms-role-pill').forEach(function (pill) {
+                pill.classList.remove('active-role');
+            });
+            btnEl.classList.add('active-role');
+            const roleVal = btnEl.getAttribute('data-role') || 'doctor';
+            const hiddenInput = document.getElementById('selected-functional-role-input');
+            if (hiddenInput) {
+                hiddenInput.value = roleVal;
+            }
+        }
+
+        function toggleLoginPasswordVisibility() {
+            const pwdInput = document.getElementById('login-password-input');
+            if (!pwdInput) return;
+            pwdInput.type = (pwdInput.type === 'password') ? 'text' : 'password';
+        }
+
+        function openPatientLoginModal() {
+            const modal = document.getElementById('hms-patient-login-modal');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closePatientLoginModal() {
+            const modal = document.getElementById('hms-patient-login-modal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function togglePatientPasswordVisibility() {
+            const pwdInput = document.getElementById('patient-pwd-input');
+            if (!pwdInput) return;
+            pwdInput.type = (pwdInput.type === 'password') ? 'text' : 'password';
+        }
+    </script>
+
+</body>
+</html>

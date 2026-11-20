@@ -1,0 +1,314 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Billing &amp; Cashier Desk | Belmedicare HMS{% endblock %}
+{% block page_title %}Billing &amp; Receipt Desk{% endblock %}
+
+{% block content %}
+<div style="padding: 18px; max-width: 1440px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+    <!-- RESPONSIVE TWO-COLUMN BILLING WORKBENCH GRID -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; align-items: start;">
+
+        <!-- LEFT PANEL: BILL QUEUE WITH MULTI-SELECT CHECKBOXES -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+
+            <!-- Header & Queue Counter -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 32px; height: 32px; border-radius: 9px; background: #eff6ff; color: #2563eb; display: inline-flex; align-items: center; justify-content: center;">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </span>
+                    <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #0f172a;">Bill Queue</h3>
+                </div>
+                <span id="billing-queue-visible-count" style="background: #f1f5f9; color: #334155; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px;">
+                    {{ bill_cards_list|length }} Bills
+                </span>
+            </div>
+
+            <!-- Search Input -->
+            <div style="position: relative; margin-bottom: 12px;">
+                <span style="position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #94a3b8; display: inline-flex;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input type="text" id="billing-search-input" onkeyup="filterBillingCards()" placeholder="Search patient name or Folder ID..." style="width: 100%; box-sizing: border-box; padding: 9px 12px 9px 34px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; color: #1e293b; background: #f8fafc; outline: none;">
+            </div>
+
+            <!-- Filter Tabs: All / Unpaid / Paid -->
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 12px;">
+             <button type="button" class="bill-filter-tab" onclick="setBillingStatusFilter('unpaid', this)" style="border: none; border-radius: 7px; padding: 7px 10px; font-size: 12.5px; font-weight: 800; background: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer;">Unpaid</button>
+             <button type="button" class="bill-filter-tab" onclick="setBillingStatusFilter('paid', this)" style="border: none; border-radius: 7px; padding: 7px 10px; font-size: 12.5px; font-weight: 700; background: transparent; color: #64748b; cursor: pointer;">Paid</button>
+         </div>
+
+            <!-- Merge Helper Hint -->
+            <div style="background: #eff6ff; border: 1px dashed #93c5fd; border-radius: 8px; padding: 8px 10px; font-size: 11.5px; color: #1e40af; margin-bottom: 12px; line-height: 1.4;">
+                <strong>Tip:</strong> Tick checkboxes on multiple bills (e.g. Lab + Pharmacy) for the <strong>same patient</strong>, then click <strong>Generate Receipt</strong> to merge them.
+            </div>
+
+             <form method="POST" id="delete-single-bill-form" style="display: none;">
+             {% csrf_token %}
+             <input type="hidden" name="action_type" value="delete_single_billing_invoice">
+             <input type="hidden" name="delete_invoice_id" id="delete-single-invoice-id-input" value="">
+         </form>
+
+         <div id="billing-cards-container" style="display: flex; flex-direction: column; gap: 10px; max-height: 500px; overflow-y: auto; padding-right: 2px;">
+             {% for card in bill_cards_list %}
+             <div class="billing-queue-card"
+                  data-invoice-id="{{ card.invoice_id }}"
+                  data-patient-id="{{ card.patient_id }}"
+                  data-patient-name="{{ card.patient_name }}"
+                  data-folder-number="{{ card.folder_number }}"
+                  data-age="{{ card.age }}"
+                  data-gender="{{ card.gender }}"
+                  data-visit-date="{{ card.visit_date }}"
+                  data-is-hmo="{% if card.is_hmo %}true{% else %}false{% endif %}"
+                  data-hmo-label="{{ card.hmo_label }}"
+                  data-doctor-name="{{ card.doctor_name }}"
+                  data-service-description="{{ card.service_description }}"
+                  data-category="{% if card.service_description|slice:':12' == 'Radiography:' %}radiography{% else %}{{ card.category }}{% endif %}"
+                  data-amount="{{ card.amount }}"
+                  data-status="{{ card.invoice_state }}"
+                  data-search="{{ card.patient_name|lower }} {{ card.folder_number|lower }} {{ card.service_description|lower }}"
+                  onclick="selectSingleBillingCard(this)"
+                  style="display: flex; align-items: flex-start; gap: 11px; background: {% if card.category == 'lab' %}#fef2f2{% elif card.service_description|slice:':12' == 'Radiography:' or card.category == 'radiography' %}#f0fdf4{% else %}#ffffff{% endif %}; border: 1.5px solid {% if card.category == 'lab' %}#fca5a5{% elif card.service_description|slice:':12' == 'Radiography:' or card.category == 'radiography' %}#86efac{% else %}#cbd5e1{% endif %}; border-radius: 12px; padding: 13px; cursor: pointer; transition: all 0.2s; box-sizing: border-box;">
+
+                 <!-- Multi-Select Checkbox -->
+                 <div onclick="event.stopPropagation();" style="padding-top: 2px;">
+                     <input type="checkbox"
+                            class="billing-card-checkbox"
+                            value="{{ card.invoice_id }}"
+                            data-patient-id="{{ card.patient_id }}"
+                            data-folder-number="{{ card.folder_number }}"
+                            onchange="handleBillingCheckboxChange(this)"
+                            style="width: 18px; height: 18px; accent-color: #2563eb; cursor: pointer;">
+                 </div>
+
+                 <!-- Card Details -->
+                 <div style="flex: 1; min-width: 0;">
+                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;">
+                         <div style="font-size: 14px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                             {{ card.patient_name }}
+                         </div>
+                         <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                             <span style="font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; {% if card.invoice_state == 'paid' %}background: #dcfce7; color: #15803d;{% else %}background: #fee2e2; color: #b91c1c;{% endif %}">
+                                 {{ card.invoice_state }}
+                             </span>
+                             <button type="button" onclick="event.stopPropagation(); deleteSingleBillCard('{{ card.invoice_id }}');" title="Delete Bill" style="background: #f8fafc; border: 1px solid #cbd5e1; color: #64748b; width: 20px; height: 20px; border-radius: 6px; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;">&times;</button>
+                         </div>
+                     </div>
+
+                     <div style="font-size: 11.5px; font-family: monospace; font-weight: 700; color: #475569; margin-bottom: 6px;">
+                         {{ card.folder_number }} &bull; <span style="color: {% if card.is_hmo %}#7c3aed{% else %}#0284c7{% endif %};">{{ card.hmo_label }}</span>
+                     </div>
+
+                     <!-- Service Origin Tag + Amount -->
+                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,0.8); border: 1px solid #e2e8f0; border-radius: 7px; padding: 6px 9px;">
+                         <span style="font-size: 11.5px; font-weight: 600; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                             {{ card.service_description }}
+                         </span>
+                         <span style="font-size: 12.5px; font-weight: 800; color: #0f172a; flex-shrink: 0;">
+                             &#8358;{{ card.amount|floatformat:0 }}
+                         </span>
+                     </div>
+                 </div>
+             </div>
+             {% empty %}
+             <div style="padding: 30px 16px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; color: #64748b; font-size: 13px;">
+                 No billing records found yet. Lab tests, Pharmacy prescriptions, and Front Desk fees will appear here automatically.
+             </div>
+             {% endfor %}
+         </div>
+
+
+            <!-- Merge & Generate Receipt Action Button -->
+            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
+                <button type="button" id="merge-generate-receipt-btn" onclick="generateCombinedReceiptFromCheckboxes()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: #2563eb; color: #ffffff; border: none; border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    Generate Receipt (<span id="selected-checkbox-counter">0</span> Selected)
+                </button>
+            </div>
+
+        </div>
+        <!-- RIGHT PANEL: BILL DETAIL, FEE SELECTOR & RECEIPT GENERATOR -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);">
+
+            <!-- Empty Placeholder Before Selecting Any Card -->
+            <div id="billing-detail-empty-state" style="padding: 48px 20px; text-align: center; color: #64748b;">
+                <div style="width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 14px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                </div>
+                <h4 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 800; color: #0f172a;">Select or Tick Patient Bill Cards</h4>
+                <p style="margin: 0; font-size: 13px; max-width: 360px; margin-inline: auto;">
+                    Click any bill card on the left—or tick multiple checkboxes for the same patient and click <strong>Generate Receipt</strong>—to inspect items, add Consultation/Card fees, and print receipts.
+                </p>
+            </div>
+
+            <!-- Active Bill Workspace (Hidden until a card is clicked or merged) -->
+            <div id="billing-detail-workspace" style="display: none;">
+
+
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px;">
+                    <div>
+                        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #2563eb; letter-spacing: 0.5px;">
+                            Consolidated Patient Statement
+                        </div>
+                        <h2 id="detail-patient-name" style="margin: 3px 0 2px 0; font-size: 20px; font-weight: 800; color: #0f172a;">—</h2>
+                        <div id="detail-folder-id" style="font-size: 12.5px; font-family: monospace; font-weight: 700; color: #64748b;">—</div>
+                    </div>
+                    <span id="detail-payment-badge" style="font-size: 11.5px; font-weight: 800; padding: 5px 12px; border-radius: 999px; text-transform: uppercase; background: #fee2e2; color: #b91c1c;">
+                        UNPAID
+                    </span>
+                </div>
+
+                <!-- 4-Box Patient Metadata Grid -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 16px;">
+                    <div>
+                        <div style="font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Age / Sex</div>
+                        <div id="detail-age-sex" style="font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 2px;">—</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Visit Date</div>
+                        <div id="detail-visit-date" style="font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 2px;">—</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">HMO / Account</div>
+                        <div id="detail-hmo-status" style="font-size: 13px; font-weight: 700; color: #7c3aed; margin-top: 2px;">—</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Attending Doctor</div>
+                        <div id="detail-doctor-name" style="font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 2px;">—</div>
+                    </div>
+                </div>
+
+                                <!-- Add Hospital Services - Emergency Trigger Box -->
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+                    <div>
+                        <div style="font-size: 12px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.3px;">Add Hospital Services - Emergency</div>
+                        <div style="font-size: 11.5px; color: #475569; margin-top: 2px;">Consultation, Card Fee, Ward Admission, Ambulance, Oxygen, Theatre &amp; Custom Services</div>
+                    </div>
+                    <button type="button" onclick="openHospitalServicesModal()" style="background: #1d4ed8; color: #ffffff; border: none; border-radius: 9px; padding: 9px 15px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 3px 8px rgba(29, 78, 216, 0.2);">
+                        <span style="display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: #ffffff; color: #1d4ed8; font-weight: 900; font-size: 13px;">+</span>
+                        <span>Add Hospital Services  </span>
+                    </button>
+                </div>
+
+
+                </form>
+                <!-- ITEMIZED BILLING BREAKDOWN (Consultation/Card Fee at Top, Lab & Pharmacy Below) -->
+                <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; margin-bottom: 16px;">
+                    <div style="background: #f1f5f9; padding: 10px 14px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: #334155; letter-spacing: 0.4px; display: flex; justify-content: space-between;">
+                        <span>Billing Breakdown</span>
+                        <span>Amount (&#8358;)</span>
+                    </div>
+
+                    <div id="detail-breakdown-items" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #ffffff;">
+                        <!-- Populated dynamically by billing.js -->
+                    </div>
+
+                    <!-- Totals Summary Footer -->
+                    <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #475569; font-weight: 600;">
+                            <span>Subtotal</span>
+                            <span id="detail-subtotal-amount">&#8358;0</span>
+                        </div>
+                        <div id="detail-hmo-discount-row" style="display: none; justify-content: space-between; font-size: 13px; color: #7c3aed; font-weight: 700;">
+                            <span>HMO Coverage / Discount</span>
+                            <span id="detail-hmo-discount-amount">-&#8358;0</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #cbd5e1; padding-top: 8px; margin-top: 2px;">
+                            <span style="font-size: 14.5px; font-weight: 800; color: #0f172a;">Total Amount to Pay</span>
+                            <span id="detail-grand-total-amount" style="font-size: 20px; font-weight: 800; color: #059669;">&#8358;0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CASHIER SETTLEMENT & RECEIPT ACTION BUTTONS -->
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <!-- Print Receipt Button -->
+                    <button type="button" onclick="printConsolidatedPatientReceipt()" style="flex: 1; min-width: 140px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: #0f172a; color: #ffffff; border: none; border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        Print Receipt
+                    </button>
+
+                    <!-- Mark as Paid Form -->
+                    <form method="POST" style="flex: 1; min-width: 140px; margin: 0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action_type" value="mark_invoices_paid">
+                        <input type="hidden" name="selected_invoice_ids" id="mark-paid-invoice-ids" value="">
+                        <button type="submit" style="width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: #059669; color: #ffffff; border: none; border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            Mark as Paid
+                        </button>
+                    </form>
+
+                    <!-- Mark as Unpaid Form -->
+                    <form method="POST" style="min-width: 130px; margin: 0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action_type" value="mark_invoices_unpaid">
+                        <input type="hidden" name="selected_invoice_ids" id="mark-unpaid-invoice-ids" value="">
+                        <button type="submit" style="width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 10px; padding: 11px 13px; font-size: 12.5px; font-weight: 800; cursor: pointer;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                            Mark as Unpaid
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ADD HOSPITAL SERVICES - WARD & EMERGENCY MODAL -->
+<div id="hospital-services-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #ffffff; border-radius: 16px; max-width: 520px; width: 100%; padding: 22px 24px; box-shadow: 0 22px 48px rgba(15, 23, 42, 0.25); text-align: left; max-height: 90vh; display: flex; flex-direction: column;">
+
+        <!-- Header -->
+        <div style="margin-bottom: 14px;">
+            <h3 style="margin: 0 0 4px 0; font-size: 19px; font-weight: 800; color: #0f172a;">Add Hospital Services - Ward &amp; Emergency</h3>
+            <p style="margin: 0; font-size: 13px; color: #64748b;">Select services and enter price manually for the receipt.</p>
+        </div>
+
+        <!-- Form -->
+        <form method="POST" id="hospital-services-batch-form" onsubmit="return prepareHospitalServicesSubmission()" style="display: flex; flex-direction: column; overflow: hidden; flex: 1;">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="add_front_desk_fee">
+            <input type="hidden" name="target_patient_id" id="fee-form-patient-id" value="">
+
+            <!-- Scrollable Services Rows -->
+            <div id="hospital-services-rows-list" style="display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 4px; margin-bottom: 14px; max-height: 360px;">
+
+                                <!-- Preset Service Rows (Auto-populated cleanly on load) -->
+                <div id="preset-hospital-services-container" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+
+                <!-- Dynamic Custom Service Rows Container -->
+                <div id="custom-hospital-services-container" style="display: flex; flex-direction: column; gap: 10px;"></div>
+            </div>
+
+            <!-- + Add Service - Add Custom Service Button -->
+            <button type="button" onclick="addCustomHospitalServiceRow()" style="width: 100%; background: #f8fafc; color: #1d4ed8; border: 1.5px dashed #93c5fd; border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; margin-bottom: 14px;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: #1d4ed8; color: #ffffff; font-size: 12px; font-weight: 900;">+</span>
+                <span>Add Service - Add Custom Service</span>
+            </button>
+
+            <!-- Bottom Cancel & + Add to Receipt Buttons -->
+            <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e2e8f0; padding-top: 14px;">
+                <button type="button" onclick="document.getElementById('hospital-services-modal').style.display='none';" style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 18px; font-size: 13.5px; font-weight: 700; cursor: pointer;">
+                    Cancel
+                </button>
+                <button type="submit" style="background: #1d4ed8; color: #ffffff; border: none; border-radius: 9px; padding: 9px 18px; font-size: 13.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;">
+                    <span style="display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; color: #1d4ed8; font-size: 12px; font-weight: 900;">+</span>
+                    <span>Add to Receipt</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+
+<script src="{% static 'belmedicare/js/billing.js' %}?v=5"></script>
+
+{% endblock %}
+

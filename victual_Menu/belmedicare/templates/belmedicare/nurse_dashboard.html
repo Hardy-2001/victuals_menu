@@ -1,0 +1,128 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Nurse Station Dashboard | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Nursing Station Cockpit{% endblock %}
+
+{% block content %}
+<style>
+.nurse-alerts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+.nurse-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+}
+@media (max-width: 600px) {
+    .nurse-alerts-grid, .nurse-metrics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<!-- 👑 DYNAMIC WELCOME HERO CANOPY BANNER (CLEAN FIELD SYNC) -->
+<div class="dashboard-banner-welcome-canopy" style="background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); {% if hospital_config.hero_banner_image %}background-image: url('{{ hospital_config.hero_banner_image.url }}'); background-size: cover; background-position: center;{% endif %}">
+    <h2>{{ hospital_config.hero_title }}</h2>
+    <p>{{ hospital_config.hero_subtitle }}</p>
+</div>
+
+<!-- ⚠️ DIAGNOSTIC RESULTS ALERTS (LAB RESULTS + SCAN RESULTS) -->
+<div class="section-container-group-wrapper" style="margin-bottom: 24px;">
+    <h3 class="section-indicator-title-header" style="font-size: 14px; font-weight: 800; color: var(--text-navy-charcoal); margin-bottom: 12px; display: flex; align-items: center; gap: 7px;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Diagnostic Results &amp; Clinical Alerts
+    </h3>
+    <div class="nurse-alerts-grid">
+
+        <!-- CARD 1: Lab Results -> Opens Lab Results Tab -->
+        <a href="{% url 'doctor_lab_results_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #fecaca; border-left: 4px solid #dc2626; border-radius: 14px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: #fef2f2; color: #dc2626; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 17.6A2 2 0 0 0 6.9 21h10.2a2 2 0 0 0 1.7-3.4L14 9.5V3"/></svg>
+                </div>
+                <div>
+                    <div style="font-size: 15px; font-weight: 800; color: #0f172a;">{{ critical_labs|default:"0" }} Completed Lab Results</div>
+                    <div style="font-size: 12px; color: #dc2626; font-weight: 700; margin-top: 2px;">Open Lab Results &rarr;</div>
+                </div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+
+        <!-- CARD 2: Scan Results -> Opens Radiography Results Tab -->
+        <a href="{% url 'doctor_radiography_results_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 14px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: #f0f9ff; color: #0284c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/><line x1="3" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="21" y2="12"/></svg>
+                </div>
+                <div>
+                    <div style="font-size: 15px; font-weight: 800; color: #0f172a;">{{ completed_scans|default:"0" }} Completed Scan Results</div>
+                    <div style="font-size: 12px; color: #0284c7; font-weight: 700; margin-top: 2px;">Open Scan Results &rarr;</div>
+                </div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+
+    </div>
+</div>
+<!-- 📊 NUMERICAL TOTALS STATUS HIGHLIGHT CARDS LEDGER (NURSING HUB METRICS) -->
+<div class="nurse-metrics-grid">
+
+    <!-- Box 1: Pending Triage Checking Queue -> Opens Vitals Station -->
+    <a href="{% url 'clinical_vitals_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div>
+            <div style="font-size: 12px; font-weight: 700; color: #64748b;">Pending Triage Queue</div>
+            <div style="font-size: 28px; font-weight: 800; color: #0f172a; margin: 4px 0;">{{ pending_triage_count|default:"0" }}</div>
+            <div style="font-size: 12px; font-weight: 700; color: #d97706;">Waiting for vitals &rarr;</div>
+        </div>
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: #fffbeb; color: #d97706; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+    </a>
+
+    <!-- Box 2: Active Admitted Floor Inpatients -> Opens Admitted Inpatients -->
+    <a href="{% url 'doctor_inpatients_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div>
+            <div style="font-size: 12px; font-weight: 700; color: #64748b;">Active Admitted Inpatients</div>
+            <div style="font-size: 28px; font-weight: 800; color: #0f172a; margin: 4px 0;">{{ active_inpatients_count|default:"0" }}</div>
+            <div style="font-size: 12px; font-weight: 700; color: #059669;">View Admitted Ward &rarr;</div>
+        </div>
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+        </div>
+    </a>
+
+        <!-- Box 3: Total Patients Record Tracking -> Opens Vitals Station -->
+    <a href="{% url 'clinical_vitals_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div>
+            <div style="font-size: 12px; font-weight: 700; color: #64748b;">Total Patients</div>
+            <div style="font-size: 28px; font-weight: 800; color: #0f172a; margin: 4px 0;">{{ total_patients|default:"0" }}</div>
+            <div style="font-size: 12px; font-weight: 700; color: #2563eb;">Open Vitals Station &rarr;</div>
+        </div>
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+    </a>
+
+
+    <!-- Box 4: Appointments Tracked Today -> Opens Appointments Tab -->
+    <a href="{% url 'appointments_manifest_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div>
+            <div style="font-size: 12px; font-weight: 700; color: #64748b;">Appointments Today</div>
+            <div style="font-size: 28px; font-weight: 800; color: #0f172a; margin: 4px 0;">{{ appointments_today|default:"0" }}</div>
+            <div style="font-size: 12px; font-weight: 700; color: #7c3aed;">View Today's Schedule &rarr;</div>
+        </div>
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: #f5f3ff; color: #7c3aed; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+    </a>
+
+</div>
+
+           {% include 'belmedicare/includes/shift_comms_panel.html' %}
+
+</div>
+{% endblock %}

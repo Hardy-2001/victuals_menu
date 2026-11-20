@@ -1,0 +1,871 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Patient Case File | {{ patient.patient_full_name }} | Belmedicare HMS{% endblock %}
+{% block page_title %}Electronic Health Record (EHR) Dashboard{% endblock %}
+
+{% block content %}
+<!-- 🔙 BACK ACTION LINK & MASTER CONTROL PANEL STRIP -->
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <a href="{% url 'patient_directory_view' slug=hospital_config.slug_name %}" style="text-decoration: none; font-size: 13px; font-weight: 700; color: var(--primary-blue); display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-arrow-left"></i> Return to Patients Registry Directory
+    </a>
+    <span style="font-size: 11px; font-weight: 700; background: #e0e7ff; color: #3730a3; padding: 6px 12px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
+        <i class="fa-solid fa-cloud-lock"></i> Encryption Secured EMR Channel
+    </span>
+</div>
+
+<!-- 🏥 THE RESPONSIVE MASTER CANVAS SPLIT LAYOUT -->
+<div style="display: flex; flex-wrap: wrap; gap: 24px; width: 100%; align-items: flex-start; margin-bottom: 30px;">
+
+    <!-- ========================================== -->
+    <!-- COLUMN 1: PATIENT COMPREHENSIVE DOSSIER BLOCK -->
+    <!-- ========================================== -->
+    <div style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 24px;">
+
+        <!-- CARD A: PRIMARY ADMINISTRATIVE IDENTIFICATION -->
+        <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation); text-align: center;">
+            <div style="width: 80px; height: 80px; background: #eff6ff; color: var(--primary-blue); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 14px auto; border: 2px solid rgba(59, 130, 246, 0.15);">
+                <i class="fa-solid fa-hospital-user"></i>
+            </div>
+            <h3 style="font-size: 18px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0;">{{ patient.patient_full_name }}</h3>
+            <span style="font-family: monospace; font-size: 13px; font-weight: 700; color: var(--primary-blue); display: inline-block; background: #eff6ff; padding: 2px 10px; border-radius: 4px; margin-top: 6px; letter-spacing: 0.5px;">{{ patient.folder_number }}</span>
+
+            <!-- CORE IDENTITY METRICS BADGES -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; text-align: left; border-top: 1px dashed var(--border-light-gray); padding-top: 16px;">
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Age / Gender</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal); font-size: 13px;">{{ patient.patient_age }} Years / {{ patient.get_gender_display|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Contact Phone</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal); font-size: 13px;">{{ patient.patient_phone|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Blood Type</strong>
+                    <span style="background: #fee2e2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block;">{{ patient.blood_group|default:"N/A" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Genotype</strong>
+                    <span style="background: #f0fdf4; color: #15803d; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block;">{{ patient.genotype|default:"N/A" }}</span>
+                </div>
+            </div>
+
+            <div style="text-align: left; border-top: 1px dashed var(--border-light-gray); padding-top: 12px; margin-top: 12px;">
+                <strong style="display:block; font-size:10px; color:#b91c1c; text-transform:uppercase; margin-bottom:4px;"><i class="fa-solid fa-shrimp"></i> Known Allergies Alerts</strong>
+                <span style="font-weight: 600; color: #b91c1c; background: #fff5f5; padding: 8px 12px; border-radius: 6px; display: block; font-size: 12px; border: 1px solid rgba(185,28,28,0.12);">{{ patient.known_allergies|default:"None Logged" }}</span>
+            </div>
+        </div>
+                <!-- CARD B: EXTENDED DEMOGRAPHICS & BACKGROUND MATRIX (UPDATED WITH HMO INFRASTRUCTURE) -->
+        <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation); display: flex; flex-direction: column; gap: 16px;">
+            <h4 style="font-size: 13px; font-weight: 700; color: var(--primary-blue); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 4px 0; border-bottom: 1px solid var(--bg-canvas-gray); padding-bottom: 8px;">
+                <i class="fa-solid fa-address-book"></i> Section II: Extended Demographics
+            </h4>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 13px;">
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Marital Status</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal); text-transform: capitalize;">{{ patient.marital_status|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Religion</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal);">{{ patient.religion|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Occupation</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal);">{{ patient.occupation|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Email Address</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal); font-size: 12px;">{{ patient.patient_email|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">State of Origin</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal);">{{ patient.state_of_origin|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">LGA Jurisdiction</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal);">{{ patient.lga|default:"--" }}</span>
+                </div>
+
+                <!-- 🟢 NEW INSURANCE / HMO STATUS ACCOUNT INDICATOR FIELD BADGES -->
+                <div style="grid-column: span 2; background: #f8fafc; border: 1px dashed var(--border-light-gray); padding: 10px 14px; border-radius: 8px; margin-top: 4px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="display:block; font-size:9px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Billing Account Scheme</strong>
+                        <span style="font-weight: 700; color: var(--text-navy-charcoal); font-size: 12px; text-transform: uppercase;">
+                            {% if patient.account_type == 'hmo' %}
+                                <i class="fa-solid fa-id-card" style="color: #059669; margin-right: 4px;"></i> HMO Covered Account
+                            {% elif patient.account_type == 'corporate' %}
+                                <i class="fa-solid fa-building" style="color: #2563eb; margin-right: 4px;"></i> Corporate Sponsorship
+                            {% else %}
+                                <i class="fa-solid fa-wallet" style="color: var(--sidebar-text-muted); margin-right: 4px;"></i> Private (Self-Paying)
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if patient.hmo_provider_name %}
+                    <div style="text-align: right;">
+                        <strong style="display:block; font-size:9px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Provider / Network</strong>
+                        <span style="background: #e6f4ea; color: #137333; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid rgba(19,115,51,0.15);">{{ patient.hmo_provider_name }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+
+            <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 12px; font-size: 13px;">
+                <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Residential Home Address</strong>
+                <span style="font-weight: 600; color: var(--text-navy-charcoal); line-height: 1.4;">{{ patient.residential_address|default:"--" }}</span>
+            </div>
+        </div>
+
+        <!-- CARD C: EMERGENCY NEXT OF KIN RELATIONAL PROFILE -->
+        <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation); display: flex; flex-direction: column; gap: 16px;">
+            <h4 style="font-size: 13px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 4px 0; border-bottom: 1px solid var(--bg-canvas-gray); padding-bottom: 8px;">
+                <i class="fa-solid fa-people-roof"></i> Section III: Emergency Next of Kin
+            </h4>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 13px;">
+                <div style="grid-column: span 2;">
+                    <strong style="display:block; font-size:10px; color:#b45309; text-transform:uppercase; margin-bottom:2px;">Full Representative Name</strong>
+                    <span style="font-weight: 700; color: var(--text-navy-charcoal);">{{ patient.nok_name|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Relationship To Patient</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal); text-transform: capitalize;">{{ patient.nok_relationship|default:"--" }}</span>
+                </div>
+                <div>
+                    <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Contact Phone</strong>
+                    <span style="font-weight: 600; color: var(--text-navy-charcoal);">{{ patient.nok_phone|default:"--" }}</span>
+                </div>
+            </div>
+
+            <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 12px; font-size: 13px;">
+                <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Next of Kin Contact Address</strong>
+                <span style="font-weight: 600; color: var(--text-navy-charcoal); line-height: 1.4;">{{ patient.nok_address|default:"--" }}</span>
+            </div>
+        </div>
+
+    </div>
+    <!-- ========================================== -->
+    <!-- COLUMN 2: LIVE TELEMETRY & CLINICAL HISTORY -->
+    <!-- ========================================== -->
+    <div style="flex: 1.5; min-width: 320px; display: flex; flex-direction: column; gap: 24px;">
+
+               <!-- 🩺 WIDGET 1: REAL-TIME ENHANCED TRIAGE CHART METRICS -->
+        <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation);">
+            <h4 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0 0 16px 0; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-heart-pulse" style="color: var(--primary-blue);"></i> Vital Signs & Triage Logs Registry
+            </h4>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px;">
+                <!-- WEIGHT -->
+                <div style="background: var(--bg-canvas-gray); padding: 12px; border-radius: 8px; border: 1px solid var(--border-light-gray); text-align: center;">
+                    <span style="font-size: 10px; color: var(--sidebar-text-muted); font-weight: 600; display: block; text-transform: uppercase;">Weight</span>
+                    <strong style="font-size: 16px; color: var(--text-navy-charcoal); display: block; margin-top: 4px;">{{ latest_triage.weight|default:"--" }} <span style="font-size:11px; font-weight:500; color: var(--sidebar-text-muted);">kg</span></strong>
+                </div>
+                <!-- HEIGHT -->
+                <div style="background: var(--bg-canvas-gray); padding: 12px; border-radius: 8px; border: 1px solid var(--border-light-gray); text-align: center;">
+                    <span style="font-size: 10px; color: var(--sidebar-text-muted); font-weight: 600; display: block; text-transform: uppercase;">Height</span>
+                    <strong style="font-size: 16px; color: var(--text-navy-charcoal); display: block; margin-top: 4px;">{{ latest_triage.height|default:"--" }} <span style="font-size:11px; font-weight:500; color: var(--sidebar-text-muted);">cm</span></strong>
+                </div>
+                <!-- BLOOD PRESSURE -->
+                <div style="background: var(--bg-canvas-gray); padding: 12px; border-radius: 8px; border: 1px solid var(--border-light-gray); text-align: center;">
+                    <span style="font-size: 10px; color: var(--sidebar-text-muted); font-weight: 600; display: block; text-transform: uppercase;">Blood Pressure</span>
+                    <strong style="font-size: 16px; color: #b91c1c; display: block; margin-top: 4px;">{{ latest_triage.blood_pressure|default:"--/--" }}</strong>
+                </div>
+                <!-- TEMPERATURE -->
+                <div style="background: var(--bg-canvas-gray); padding: 12px; border-radius: 8px; border: 1px solid var(--border-light-gray); text-align: center;">
+                    <span style="font-size: 10px; color: var(--sidebar-text-muted); font-weight: 600; display: block; text-transform: uppercase;">Temperature</span>
+                    <strong style="font-size: 16px; color: #7c3aed; display: block; margin-top: 4px;">{{ latest_triage.body_temperature_celsius|default:"--" }} <span style="font-size:11px; font-weight:500; color: var(--sidebar-text-muted);">°C</span></strong>
+                </div>
+                <!-- PULSE RATE -->
+                <div style="background: var(--bg-canvas-gray); padding: 12px; border-radius: 8px; border: 1px solid var(--border-light-gray); text-align: center;">
+                    <span style="font-size: 10px; color: var(--sidebar-text-muted); font-weight: 600; display: block; text-transform: uppercase;">Pulse Rate</span>
+                    <strong style="font-size: 16px; color: #2563eb; display: block; margin-top: 4px;">{{ latest_triage.pulse_rate_bpm|default:"--" }} <span style="font-size:11px; font-weight:500; color: var(--sidebar-text-muted);">BPM</span></strong>
+                </div>
+                <!-- RESPIRATORY RATE -->
+                <div style="background: var(--bg-canvas-gray); padding: 12px; border-radius: 8px; border: 1px solid var(--border-light-gray); text-align: center;">
+                    <span style="font-size: 10px; color: var(--sidebar-text-muted); font-weight: 600; display: block; text-transform: uppercase;">Resp. Rate</span>
+                    <strong style="font-size: 16px; color: var(--text-navy-charcoal); display: block; margin-top: 4px;">{{ latest_triage.respiratory_rate_cpm|default:"--" }} <span style="font-size:11px; font-weight:500; color: var(--sidebar-text-muted);">CPM</span></strong>
+                </div>
+                                <!-- OXYGEN SpO2 WIDGET CARD -->
+                <div style="background: var(--bg-canvas-gray); padding: 12px; border-radius: 8px; border: 1px solid var(--border-light-gray); text-align: center;">
+                    <span style="font-size: 10px; color: var(--sidebar-text-muted); font-weight: 600; display: block; text-transform: uppercase;">Oxygen SpO2</span>
+                    <strong style="font-size: 16px; color: #0d9488; display: block; margin-top: 4px;">{{ latest_triage.spo2|default:"--" }} <span style="font-size:11px; font-weight:500; color: var(--sidebar-text-muted);">%</span></strong>
+                </div>
+
+
+                <!-- BED ADMISSION STATUS MODULE -->
+                <div style="background: var(--bg-canvas-gray); padding: 12px; border-radius: 8px; border: 1px solid var(--border-light-gray); text-align: center; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 8px; grid-column: span 1;">
+                    <div>
+                        <span style="font-size: 10px; color: var(--sidebar-text-muted); font-weight: 600; display: block; text-transform: uppercase;">Bed Allocation</span>
+                        <strong style="font-size: 11px; color: #6b21a8; display: block; margin-top: 4px; font-weight: 700; text-transform: uppercase;">
+                            {% if active_admission %}{{ active_admission.assigned_bed_number }}{% else %}Outpatient{% endif %}
+                        </strong>
+                    </div>
+                    {% if active_admission %}
+                    <form method="POST" action="" style="width: 100%; margin: 0; padding-top: 4px; border-top: 1px dashed var(--border-light-gray);">
+                        {% csrf_token %}
+                        <input type="hidden" name="action_type" value="discharge_patient">
+                        <input type="hidden" name="admission_id" value="{{ active_admission.id }}">
+                        <button type="submit" style="width: 100%; background: #fee2e2; color: #b91c1c; border: 1px solid rgba(185, 28, 28, 0.2); padding: 4px; font-size: 10px; font-weight: 700; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 2px;">
+                            Discharge
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+
+                <!-- 📝 WIDGET 2: RE-ARCHITECTED CHRONOLOGICAL CLINICAL CASE HISTORY TIMELINE -->
+        <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation);">
+            <h4 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0 0 16px 0; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-notes-medical" style="color: #6b21a8;"></i> Longitudinal Clinical Case Sheets & History Logs
+            </h4>
+
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                 {% for note in consultation_history %}
+                <!-- INDIVIDUAL VISIT SESSION RECORD CARD -->
+                <div style="background: #f8fafc; border: 1px solid var(--border-light-gray); border-radius: 8px; overflow: hidden; transition: box-shadow 0.2s;">
+
+                    <!-- CARD CLICKABLE TRIGGER HEADER STIP -->
+                    <a href="#caseNote-{{ note.id }}" style="text-decoration: none; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #f1f5f9; border-bottom: 1px solid var(--border-light-gray); color: var(--text-navy-charcoal);">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="background: #6b21a8; color: white; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;">
+                                <i class="fa-solid fa-user-md"></i>
+                            </span>
+                            <div>
+                                <strong style="font-size: 13px; display: block;">Consultation Session — Dr. {{ note.doctor.staff_full_name }}</strong>
+                                <span style="font-size: 11px; color: var(--sidebar-text-muted);">Diagnosis: {{ note.icd10_diagnosis_heading }}</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 12px; font-weight: 600; color: #475569; background: #e2e8f0; padding: 4px 10px; border-radius: 6px;">
+                                <i class="fa-solid fa-calendar-day"></i> {{ note.consulted_at|date:"d M Y, h:i A" }}
+                            </span>
+                            <i class="fa-solid fa-expand" style="color: var(--primary-blue); font-size: 12px;"></i>
+                        </div>
+                    </a>
+
+                    <!-- SUMMARIZED MINIFIED SNAPSHOT BLOCK VIEW (ALWAYS VISIBLE) -->
+                    <div style="padding: 14px 16px; font-size: 13px; color: var(--text-navy-charcoal); line-height: 1.5; background: var(--surface-pure-white);">
+                        <strong style="color: #475569; font-size: 11px; text-transform: uppercase; display: block; margin-bottom: 4px;">Chief Complaint Snapshot:</strong>
+                        <p style="margin: 0; font-weight: 500; font-style: italic; color: #334155;">"{{ note.chief_complaints_text|truncatewords:20 }}"</p>
+                    </div>
+                </div>
+
+                <!-- 🟢 INTERACTIVE LIGHTBOX OVERLAY WINDOW PANEL FOR THE 4-TAB CLINICAL DOSSIER SUMMARY -->
+                <div id="caseNote-{{ note.id }}" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 16px;">
+                    <style>
+                        #caseNote-{{ note.id }}:target { display: flex !important; }
+                    </style>
+
+                    <div style="background: var(--surface-pure-white); border-radius: 12px; width: 100%; max-width: 650px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; animation: modalSlide 0.2s ease-out; text-align: left;">
+
+                        <!-- POPUP LIGHTBOX HEADER CONTAINER -->
+                        <div style="padding: 18px 24px; border-bottom: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+                            <div>
+                                <h3 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0; display: inline-flex; align-items: center; gap: 8px;">
+                                    <i class="fa-solid fa-file-medical" style="color: #6b21a8;"></i> Full Consultation Dossier — Dr. {{ note.doctor.staff_full_name }}
+                                </h3>
+                                <span style="font-size: 11px; color: var(--sidebar-text-muted); display: block; margin-top: 2px;">Session Date: {{ note.consulted_at|date:"d M Y, h:i A" }}</span>
+                            </div>
+                            <a href="#" style="color: var(--sidebar-text-muted); text-decoration: none; font-size: 24px; line-height: 1; font-weight: 400;">&times;</a>
+                        </div>
+
+
+
+
+                    <!-- I. PHYSICAL EXAMINATIONS FINDINGS CONTAINER (FIXED STRING MATCH) -->
+                         <!-- 🟢 FIXED CANVAS TARGET: Appended loop index token to prevent parsing mismatched string records -->
+                        <div id="hms-historical-dossier-canvas-{{ forloop.counter }}" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; background: #f8fafc; text-align: left; max-height: 55vh; overflow-y: auto;">
+
+                            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                                <strong style="display: block; font-size: 11px; font-weight: 800; color: #2563eb; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+                                    Clinical History &amp; Presenting Complaint
+                                </strong>
+                                {% if note.history_of_present_illness and "Refer to patient EMR" not in note.history_of_present_illness and "In-progress clinical" not in note.history_of_present_illness %}
+                                    <div style="white-space: pre-wrap; font-size: 13px; color: #1e293b; line-height: 1.6; font-weight: 500;">{{ note.history_of_present_illness }}</div>
+                                {% else %}
+                                    <div style="font-size: 13px; color: #64748b; font-style: italic;">{{ note.chief_complaints_text|default:"No presenting complaint recorded." }}</div>
+                                {% endif %}
+                            </div>
+                            <!-- I. PHYSICAL EXAMINATIONS FINDINGS CONTAINER -->
+                            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                                <strong style="display: block; font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">I. Physical Examinations Findings</strong>
+                                <div style="font-size: 13px; color: #1e293b; line-height: 1.6;">
+                                    {% if note.clinical_examination_notes and "General Examination unremarkable." not in note.clinical_examination_notes and note.clinical_examination_notes|length > 2 %}
+                                        <div style="white-space: pre-wrap; font-weight: 500; color: #334155;">{{ note.clinical_examination_notes }}</div>
+                                    {% else %}
+                                        <span style="color: #64748b; font-style: italic;">No Physical Examinations Findings recorded during this session.</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- II. DIAGNOSTIC CONCLUSIONS CONTAINER -->
+                            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                                <strong style="display: block; font-size: 11px; font-weight: 800; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">II. Diagnostic Conclusions</strong>
+                                <div style="font-size: 13px; color: #1e293b; line-height: 1.6;">
+                                    {% if note.icd10_diagnosis_heading and "Routine Review" not in note.icd10_diagnosis_heading or note.diagnostic_management_notes|length > 60 %}
+                                        <div style="font-weight: 700; color: #b91c1c; margin-bottom: 4px;">{{ note.icd10_diagnosis_heading }}</div>
+                                        <div style="white-space: pre-wrap; color: #334155; font-weight: 500;">{{ note.diagnostic_management_notes }}</div>
+                                    {% else %}
+                                        <span style="color: #64748b; font-style: italic;">No Diagnostic Conclusions recorded during this session.</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- III. ORDERED DIAGNOSTIC INVESTIGATIONS CONTAINER -->
+                            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                                <strong style="display: block; font-size: 11px; font-weight: 800; color: #d97706; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">III. Ordered Diagnostic Investigations</strong>
+                                <div style="font-size: 13px; color: #1e293b; line-height: 1.6;">
+                                    {% if note.ordered_investigations and "No diagnostic investigations" not in note.ordered_investigations %}
+                                        <div style="white-space: pre-wrap; font-size: 13px; color: #1e293b; line-height: 1.6; font-weight: 500;">{{ note.ordered_investigations }}</div>
+                                    {% else %}
+                                        <div style="font-size: 13px; color: #64748b; font-style: italic;">No diagnostic investigations requested during this session.</div>
+                                    {% endif %}
+
+                                </div>
+                            </div>
+
+                            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                                <strong style="display: block; font-size: 11px; font-weight: 800; color: #059669; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+                                    IV. Radiography &amp; Diagnostic Imaging
+                                </strong>
+                                {% if note.systemic_review_notes and "Reviewed as per systemic" not in note.systemic_review_notes and "No radiography" not in note.systemic_review_notes %}
+                                    <div style="white-space: pre-wrap; font-size: 13px; color: #1e293b; line-height: 1.6; font-weight: 500;">{{ note.systemic_review_notes }}</div>
+                                {% else %}
+                                    <div style="font-size: 13px; color: #64748b; font-style: italic;">No radiography or imaging scans requested during this session.</div>
+                                {% endif %}
+                            </div>
+
+
+                            <!-- IV. RX TREATMENT PRESCRIPTIONS CONTAINER -->
+                            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                                <strong style="display: block; font-size: 11px; font-weight: 800; color: #7c3aed; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;"> V. Rx Treatment Prescriptions</strong>
+                                <div style="font-size: 13px; color: #1e293b; line-height: 1.6;">
+                                    {% if note.prescription_order_lines and "No medications prescribed" not in note.prescription_order_lines and note.prescription_order_lines|length > 5 %}
+                                        <div style="white-space: pre-wrap; font-family: monospace; background: #eff6ff; color: #1e40af; padding: 10px; border-radius: 4px; border: 1px solid #bfdbfe; font-weight: 600;">{{ note.prescription_order_lines }}</div>
+                                    {% else %}
+                                        <span style="color: #64748b; font-style: italic;">No Treatment Prescriptions recorded during this session.</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                        </div> <!-- Closes the targeted unique layout body wrapper canvas cleanly -->
+
+
+                                 <!-- 🖨️ ACTION CONTROLS FOOTER STRIP BLOCK FOR SECURE COMMITTED PRINTING -->
+                        <div style="padding: 14px 24px; background: #f8fafc; border-top: 1px solid var(--border-light-gray); display: flex; gap: 10px; justify-content: flex-end; align-items: center;">
+                            <!-- 🟢 FIXED DUAL-QUOTE COLLISION: Stripped the second dynamic template date filter to permanently block compilation failures -->
+                          <button type="button"
+                                data-canvas-id="hms-consult-dossier-canvas-{{ forloop.counter }}"
+                                data-date="{{ note.consulted_at|date:'d M Y, h:i A' }}"
+                                data-patient="{{ patient.patient_full_name }} ({{ patient.folder_number }})"
+                                data-doctor="Dr. {{ note.doctor.staff_full_name }}"
+                                onclick="printPatientConsultationDossier(this)"
+                                style="background: #2563eb; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;">
+                            <i class="fa-solid fa-print"></i> Print Whole Case Note / Save PDF
+                        </button>
+
+
+                            <a href="#" style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; padding: 10px 16px; font-size: 13px; font-weight: 600; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; height: 38px; box-sizing: border-box;">Close</a>
+                        </div>
+
+                    </div>
+                </div>
+        {% empty %}
+                <div style="padding: 40px; text-align: center; color: var(--sidebar-text-muted); font-style: italic; background: #ffffff; border: 1px dashed var(--border-light-gray); border-radius: 8px; font-size: 13px;">
+                    No longitudinal outpatient clinical case files or session logs committed to this patient profile repository folder yet.
+                </div>
+        {% endfor %}
+
+
+                <!-- =========================================================================
+             🧪 LABORATORY & 🩻 RADIOGRAPHY DIAGNOSTIC RESULTS TIMELINE
+             ========================================================================= -->
+        <div style="margin-top: 28px;">
+            <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin: 0 0 14px 0;">
+                Laboratory &amp; Diagnostic Sessions
+            </h3>
+
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+                {% for lab in lab_results_history %}
+                {% if "[RAD]" in lab.test_investigation_name %}
+                <!-- 🟢 INDIVIDUAL RADIOGRAPHY SESSION RECORD CARD -->
+                <div style="background: #f8fafc; border: 1px solid #a7f3d0; border-radius: 8px; overflow: hidden; transition: box-shadow 0.2s;">
+                    <a href="#labSession-{{ lab.id }}" style="text-decoration: none; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #ecfdf5; border-bottom: 1px solid #a7f3d0; color: var(--text-navy-charcoal);">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="background: #059669; color: white; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;">
+                                <i class="fa-solid fa-x-ray"></i>
+                            </span>
+                            <div>
+                                <strong style="font-size: 13.5px; display: block; color: #0f172a;">
+                                    Radiography Session — {% if lab.processed_by %}{{ lab.processed_by.staff_full_name }}{% else %}Radiography Unit{% endif %}
+                                </strong>
+                                <span style="font-size: 11.5px; color: #065f46; font-weight: 600;">Scan Panel: {{ lab.test_investigation_name|cut:"[RAD] " }}</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 12px; font-weight: 600; color: #475569; background: #ffffff; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 6px;">
+                                <i class="fa-solid fa-calendar-day"></i> {{ lab.logged_at|date:"d M Y, h:i A" }}
+                            </span>
+                            <i class="fa-solid fa-expand" style="color: #059669; font-size: 12px;"></i>
+                        </div>
+                    </a>
+
+                    <div style="padding: 14px 16px; font-size: 13px; color: var(--text-navy-charcoal); line-height: 1.5; background: var(--surface-pure-white);">
+                        <strong style="color: #059669; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 4px;">Imaging Findings Snapshot:</strong>
+                        <p style="margin: 0; font-weight: 600; color: #1e293b;">{{ lab.laboratory_findings_copy|truncatewords:18 }}</p>
+                    </div>
+                </div>
+
+                                <!-- 🟢 INTERACTIVE LIGHTBOX MODAL FOR RADIOGRAPHY SESSION -->
+                <div id="labSession-{{ lab.id }}" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 16px;">
+                    <style>#labSession-{{ lab.id }}:target { display: flex !important; }</style>
+                    <div style="background: var(--surface-pure-white); border-radius: 14px; width: 100%; max-width: 780px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; text-align: left;">
+                        <div style="padding: 16px 22px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+                            <div>
+                                <h3 style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0;">
+                                    Official Radiology Diagnostic Report &mdash; {{ lab.test_investigation_name|cut:"[RAD] " }}
+                                </h3>
+                                <span style="font-size: 11.5px; color: #64748b; display: block; margin-top: 2px;">
+                                    Processed By: {% if lab.processed_by %}{{ lab.processed_by.staff_full_name }}{% else %}Radiography Unit{% endif %} &bull; {{ lab.logged_at|date:"d M Y, h:i A" }}
+                                </span>
+                            </div>
+                            <a href="#" style="color: #64748b; text-decoration: none; font-size: 24px; line-height: 1; font-weight: 400;">&times;</a>
+                        </div>
+
+                        <div id="hms-pt-rad-report-canvas-{{ lab.id }}"
+                             class="hms-pt-rad-report-target"
+                             data-patient-name="{{ patient.patient_full_name }}"
+                             data-folder-id="{{ patient.folder_number }}"
+                             data-age-sex="{% if patient.date_of_birth %}{{ patient.date_of_birth|timesince|truncatewords:2 }}{% else %}--{% endif %} / {{ patient.get_gender_display|default:patient.gender|default:'--' }}"
+                             data-exam-date="{{ lab.logged_at|date:'d M Y, h:i A' }}"
+                             data-default-exam="{{ lab.test_investigation_name|cut:'[RAD] ' }}"
+                             data-radiographer="{% if lab.processed_by %}{{ lab.processed_by.staff_full_name }}{% else %}Radiographer{% endif %}"
+                             style="padding: 20px 22px; background: #ffffff; max-height: 66vh; overflow-y: auto;">
+                            <div class="hms-pt-raw-rad-findings" style="display: none;">{{ lab.laboratory_findings_copy }}</div>
+                        </div>
+
+                        <div style="padding: 14px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; justify-content: flex-end; align-items: center;">
+                            <button type="button" onclick="printPatientProfileRadReport('hms-pt-rad-report-canvas-{{ lab.id }}', '{{ lab.test_investigation_name|cut:'[RAD] '|escapejs }}')" style="background: #1e3a8a; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">
+                                Print Radiology Report / Save PDF
+                            </button>
+                            <a href="#" style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; text-decoration: none;">Close</a>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+
+                <!-- 🔴 INDIVIDUAL LABORATORY SESSION RECORD CARD -->
+                <div style="background: #f8fafc; border: 1px solid var(--border-light-gray); border-radius: 8px; overflow: hidden; transition: box-shadow 0.2s;">
+                    <a href="#labSession-{{ lab.id }}" style="text-decoration: none; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #fff5f5; border-bottom: 1px solid #fecaca; color: var(--text-navy-charcoal);">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="background: #dc2626; color: white; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;">
+                                <i class="fa-solid fa-flask-vial"></i>
+                            </span>
+                            <div>
+                                <strong style="font-size: 13.5px; display: block; color: #0f172a;">
+                                    Laboratory Session — {% if lab.processed_by %}{{ lab.processed_by.staff_full_name }}{% else %}Pathology Desk{% endif %}
+                                </strong>
+                                <span style="font-size: 11.5px; color: #64748b;">Test Panel: {{ lab.test_investigation_name }}</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 12px; font-weight: 600; color: #475569; background: #ffffff; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 6px;">
+                                <i class="fa-solid fa-calendar-day"></i> {{ lab.logged_at|date:"d M Y, h:i A" }}
+                            </span>
+                            <i class="fa-solid fa-expand" style="color: #dc2626; font-size: 12px;"></i>
+                        </div>
+                    </a>
+
+                    <div style="padding: 14px 16px; font-size: 13px; color: var(--text-navy-charcoal); line-height: 1.5; background: var(--surface-pure-white);">
+                        <strong style="color: #64748b; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 4px;">Diagnostic Result Snapshot:</strong>
+                        <p style="margin: 0; font-weight: 600; color: #1e293b;">{{ lab.laboratory_findings_copy|truncatewords:18 }}</p>
+                    </div>
+                </div>
+
+                <!-- 🔴 INTERACTIVE LIGHTBOX OVERLAY MODAL FOR LABORATORY SESSION -->
+                <div id="labSession-{{ lab.id }}" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 16px;">
+                    <style>#labSession-{{ lab.id }}:target { display: flex !important; }</style>
+                    <div style="background: var(--surface-pure-white); border-radius: 14px; width: 100%; max-width: 780px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; text-align: left;">
+                        <div style="padding: 16px 22px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+                            <div>
+                                <h3 style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0;">
+                                    Official Laboratory Pathology Report &mdash; {{ lab.test_investigation_name }}
+                                </h3>
+                                <span style="font-size: 11.5px; color: #64748b; display: block; margin-top: 2px;">
+                                    Processed By: {% if lab.processed_by %}{{ lab.processed_by.staff_full_name }}{% else %}Pathology Desk{% endif %} &bull; {{ lab.logged_at|date:"d M Y, h:i A" }}
+                                </span>
+                            </div>
+                            <a href="#" style="color: #64748b; text-decoration: none; font-size: 24px; line-height: 1; font-weight: 400;">&times;</a>
+                        </div>
+
+                        <div id="hms-pt-lab-pathology-canvas-{{ lab.id }}"
+                             class="hms-pt-lab-pathology-target"
+                             data-patient-name="{{ patient.patient_full_name }}"
+                             data-folder-id="{{ patient.folder_number }}"
+                             data-age-sex="{% if patient.date_of_birth %}{{ patient.date_of_birth|timesince|truncatewords:2 }}{% else %}--{% endif %} / {{ patient.get_gender_display|default:patient.gender|default:'--' }}"
+                             data-collection-date="{{ lab.logged_at|date:'d M Y, h:i A' }}"
+                             data-report-date="{{ lab.logged_at|date:'d M Y, h:i A' }}"
+                             data-scientist="{% if lab.processed_by %}{{ lab.processed_by.staff_full_name }}{% else %}Laboratory Scientist{% endif %}"
+                             style="padding: 20px 22px; background: #ffffff; max-height: 66vh; overflow-y: auto;">
+                            <div class="hms-pt-raw-lab-findings" style="display: none;">{{ lab.laboratory_findings_copy }}</div>
+                        </div>
+
+                        <div style="padding: 14px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; justify-content: flex-end; align-items: center;">
+                            <button type="button" onclick="printPatientProfileLabReport('hms-pt-lab-pathology-canvas-{{ lab.id }}', '{{ lab.test_investigation_name|escapejs }}')" style="background: #1e3a8a; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">
+                                Print Pathology Report / Save PDF
+                            </button>
+                            <a href="#" style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; text-decoration: none;">Close</a>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% empty %}
+                <div style="padding: 24px; text-align: center; color: #94a3b8; font-style: italic; font-size: 13px; border: 1px dashed #cbd5e1; border-radius: 8px;">
+                    No laboratory or radiography results recorded for this patient yet.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+    </div>
+</div>
+<script>
+function printPatientConsultationDossier(btn) {
+    const canvas = btn.parentElement.previousElementSibling;
+    if (!canvas) {
+        alert('Could not locate consultation content.');
+        return;
+    }
+    const rawHtml = canvas.innerHTML.replace(/\n\s+/g, ' ');
+    const dt = btn.getAttribute('data-date') || '';
+    const pt = btn.getAttribute('data-patient') || '';
+    const doc = btn.getAttribute('data-doctor') || '';
+
+    const pWin = window.open('', '_blank', 'width=850,height=750');
+    if (!pWin) {
+        alert('Please allow pop-ups in your browser to print the case note.');
+        return;
+    }
+    pWin.document.write(`<html><head><title>Print Case Note</title><style>
+        @page { size: A4; margin: 14mm; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; padding: 0; margin: 0; color: #0f172a; line-height: 1.4; font-size: 12px; }
+        .hdr { border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; }
+        h2 { color: #1e3a8a; margin: 0; font-size: 17px; font-weight: 800; text-transform: uppercase; }
+        .sub { font-size: 11px; color: #475569; margin: 2px 0 0 0; }
+        .pt-bar { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; font-size: 11.5px; }
+        div[style*="background: #ffffff"], div[style*="background:#ffffff"] { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-radius: 6px !important; padding: 9px 12px !important; margin-bottom: 9px !important; page-break-inside: avoid; }
+        strong[style*="text-transform: uppercase"] { font-size: 10px !important; letter-spacing: 0.4px; display: block; margin-bottom: 4px !important; border-bottom: 1px dashed #e2e8f0; padding-bottom: 3px; text-align: left !important; }
+        div[style*="white-space: pre-wrap"] { white-space: pre-line !important; font-size: 12px !important; line-height: 1.45 !important; margin: 0 !important; }
+    </style></head><body>
+        <div class="hdr">
+            <div><h2>BELMEDICARE OUTPATIENT CLINICAL SUMMARY</h2><p class="sub">Patient Profile EMR Historical Record Sheet</p></div>
+            <div style="text-align:right;font-size:11px;color:#475569;"><strong>Date:</strong> ${dt}</div>
+        </div>
+        <div class="pt-bar">
+            <div><strong>Patient:</strong> ${pt}</div>
+            <div><strong>Attending Physician:</strong> ${doc}</div>
+        </div>
+        ${rawHtml}
+    </body></html>`);
+    pWin.document.close();
+    setTimeout(() => pWin.print(), 250);
+}
+
+</script>
+<script>
+function renderPatientProfilePathologyReports() {
+    document.querySelectorAll('.hms-pt-lab-pathology-target').forEach(canvas => {
+        const rawEl = canvas.querySelector('.hms-pt-raw-lab-findings');
+        if (!rawEl) return;
+
+        const patientName = canvas.getAttribute('data-patient-name') || 'Patient';
+        const folderId = canvas.getAttribute('data-folder-id') || 'N/A';
+        const ageSex = canvas.getAttribute('data-age-sex') || '--';
+        const collectionDate = canvas.getAttribute('data-collection-date') || '';
+        const reportDate = canvas.getAttribute('data-report-date') || '';
+        const scientist = canvas.getAttribute('data-scientist') || 'Laboratory Scientist';
+        const rawFindings = rawEl.textContent || '';
+
+        const groups = {};
+        let remarksText = '';
+        const lines = rawFindings.split('\n');
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines.at(i).trim();
+            if (!line) continue;
+
+            if (line.startsWith('[Pathologist') || line.startsWith('[Lab Scientist Note]')) {
+                remarksText = line.replace(/^\[[^\]]+\]:\s*/, '').trim();
+                if (i + 1 < lines.length) {
+                    remarksText += ' ' + lines.slice(i + 1).join(' ').trim();
+                }
+                break;
+            }
+            if (line.includes('Sample Status:')) continue;
+
+            const clean = line.replace(/^[•\-*]\s*/, '');
+            const match = clean.match(/^\[([^\]]+)\]\s*([^:]+):\s*([^|]+)\|\s*Ref:\s*([^|]+)\|\s*Status:\s*(.+)$/);
+            if (match) {
+                const cat = (match.at(1) || 'CLINICAL PATHOLOGY').trim().toUpperCase();
+                const testName = (match.at(2) || 'Diagnostic Test').trim();
+                const resAndUnit = (match.at(3) || '').trim().split(/\s+/);
+                const resVal = resAndUnit.at(0) || '--';
+                const unitVal = resAndUnit.slice(1).join(' ') || '—';
+                const rangeVal = (match.at(4) || '—').trim();
+                const statusVal = (match.at(5) || 'Normal').trim();
+                if (!groups[cat]) groups[cat] = [];
+                groups[cat].push({ test: testName, result: resVal, unit: unitVal, range: rangeVal, status: statusVal });
+            } else {
+                const parts = clean.split(':');
+                const tName = (parts.at(0) || 'Diagnostic Investigation').trim();
+                const rVal = parts.slice(1).join(':').trim() || '--';
+                if (!groups['CLINICAL PATHOLOGY']) groups['CLINICAL PATHOLOGY'] = [];
+                groups['CLINICAL PATHOLOGY'].push({ test: tName, result: rVal, unit: '—', range: '—', status: 'Normal' });
+            }
+        }
+
+        let sectionsHTML = '';
+        Object.keys(groups).forEach(cat => {
+            let rowsHTML = '';
+            groups[cat].forEach(r => {
+                const isFlagged = ['Positive', 'Reactive', 'High', 'Low', 'Abnormal'].includes(r.status);
+                const statusColor = isFlagged ? '#dc2626' : '#059669';
+                rowsHTML += `
+                    <tr>
+                        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;">${r.test}</td>
+                        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;">${r.result}</td>
+                        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;">${r.unit}</td>
+                        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;">${r.range}</td>
+                        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:${statusColor};">${r.status}</td>
+                    </tr>`;
+            });
+            sectionsHTML += `
+                <div style="margin-top:16px;">
+                    <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px;">${cat}</div>
+                    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                        <thead>
+                            <tr style="background:#1e3a8a;color:#ffffff;text-align:left;">
+                                <th style="padding:8px 10px;width:34%;">Test Description</th>
+                                <th style="padding:8px 10px;width:16%;">Result</th>
+                                <th style="padding:8px 10px;width:14%;">Unit</th>
+                                <th style="padding:8px 10px;width:22%;">Reference Range</th>
+                                <th style="padding:8px 10px;width:14%;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHTML}</tbody>
+                    </table>
+                </div>`;
+        });
+
+        canvas.innerHTML = `
+            <div style="text-align:center;border-bottom:2.5px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;">
+                <div style="font-size:19px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;">{{ hospital_config.hero_title|escapejs }}</div>
+                <div style="font-size:11.5px;color:#475569;margin-top:2px;">Department of Clinical Pathology, Hematology &amp; Biochemistry | Official Laboratory Test Report</div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;">
+                <tr>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;width:18%;">Patient Name:</td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;"><strong>${patientName}</strong></td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;width:18%;">Date of Collection:</td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;">${collectionDate}</td>
+                </tr>
+                <tr>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;">Age / Sex:</td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;">${ageSex}</td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;">Date of Report:</td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;">${reportDate}</td>
+                </tr>
+                <tr>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;">Lab / Folder ID:</td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;"><strong>${folderId}</strong></td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;">Processed By:</td>
+                    <td style="border:1px solid #cbd5e1;padding:7px 10px;">${scientist}</td>
+                </tr>
+            </table>
+            ${sectionsHTML}
+            ${remarksText ? `<div style="border-left:3.5px solid #1e3a8a;background:#f8fafc;padding:10px 14px;margin-top:18px;font-size:12.5px;line-height:1.5;"><strong>Pathologist / Scientist Remarks:</strong> ${remarksText}</div>` : ''}
+            <div style="margin-top:28px;display:flex;justify-content:flex-end;">
+                <div style="text-align:center;border-top:1.5px solid #0f172a;padding-top:5px;min-width:220px;font-size:12px;">
+                    <strong>${scientist}</strong><br/>
+                    <span style="color:#475569;font-size:11px;">Medical Laboratory Scientist / Pathology</span>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function printPatientProfileLabReport(canvasId, testTitle) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const pWin = window.open('', '_blank', 'width=880,height=780');
+    pWin.document.write(`<html><head><title>Laboratory Pathology Report - ${testTitle}</title><style>
+        @page { size: A4; margin: 14mm; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; }
+    </style></head><body>${canvas.innerHTML}</body></html>`);
+    pWin.document.close();
+    pWin.focus();
+    setTimeout(() => pWin.print(), 300);
+}
+
+document.addEventListener('DOMContentLoaded', renderPatientProfilePathologyReports);
+</script>
+<script>
+function renderPatientProfileRadiologyReports() {
+    document.querySelectorAll('.hms-pt-rad-report-target').forEach(canvas => {
+        const rawEl = canvas.querySelector('.hms-pt-raw-rad-findings');
+        if (!rawEl) return;
+
+        const patientName = canvas.getAttribute('data-patient-name') || 'Patient';
+        const folderId = canvas.getAttribute('data-folder-id') || 'N/A';
+        const ageSex = canvas.getAttribute('data-age-sex') || '--';
+        const examDate = canvas.getAttribute('data-exam-date') || '';
+        const defaultExam = canvas.getAttribute('data-default-exam') || 'Diagnostic Scan';
+        const radiographer = canvas.getAttribute('data-radiographer') || 'Radiographer';
+        const rawAll = rawEl.textContent || '';
+
+        const scanChunks = rawAll.split('===SCAN_BREAK===').map(s => s.trim()).filter(Boolean);
+        if (scanChunks.length === 0) scanChunks.push(rawAll);
+
+        canvas.innerHTML = scanChunks.map((chunk, chunkIdx) => {
+            let modality = 'Digital Radiography (DR)';
+            let examTitle = defaultExam;
+            let indication = 'Diagnostic imaging evaluation.';
+            let technique = 'Standard diagnostic imaging acquisition protocol.';
+            let impression = 'No acute abnormality identified.';
+            const findingBullets = [];
+            let inFindingsSection = false;
+
+            const lines = chunk.split('\n');
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines.at(i).trim();
+                if (!line) continue;
+
+                if (line.startsWith('[Modality]:')) {
+                    modality = line.replace('[Modality]:', '').trim();
+                    inFindingsSection = false;
+                } else if (line.startsWith('[Examination]:')) {
+                    examTitle = line.replace('[Examination]:', '').trim() || defaultExam;
+                    inFindingsSection = false;
+                } else if (line.startsWith('[Clinical Indication]:')) {
+                    indication = line.replace('[Clinical Indication]:', '').trim();
+                    inFindingsSection = false;
+                } else if (line.startsWith('[Technique]:')) {
+                    technique = line.replace('[Technique]:', '').trim();
+                    inFindingsSection = false;
+                } else if (line.startsWith('[Findings]:')) {
+                    inFindingsSection = true;
+                } else if (line.startsWith('[Impression]:') || line.startsWith('[Radiographer Impression]:')) {
+                    impression = line.replace(/^\[[^\]]+\]:\s*/, '').trim();
+                    if (i + 1 < lines.length) {
+                        const extraImp = lines.slice(i + 1).map(x => x.trim()).filter(Boolean).join('\n');
+                        if (extraImp) impression += '\n' + extraImp;
+                    }
+                    break;
+                } else if (inFindingsSection || line.startsWith('•') || line.startsWith('-')) {
+                    const clean = line.replace(/^[•\-*]\s*/, '').trim();
+                    const colonIdx = clean.indexOf(':');
+                    if (colonIdx > 0 && colonIdx < 45) {
+                        findingBullets.push(`<li style="margin-bottom:6px;"><strong>${clean.slice(0, colonIdx + 1)}</strong>${clean.slice(colonIdx + 1)}</li>`);
+                    } else {
+                        findingBullets.push(`<li style="margin-bottom:6px;">${clean}</li>`);
+                    }
+                }
+            }
+
+            const impressionHTML = impression.split('\n').map(l => l.trim()).filter(Boolean).map((l, idx) => {
+                const numbered = /^\d+\./.test(l) ? l : `${idx + 1}. ${l}`;
+                return `<div style="margin-bottom:4px;font-weight:600;color:#0f172a;">${numbered}</div>`;
+            }).join('');
+
+            const dividerStyle = chunkIdx > 0 ? 'margin-top:28px;padding-top:24px;border-top:2px dashed #94a3b8;' : '';
+
+            return `
+                <div class="rad-report-page" style="${dividerStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;">
+                        <div>
+                            <div style="font-size:19px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;">{{ hospital_config.hero_title|escapejs }}</div>
+                            <div style="font-size:11.5px;color:#475569;margin-top:2px;">Department of Radiology &amp; Medical Imaging &bull; Official Diagnostic Report</div>
+                        </div>
+                        <div style="font-size:14px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;">RADIOLOGY REPORT</div>
+                    </div>
+
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
+                        <tr>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;width:17%;">Patient Name:</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;width:33%;"><strong>${patientName}</strong></td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;width:17%;">Patient ID:</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;width:33%;"><strong>${folderId}</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Age / Sex:</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;">${ageSex}</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Date of Exam:</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;">${examDate}</td>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Examination:</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;"><strong>${examTitle}</strong></td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Date of Report:</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;">${examDate}</td>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Processed By:</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;">${radiographer}</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Modality:</td>
+                            <td style="border:1px solid #cbd5e1;padding:7px 10px;">${modality}</td>
+                        </tr>
+                    </table>
+
+                    <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">CLINICAL INDICATION</div>
+                    <p style="font-size:12.5px;color:#1e293b;margin:0 0 10px 0;line-height:1.5;">${indication}</p>
+
+                    <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">TECHNIQUE</div>
+                    <p style="font-size:12.5px;color:#1e293b;margin:0 0 10px 0;line-height:1.5;">${technique}</p>
+
+                    <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">FINDINGS</div>
+                    <ul style="margin:4px 0 12px 18px;padding:0;font-size:12.5px;color:#1e293b;line-height:1.55;">
+                        ${findingBullets.join('') || '<li>Normal study.</li>'}
+                    </ul>
+
+                    <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">IMPRESSION</div>
+                    <div style="border-left:3.5px solid #1e3a8a;background:#f8fafc;padding:10px 14px;margin-top:6px;font-size:12.5px;line-height:1.5;">${impressionHTML}</div>
+
+                    <div style="margin-top:24px;border-top:1px solid #cbd5e1;padding-top:10px;font-size:12px;color:#1e293b;">
+                        <strong>Electronically Signed By:</strong> ${radiographer}<br/>
+                        <strong>Report Status:</strong> Final
+                    </div>
+                </div>
+            `;
+        }).join('');
+    });
+}
+
+function printPatientProfileRadReport(canvasId, scanTitle) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const pWin = window.open('', '_blank', 'width=880,height=780');
+    pWin.document.write(`<html><head><title>Radiology Diagnostic Report - ${scanTitle}</title><style>
+        @page { size: A4; margin: 15mm; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; line-height: 1.5; }
+        .rad-report-page { page-break-after: always; border-top: none !important; margin-top: 0 !important; padding-top: 0 !important; }
+        .rad-report-page:last-child { page-break-after: auto; }
+    </style></head><body>${canvas.innerHTML}</body></html>`);
+    pWin.document.close();
+    pWin.focus();
+    setTimeout(() => pWin.print(), 300);
+}
+
+document.addEventListener('DOMContentLoaded', renderPatientProfileRadiologyReports);
+</script>
+{% endblock %}
+
+
+

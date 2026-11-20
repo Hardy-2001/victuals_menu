@@ -1,0 +1,178 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Staff Accounts & Portal Access | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Staff Accounts &amp; Portal Access{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 100%; box-sizing: border-box;">
+
+    {% if staff_msg %}
+    <div style="background: #dcfce7; border: 1px solid #86efac; color: #15803d; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 800;">
+        {{ staff_msg }}
+    </div>
+    {% endif %}
+
+    {% if staff_err %}
+    <div style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 800;">
+        {{ staff_err }}
+    </div>
+    {% endif %}
+
+    <!-- CREATE NEW STAFF ACCOUNT CARD -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #16a34a; border-radius: 14px; padding: 20px 22px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div style="margin-bottom: 16px;">
+            <h2 style="font-size: 16.5px; font-weight: 800; color: #0f172a; margin: 0;">Create Clinical Staff Account &amp; Login</h2>
+            <p style="font-size: 12px; color: #64748b; margin: 3px 0 0 0;">Creates both the Clinical Staff Card and Web Portal Login credential in one step</p>
+        </div>
+
+        <form method="POST" style="display: flex; flex-direction: column; gap: 16px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_staff">
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px;">Staff Full Name *</label>
+                    <input type="text" name="staff_full_name" placeholder="e.g. Dr. Amina Bello" required style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px;">Department / Role *</label>
+                    <select name="staff_functional_role" required style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #ffffff;">
+                        {% for val, label in role_choices %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px;">Portal Login Username *</label>
+                    <input type="text" name="portal_username" placeholder="e.g. dr.amina or nurse_ada" required style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px;">Portal Password *</label>
+                    <input type="text" name="portal_password" placeholder="Set login password" required style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px;">Phone Number (Optional)</label>
+                    <input type="text" name="staff_phone" placeholder="e.g. 08031234567" style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px;">Gender / Sex (Optional)</label>
+                    <select name="staff_gender" style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #ffffff;">
+                        <option value="">-- Select Sex --</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px;">Age (Optional)</label>
+                    <input type="number" name="staff_age" min="18" max="90" placeholder="e.g. 32" style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px;">MDCN / License No (Optional)</label>
+                    <input type="text" name="medical_license_number" placeholder="e.g. MDCN/R/45821" style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+                </div>
+            </div>
+
+            <!-- Optional Extra Tab Permission Overrides -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 14px;">
+                <div style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 8px;">Optional Extra Department Tab Overrides</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; font-weight: 700; color: #334155;">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="has_laboratory_access" value="1"> Laboratory Tab</label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="has_pharmacy_access" value="1"> Pharmacy Tab</label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="has_radiography_access" value="1"> Radiography Tab</label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="has_billing_access" value="1"> Billing Desk Tab</label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="has_appointments_access" value="1"> Appointments Tab</label>
+                </div>
+            </div>
+            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" name="has_whatsapp_broadcast_access" value="1"> WhatsApp Broadcast Tab</label>
+
+            <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" style="background: #16a34a; color: #ffffff; border: none; border-radius: 9px; padding: 10px 20px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 8px rgba(22,163,74,0.25);">
+                    Save Staff Account
+                </button>
+            </div>
+        </form>
+    </div>
+    <!-- REGISTERED STAFF ACCOUNTS TABLE -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 22px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div style="font-size: 15.5px; font-weight: 800; color: #0f172a; margin-bottom: 14px;">
+            Registered Clinical Staff &amp; Portal Logins ({{ staff_list|length }})
+        </div>
+
+        <div style="overflow-x: auto; width: 100%;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">
+                        <th style="padding: 10px 12px;">Staff Name</th>
+                        <th style="padding: 10px 12px;">Role / Department</th>
+                        <th style="padding: 10px 12px;">Portal Username</th>
+                        <th style="padding: 10px 12px;">Password</th>
+                        <th style="padding: 10px 12px;">Phone</th>
+                        <th style="padding: 10px 12px;">Duty Status</th>
+                        <th style="padding: 10px 12px; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for st in staff_list %}
+                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 12px; font-weight: 800; color: #0f172a;">
+                            {{ st.staff_full_name }}
+                            {% if st.medical_license_number %}<div style="font-size: 11px; color: #64748b; font-weight: 600;">{{ st.medical_license_number }}</div>{% endif %}
+                        </td>
+                        <td style="padding: 12px; font-weight: 700; color: #334155;">
+                            {{ st.get_staff_functional_role_display }}
+                        </td>
+                        <td style="padding: 12px; font-weight: 800; color: #0d9488;">
+                            {{ st.portal_account.portal_username|default:"--" }}
+                        </td>
+                        <td style="padding: 12px; font-family: monospace; color: #334155;">
+                            {{ st.portal_account.portal_password|default:"--" }}
+                        </td>
+                        <td style="padding: 12px; color: #475569;">
+                            {{ st.staff_phone|default:"--" }}
+                        </td>
+                        <td style="padding: 12px;">
+                            {% if st.is_on_duty %}
+                            <span style="background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;">ON DUTY</span>
+                            {% else %}
+                            <span style="background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;">OFF DUTY</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 12px; text-align: right; white-space: nowrap;">
+                            <form method="POST" style="display: inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_duty">
+                                <input type="hidden" name="staff_id" value="{{ st.id }}">
+                                <button type="submit" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 7px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                                    Toggle Duty
+                                </button>
+                            </form>
+                            <form method="POST" onsubmit="return confirm('Delete this staff profile and login account?');" style="display: inline; margin-left: 4px;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_staff">
+                                <input type="hidden" name="staff_id" value="{{ st.id }}">
+                                <button type="submit" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 7px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="padding: 24px; text-align: center; color: #64748b;">No staff accounts registered yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

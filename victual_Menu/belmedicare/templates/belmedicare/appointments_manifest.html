@@ -1,0 +1,380 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Appointment Bookings | Belmedicare HMS{% endblock %}
+{% block page_title %}Appointment &amp; Clinic Scheduler{% endblock %}
+
+{% block content %}
+<div style="padding: 18px; width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+       <!-- TOP 2-COLUMN GRID: CALENDAR & TIME SLOTS (LEFT) + BOOK APPOINTMENT (RIGHT) -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 22px; align-items: stretch;">
+
+        <!-- LEFT CARD: CALENDAR & TIME SLOTS -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); display: flex; flex-direction: column; min-width: 0; box-sizing: border-box;">
+
+            <h3 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 800; color: #0f172a; text-align: center;">
+                Calendar &amp; Time Slots
+            </h3>
+
+            <!-- Month Navigation Strip -->
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; margin-bottom: 8px;">
+                <button type="button" onclick="shiftAppointmentCalendarMonth(-1)" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; width: 32px; height: 30px; font-weight: 800; color: #334155; cursor: pointer;">&laquo;</button>
+                <div id="cal-month-year-heading" style="font-size: 14.5px; font-weight: 800; color: #0f172a;">November 2026</div>
+                <button type="button" onclick="shiftAppointmentCalendarMonth(1)" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; width: 32px; height: 30px; font-weight: 800; color: #334155; cursor: pointer;">&raquo;</button>
+            </div>
+
+            <!-- Calendar Box -->
+            <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #f8fafc; margin-bottom: 14px;">
+                <div id="cal-sub-title" style="text-align: center; font-size: 13px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">November 2026</div>
+                <div style="display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 6px;">
+                    <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                </div>
+                <div id="cal-days-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center;"></div>
+            </div>
+
+            <!-- Available Time Slots -->
+            <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 8px;">Available Time Slots</div>
+            <div id="available-time-slots-list" style="display: flex; flex-direction: column; gap: 4px; max-height: 185px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px; background: #ffffff;"></div>
+        </div>
+
+        <!-- RIGHT CARD: BOOK APPOINTMENT -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);">
+            <h3 style="margin: 0 0 16px 0; font-size: 18px; font-weight: 800; color: #0f172a;">
+                Book Appointment
+            </h3>
+
+            <form method="POST" id="book-appointment-form" onsubmit="return validateAppointmentBooking()" style="display: flex; flex-direction: column; gap: 13px;">
+                {% csrf_token %}
+                <input type="hidden" name="action_type" value="book_appointment">
+                <input type="hidden" name="patient_id" id="booking-selected-patient-id" value="">
+
+                <!-- Patient Search & Disambiguation Field -->
+                <div style="display: grid; grid-template-columns: 95px 1fr; align-items: center; gap: 10px; position: relative;">
+                    <label style="font-size: 13.5px; font-weight: 700; color: #1e293b;">Patient</label>
+                    <div style="position: relative; width: 100%;">
+                        <input type="text" id="booking-patient-search-input" autocomplete="off" onkeyup="filterAppointmentPatientsDropdown()" onfocus="filterAppointmentPatientsDropdown()" placeholder="Search patient name or folder ID..." style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; color: #0f172a; outline: none;">
+                        <div id="booking-selected-patient-chip" style="display: none; margin-top: 5px; font-size: 11.5px; font-weight: 800; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 4px 8px;"></div>
+
+                        <!-- Live Dropdown Results (Shows Name + Folder ID + Age + Sex + Phone to avoid duplicate name mistakes) -->
+                        <div id="booking-patient-results-dropdown" style="display: none; position: absolute; left: 0; right: 0; top: 40px; background: #ffffff; border: 1.5px solid #2563eb; border-radius: 10px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16); max-height: 220px; overflow-y: auto; z-index: 500;"></div>
+                    </div>
+                </div>
+
+                <!-- Doctor Selector -->
+                <div style="display: grid; grid-template-columns: 95px 1fr; align-items: center; gap: 10px;">
+                    <label style="font-size: 13.5px; font-weight: 700; color: #1e293b;">Doctor</label>
+                    <select name="doctor_id" id="booking-doctor-select" onchange="renderTimeSlotsForSelectedDate()" required style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: #0f172a; background: #ffffff; outline: none;">
+                        {% for doc in doctors_list %}
+                        <option value="{{ doc.id }}">Dr. {{ doc.staff_full_name }}</option>
+                        {% empty %}
+                        <option value="">No doctors registered yet</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Date Input -->
+                <div style="display: grid; grid-template-columns: 95px 1fr; align-items: center; gap: 10px;">
+                    <label style="font-size: 13.5px; font-weight: 700; color: #1e293b;">Date</label>
+                    <input type="date" name="appointment_date" id="booking-date-input" value="{{ selected_date_str }}" onchange="syncCalendarFromDateInput(this.value)" required style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: #0f172a; outline: none;">
+                </div>
+
+                <!-- Time Input -->
+                <div style="display: grid; grid-template-columns: 95px 1fr; align-items: center; gap: 10px;">
+                    <label style="font-size: 13.5px; font-weight: 700; color: #1e293b;">Time</label>
+                    <input type="text" name="time_slot_hour" id="booking-time-input" value="09:30 AM" readonly required style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: #0f172a; background: #f8fafc; outline: none; cursor: pointer;" onclick="document.getElementById('available-time-slots-list').scrollIntoView({behavior:'smooth'});">
+                </div>
+
+                <!-- Reason Input -->
+                <div style="display: grid; grid-template-columns: 95px 1fr; align-items: center; gap: 10px;">
+                    <label style="font-size: 13.5px; font-weight: 700; color: #1e293b;">Reason</label>
+                    <input type="text" name="visit_purpose_notes" placeholder="e.g. Routine checkup, Follow-up scan" value="Routine checkup" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; color: #0f172a; outline: none;">
+                </div>
+
+                <button type="submit" style="margin-top: 6px; width: 100%; background: #1d4ed8; color: #ffffff; border: none; border-radius: 10px; padding: 12px; font-size: 14.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);">
+                    Book Appointment
+                </button>
+            </form>
+        </div>
+
+    </div>
+    <!-- BOTTOM CARD: SCHEDULED APPOINTMENTS TABLE -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px 24px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+            <div>
+                <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #0f172a;">
+                    Appointments for {{ selected_date_str }}
+                </h3>
+                <div style="font-size: 13px; color: #64748b; margin-top: 2px;">
+                    {{ appointments_list|length }} appointment{{ appointments_list|length|pluralize }} scheduled for this date
+                </div>
+            </div>
+            <a href="{% url 'appointments_manifest_view' slug=hospital_config.slug_name %}" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; text-decoration: none;">
+                Jump to Today
+            </a>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px;">
+                <thead>
+                    <tr style="border-bottom: 1.5px solid #e2e8f0; color: #0f172a; font-weight: 800;">
+                        <th style="padding: 11px 12px;">Patient</th>
+                        <th style="padding: 11px 12px;">Doctor</th>
+                        <th style="padding: 11px 12px;">Time</th>
+                        <th style="padding: 11px 12px;">Status</th>
+                        <th style="padding: 11px 12px; text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in appointments_list %}
+                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 12px;">
+                            <div style="font-weight: 800; color: #0f172a;">{{ app.patient.patient_full_name }}</div>
+                            <div style="font-size: 11.5px; color: #64748b; font-weight: 600;">{{ app.patient.folder_number }} &bull; {{ app.visit_purpose_notes|default:"Routine checkup" }}</div>
+                        </td>
+                        <td style="padding: 12px; font-weight: 600; color: #1e293b;">
+                            Dr. {{ app.assigned_clinician.staff_full_name }}
+                        </td>
+                        <td style="padding: 12px; font-weight: 700; color: #0f172a;">
+                            {{ app.time_slot_hour|time:"h:i A" }}
+                        </td>
+                        <td style="padding: 12px;">
+                            {% if app.appointment_status == 'checked_in' %}
+                            <span style="display: inline-block; background: #fef3c7; color: #b45309; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 7px;">
+                                Waiting
+                            </span>
+                            {% elif app.appointment_status == 'completed' %}
+                            <span style="display: inline-block; background: #dbeafe; color: #1d4ed8; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 7px;">
+                                Completed
+                            </span>
+                            {% else %}
+                            <span style="display: inline-block; background: #dcfce7; color: #15803d; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 7px;">
+                                Confirmed
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 12px; text-align: right;">
+                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                {% if app.appointment_status == 'scheduled' %}
+                                <form method="POST" style="margin: 0; display: inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action_type" value="check_in_appointment">
+                                    <input type="hidden" name="appointment_id" value="{{ app.id }}">
+                                    <input type="hidden" name="selected_date" value="{{ selected_date_str }}">
+                                    <button type="submit" style="background: #ffffff; color: #1d4ed8; border: 1.5px solid #93c5fd; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer;">
+                                        Check-In
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span style="font-size: 12px; font-weight: 700; color: #059669; padding: 6px 10px;">
+                                    &#10003; Checked In
+                                </span>
+                                {% endif %}
+
+                                <form method="POST" style="margin: 0; display: inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action_type" value="cancel_appointment">
+                                    <input type="hidden" name="appointment_id" value="{{ app.id }}">
+                                    <input type="hidden" name="selected_date" value="{{ selected_date_str }}">
+                                    <button type="submit" title="Cancel appointment" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 7px; width: 28px; height: 28px; font-size: 14px; font-weight: 800; cursor: pointer;">
+                                        &times;
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="padding: 26px; text-align: center; color: #94a3b8; font-style: italic;">
+                            No appointments scheduled for {{ selected_date_str }}. Pick any date or time slot above to book a patient!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+<script>
+const ALL_REGISTERED_PATIENTS = {{ patients_json|safe }};
+const ALL_BOOKED_APPOINTMENTS = {{ appointments_json|safe }};
+let activeSelectedDateStr = "{{ selected_date_str }}";
+
+const initialParts = activeSelectedDateStr.split('-');
+let calDisplayYear = parseInt(initialParts[0], 10) || new Date().getFullYear();
+let calDisplayMonth = (parseInt(initialParts[1], 10) || (new Date().getMonth() + 1)) - 1;
+
+const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+];
+
+const STANDARD_TIME_SLOTS = [
+    "08:00 AM", "08:30 AM", "09:00 AM", "09:30 AM",
+    "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
+    "12:00 PM", "12:30 PM", "01:00 PM", "01:30 PM",
+    "02:00 PM", "02:30 PM", "03:00 PM", "03:30 PM",
+    "04:00 PM", "04:30 PM", "05:00 PM"
+];
+
+function renderAppointmentCalendar() {
+    const titleStr = `${MONTH_NAMES[calDisplayMonth]} ${calDisplayYear}`;
+    document.getElementById('cal-month-year-heading').textContent = titleStr;
+    document.getElementById('cal-sub-title').textContent = titleStr;
+
+    const firstDayIdx = new Date(calDisplayYear, calDisplayMonth, 1).getDay();
+    const totalDays = new Date(calDisplayYear, calDisplayMonth + 1, 0).getDate();
+    const gridEl = document.getElementById('cal-days-grid');
+    gridEl.innerHTML = '';
+
+    for (let b = 0; b < firstDayIdx; b++) {
+        gridEl.insertAdjacentHTML('beforeend', `<div></div>`);
+    }
+
+    const bookedDatesSet = new Set(ALL_BOOKED_APPOINTMENTS.map(a => a.date));
+
+    for (let d = 1; d <= totalDays; d++) {
+        const mm = String(calDisplayMonth + 1).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        const isoDate = `${calDisplayYear}-${mm}-${dd}`;
+        const isSelected = isoDate === activeSelectedDateStr;
+        const hasBookings = bookedDatesSet.has(isoDate);
+
+        const bgStyle = isSelected
+            ? 'background: #1d4ed8; color: #ffffff; font-weight: 800; box-shadow: 0 2px 6px rgba(29, 78, 216, 0.35);'
+            : (hasBookings ? 'background: #dbeafe; color: #1e40af; font-weight: 800;' : 'background: transparent; color: #334155; font-weight: 600;');
+
+        gridEl.insertAdjacentHTML('beforeend', `
+            <button type="button" onclick="selectAppointmentDate('${isoDate}')" style="border: none; border-radius: 50%; width: 28px; height: 28px; padding: 0; margin: 0 auto; font-size: 12px; cursor: pointer; ${bgStyle}">
+                ${d}
+            </button>
+        `);
+    }
+}
+
+
+function shiftAppointmentCalendarMonth(delta) {
+    calDisplayMonth += delta;
+    if (calDisplayMonth < 0) {
+        calDisplayMonth = 11;
+        calDisplayYear--;
+    } else if (calDisplayMonth > 11) {
+        calDisplayMonth = 0;
+        calDisplayYear++;
+    }
+    renderAppointmentCalendar();
+}
+
+function selectAppointmentDate(isoDate) {
+    window.location.href = `${window.location.pathname}?date=${isoDate}`;
+}
+
+function syncCalendarFromDateInput(isoDate) {
+    if (!isoDate) return;
+    selectAppointmentDate(isoDate);
+}
+
+function renderTimeSlotsForSelectedDate() {
+    const container = document.getElementById('available-time-slots-list');
+    const selectedDocId = document.getElementById('booking-doctor-select')?.value || '';
+    const currentSelectedTime = document.getElementById('booking-time-input')?.value || '09:30 AM';
+
+    const bookedTimesForDoc = new Set(
+        ALL_BOOKED_APPOINTMENTS
+            .filter(a => a.date === activeSelectedDateStr && String(a.doctor_id) === String(selectedDocId))
+            .map(a => a.time_12h)
+    );
+
+    container.innerHTML = STANDARD_TIME_SLOTS.map(slot => {
+        const isBooked = bookedTimesForDoc.has(slot);
+        const isChosen = slot === currentSelectedTime;
+
+        if (isBooked) {
+            return `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-radius: 7px; background: #fef2f2; color: #991b1b; font-size: 13px; font-weight: 700; opacity: 0.8;">
+                    <span>${slot}</span>
+                    <span style="font-size: 11px; background: #fee2e2; padding: 2px 7px; border-radius: 999px;">Booked</span>
+                </div>
+            `;
+        }
+
+        const activeStyle = isChosen
+            ? 'border: 2px solid #1d4ed8; background: #eff6ff; color: #1d4ed8; font-weight: 800;'
+            : 'border: 1px solid transparent; background: #ffffff; color: #334155; font-weight: 600;';
+
+        return `
+            <button type="button" onclick="pickAppointmentTimeSlot('${slot}')" style="width: 100%; text-align: left; padding: 7px 12px; border-radius: 7px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; ${activeStyle}">
+                <span>${slot}</span>
+                ${isChosen ? '<span style="font-size: 11px; font-weight: 800;">Selected</span>' : ''}
+            </button>
+        `;
+    }).join('');
+}
+
+function pickAppointmentTimeSlot(slotStr) {
+    document.getElementById('booking-time-input').value = slotStr;
+    renderTimeSlotsForSelectedDate();
+}
+
+function filterAppointmentPatientsDropdown() {
+    const inputEl = document.getElementById('booking-patient-search-input');
+    const dropdownEl = document.getElementById('booking-patient-results-dropdown');
+    const query = (inputEl.value || '').trim().toLowerCase();
+
+    const matches = ALL_REGISTERED_PATIENTS.filter(p =>
+        p.name.toLowerCase().includes(query) ||
+        p.folder.toLowerCase().includes(query) ||
+        p.phone.toLowerCase().includes(query)
+    ).slice(0, 20);
+
+    if (matches.length === 0) {
+        dropdownEl.innerHTML = `<div style="padding: 12px; font-size: 12.5px; color: #64748b; font-style: italic;">No matching patient found. Register patient first under Patients tab.</div>`;
+    } else {
+        dropdownEl.innerHTML = matches.map(p => `
+            <div onclick="selectPatientForBooking(${p.id}, '${p.name.replace(/'/g, "\\'")}', '${p.folder}', '${p.age}', '${p.gender}')"
+                 style="padding: 9px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background 0.12s;"
+                 onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background='#ffffff'">
+                <div style="font-size: 13.5px; font-weight: 800; color: #0f172a;">${p.name}</div>
+                <div style="font-size: 11.5px; color: #2563eb; font-weight: 700;">
+                    ID: ${p.folder} &bull; ${p.age} &bull; ${p.gender} &bull; ${p.phone}
+                </div>
+            </div>
+        `).join('');
+    }
+    dropdownEl.style.display = 'block';
+}
+
+function selectPatientForBooking(ptId, ptName, ptFolder, ptAge, ptGender) {
+    document.getElementById('booking-selected-patient-id').value = ptId;
+    document.getElementById('booking-patient-search-input').value = `${ptName} (${ptFolder})`;
+    const chip = document.getElementById('booking-selected-patient-chip');
+    chip.textContent = `\u2713 Selected: ${ptName} \u2022 Folder: ${ptFolder} (${ptAge}, ${ptGender})`;
+    chip.style.display = 'block';
+    document.getElementById('booking-patient-results-dropdown').style.display = 'none';
+}
+
+function validateAppointmentBooking() {
+    const ptId = document.getElementById('booking-selected-patient-id').value;
+    if (!ptId) {
+        alert('Please search and click a patient from the dropdown list first.');
+        document.getElementById('booking-patient-search-input').focus();
+        return false;
+    }
+    return true;
+}
+
+document.addEventListener('click', function (e) {
+    const dropdown = document.getElementById('booking-patient-results-dropdown');
+    const searchInput = document.getElementById('booking-patient-search-input');
+    if (dropdown && searchInput && !dropdown.contains(e.target) && e.target !== searchInput) {
+        dropdown.style.display = 'none';
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+    renderAppointmentCalendar();
+    renderTimeSlotsForSelectedDate();
+});
+</script>
+{% endblock %}

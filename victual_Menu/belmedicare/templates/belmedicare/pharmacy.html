@@ -1,0 +1,371 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Pharmacy Dispensary | Belmedicare HMS{% endblock %}
+{% block page_title %}Pharmacy & Dispensary Desk{% endblock %}
+
+{% block content %}
+<!-- 🟢 SPLIT-PANE WORKSPACE WRAPPER (MOBILE RESPONSIVE FLEX) -->
+<div class="hms-pharmacy-split-cockpit" style="display: flex; gap: 20px; background: #f8fafc; font-family: 'Helvetica Neue', Arial, sans-serif; text-align: left; box-sizing: border-box; flex-wrap: wrap; width: 100%;">
+
+    <!-- 📥 LEFT COLUMN: INCOMING PRESCRIPTIONS QUEUE (35% Width Layout Buffer) -->
+    <div style="flex: 1; min-width: 295px; max-width: 100%; display: flex; flex-direction: column; gap: 14px;">
+        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+            <h3 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                <svg xmlns="http://w3.org" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                Incoming Prescriptions Queue
+            </h3>
+
+            <!-- Live Search Filter Box -->
+            <div style="position: relative; width: 100%;">
+                <input type="text" id="hms-pharmacy-queue-search" onkeyup="filterPharmacyQueueCards()" placeholder="Search patient, folder ID..." style="width: 100%; padding: 9px 34px 9px 12px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; box-sizing: border-box; color: #1e293b; background: #f8fafc;">
+                <svg xmlns="http://w3.org" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 11px; top: 10px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+        </div>
+
+                <!-- Queue Cards List -->
+        <div id="hms-pharmacy-queue-list" style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+            {% for order in pharmacy_orders_list %}
+            <div class="hms-pharm-queue-card"
+                 onclick="selectPharmacyQueueCard(this)"
+                 data-consultation-id="{{ order.consultation_id }}"
+                 data-order-id="{{ order.first_order_id }}"
+                 data-patient-id="{{ order.patient.id }}"
+                 data-patient-name="{{ order.patient.patient_full_name }}"
+                 data-folder-number="{{ order.patient.folder_number }}"
+                 data-doctor-name="Dr. {{ order.doctor.staff_full_name|default:'Consultant' }}"
+                 data-items-json='{{ order.items_json|escapejs }}'
+                 data-search-text="{{ order.patient.patient_full_name|lower }} {{ order.patient.folder_number|lower }}"
+                 style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 15px; position: relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); cursor: pointer; transition: all 0.2s; box-sizing: border-box; height: auto;">
+
+                <!-- Top-Right [×] Dismiss Button -->
+                <form method="POST" style="position: absolute; right: 10px; top: 10px; margin: 0;" onclick="event.stopPropagation();">
+                    {% csrf_token %}
+                    <input type="hidden" name="action_type" value="dismiss_pharmacy_order">
+                    <input type="hidden" name="dismiss_consultation_id" value="{{ order.consultation_id }}">
+                    <input type="hidden" name="dismiss_order_id" value="{{ order.first_order_id }}">
+                    <button type="submit" title="Remove card from queue" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #64748b; width: 22px; height: 22px; border-radius: 50%; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;">&times;</button>
+                </form>
+
+                <!-- Patient Name + Status Pill -->
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-right: 26px; margin-bottom: 6px;">
+                    <h4 style="margin: 0; font-size: 15.5px; font-weight: 800; color: #0f172a;">{{ order.patient.patient_full_name }}</h4>
+                    <span style="font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; background: {% if order.is_dispensed_cleared %}#dcfce7; color: #15803d;{% else %}#fef3c7; color: #b45309;{% endif %}">
+                        {% if order.is_dispensed_cleared %}Dispensed{% else %}Awaiting Dispensing ({{ order.drug_count }}){% endif %}
+                    </span>
+                </div>
+
+                <!-- Folder ID & Prescribing Doctor -->
+                <div style="font-size: 12px; color: #475569; margin-bottom: 3px;">
+                    <strong>Folder ID:</strong> <span style="font-family: monospace; font-weight: 700; color: #1e293b;">{{ order.patient.folder_number }}</span>
+                </div>
+                <div style="font-size: 12px; color: #475569; margin-bottom: 10px;">
+                    <strong>Prescribing Doctor:</strong> Dr. {{ order.doctor.staff_full_name|default:"Consultant" }}
+                </div>
+
+                <!-- 💊 EXPANDED PRESCRIBED DRUGS LIST -->
+                <div style="border-top: 1px dashed #cbd5e1; padding-top: 8px; display: flex; flex-direction: column; gap: 5px;">
+                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 0.4px;">
+                        Prescribed Medications:
+                    </span>
+                    {% for item in order.items %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px 9px; font-size: 12px; color: #1e293b; font-weight: 600;">
+                        <span>💊 {{ item.drug_name }}</span>
+                        <span style="font-size: 11px; font-weight: 700; color: #2563eb;">×{{ item.qty }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% empty %}
+            <div style="padding: 28px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 12px; text-align: center; color: #64748b; font-style: italic; font-size: 13px;">
+                No incoming prescriptions in queue right now.
+            </div>
+            {% endfor %}
+
+        </div>
+
+
+        <!-- Bottom Queue Counter Summary -->
+        <div style="font-size: 12px; font-weight: 700; color: #475569; padding: 4px 6px;">
+            {{ pending_queue_count|default:"0" }} in queue &bull; {{ dispensed_today_count|default:"0" }} dispensed today
+        </div>
+    </div>
+    <!-- 📝 RIGHT COLUMN: DISPENSING AND BILLING SHEET (65% Width Workspace) -->
+    <div style="flex: 2; min-width: 300px; width: 100%;">
+        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 22px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 18px; box-sizing: border-box;">
+
+            <!-- Sheet Header -->
+            <h3 style="margin: 0; font-size: 19px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 9px;">
+                <svg xmlns="http://w3.org" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                Dispensing and Billing Sheet
+            </h3>
+
+            <!-- Auto-Filled Patient, Folder ID & Doctor Strip -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;">
+                <div>
+                    <span style="font-size: 11px; font-weight: 700; color: #64748b; display: block; margin-bottom: 2px;">Patient Name</span>
+                    <input type="text" id="dispense-patient-name" readonly placeholder="Select patient..." style="width: 100%; border: none; background: transparent; font-size: 14.5px; font-weight: 800; color: #0f172a; outline: none; padding: 0;">
+                </div>
+                <div>
+                    <span style="font-size: 11px; font-weight: 700; color: #64748b; display: block; margin-bottom: 2px;">Folder ID</span>
+                    <input type="text" id="dispense-folder-id" readonly placeholder="--" style="width: 100%; border: none; background: transparent; font-size: 14px; font-weight: 700; color: #2563eb; font-family: monospace; outline: none; padding: 0;">
+                </div>
+                <div>
+                    <span style="font-size: 11px; font-weight: 700; color: #64748b; display: block; margin-bottom: 2px;">Doctor</span>
+                    <input type="text" id="dispense-doctor-name" readonly placeholder="--" style="width: 100%; border: none; background: transparent; font-size: 14px; font-weight: 700; color: #1e293b; outline: none; padding: 0;">
+                </div>
+            </div>
+
+            <!-- Prescribed Drugs Sub-Header -->
+            <div>
+                <h4 style="margin: 0 0 2px 0; font-size: 16px; font-weight: 800; color: #0f172a;">Prescribed Drugs</h4>
+                <p style="margin: 0; font-size: 12px; color: #64748b; font-weight: 500;">Automated from prescription &bull; Check stock before dispensing</p>
+            </div>
+
+                      <!-- DISPENSING FORM ENGINE -->
+            <form method="POST" id="hms-pharmacy-dispense-form" style="display: flex; flex-direction: column; gap: 14px; width: 100%;">
+                {% csrf_token %}
+                <input type="hidden" name="action_type" value="dispense_and_deduct_stock">
+                <input type="hidden" name="selected_consultation_id" id="hidden-pharm-consultation-id" value="">
+                <input type="hidden" name="selected_order_id" id="hidden-pharm-order-id" value="">
+                <input type="hidden" name="selected_patient_id" id="hidden-pharm-patient-id" value="">
+
+                <!-- Responsive Horizontal Scroll Table Wrapper for Mobile -->
+                <div style="width: 100%; overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px;">
+                    <table style="width: 100%; min-width: 540px; border-collapse: collapse; text-align: left; font-size: 13px;">
+                        <thead>
+                            <tr style="background: #f1f5f9; border-bottom: 1px solid #cbd5e1; color: #475569; font-size: 12px; font-weight: 800;">
+                                <th style="padding: 11px 12px; width: 36%;">Drug</th>
+                                <th style="padding: 11px 10px; width: 16%;">Unit Price</th>
+                                <th style="padding: 11px 10px; width: 14%;">Quantity</th>
+                                <th style="padding: 11px 10px; width: 18%;">Stock</th>
+                                <th style="padding: 11px 12px; width: 16%; text-align: right;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hms-pharm-drugs-tbody">
+                            <!-- Rows dynamically populated on card click or via "+ Add Drug Row" -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Hidden Drug Catalog Options Pool for Walk-In OTC Rows -->
+                <template id="hms-global-drug-catalog-options-pool">
+                    <option value="" data-price="0" data-stock="0">-- Select Medication from Inventory --</option>
+                    {% for drug in available_drugs_catalog %}
+                    <option value="{{ drug.id }}" data-name="{{ drug.drug_name }} {{ drug.strength }}" data-price="{{ drug.price }}" data-stock="{{ drug.stock_quantity }}">
+                        {{ drug.drug_name }} {{ drug.strength }} ({{ drug.dosage_form }})
+                    </option>
+                    {% endfor %}
+                </template>
+
+                <!-- + Add Drug Row for Walk-In OTC Button -->
+                <button type="button" onclick="addPharmacyDrugRow('', 0, 1, 0, true)" style="width: 100%; background: #f8fafc; color: #2563eb; border: 1px dashed #93c5fd; border-radius: 8px; padding: 11px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s;">
+                    + Add Drug Row for Walk-In OTC
+                </button>
+
+                <!-- Bottom Total Prescription Bill & Action Buttons Footer -->
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-top: 4px;">
+                    <div>
+                        <span style="font-size: 12px; font-weight: 700; color: #475569; display: block;">Total Prescription Bill</span>
+                        <strong id="hms-pharm-grand-total-display" style="font-size: 24px; font-weight: 900; color: #0f172a; font-family: monospace;">₦0</strong>
+                    </div>
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; flex: 1; justify-content: flex-end;">
+                        <button type="submit" style="background: #1d4ed8; color: #ffffff; border: none; padding: 12px 20px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px -1px rgba(29,78,216,0.2);">
+                            <svg xmlns="http://w3.org" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                            Dispense and Deduct Stock
+                        </button>
+
+                        <button type="button" onclick="printPharmacyDispensingReceipt()" style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 12px 18px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+                            <svg xmlns="http://w3.org" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                            Print Dispensing Receipt / Dosage Label
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Regulatory Footer Note -->
+                <div style="font-size: 11px; color: #64748b; text-align: center; font-weight: 500;">
+                    VAT exempt &bull; Nigeria &bull; Stock is updated on dispense &bull; {{ hospital_config.hero_title }} &mdash; Pharmacy Dept
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    // 1. Live Filter Queue Cards by Patient Name or Folder ID
+    function filterPharmacyQueueCards() {
+        const query = document.getElementById('hms-pharmacy-queue-search').value.toLowerCase().trim();
+        document.querySelectorAll('.hms-pharm-queue-card').forEach(card => {
+            const haystack = card.getAttribute('data-search-text') || '';
+            card.style.display = haystack.includes(query) ? 'block' : 'none';
+        });
+    }
+
+    // 2. Auto-Fill Dispensing Sheet With ALL Drugs From Clicked Card
+    function selectPharmacyQueueCard(cardElement) {
+        document.querySelectorAll('.hms-pharm-queue-card').forEach(c => {
+            c.style.background = '#ffffff';
+            c.style.boxShadow = '0 2px 4px rgba(0,0,0,0.02)';
+            c.style.borderColor = '#cbd5e1';
+        });
+        cardElement.style.background = '#dbeafe';
+        cardElement.style.borderColor = '#3b82f6';
+        cardElement.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.25)';
+
+        // Populate Consultation, Patient, Folder ID & Doctor Fields
+        document.getElementById('hidden-pharm-consultation-id').value = cardElement.getAttribute('data-consultation-id') || '';
+        document.getElementById('hidden-pharm-order-id').value = cardElement.getAttribute('data-order-id') || '';
+        document.getElementById('hidden-pharm-patient-id').value = cardElement.getAttribute('data-patient-id') || '';
+        document.getElementById('dispense-patient-name').value = cardElement.getAttribute('data-patient-name') || '';
+        document.getElementById('dispense-folder-id').value = cardElement.getAttribute('data-folder-number') || '';
+        document.getElementById('dispense-doctor-name').value = cardElement.getAttribute('data-doctor-name') || '';
+
+        // Parse & Render Every Prescribed Drug in This Visit
+        const tbody = document.getElementById('hms-pharm-drugs-tbody');
+        tbody.innerHTML = '';
+
+        let itemsList = [];
+        try {
+            const rawJson = cardElement.getAttribute('data-items-json') || '[]';
+            itemsList = JSON.parse(rawJson);
+        } catch (e) {
+            itemsList = [];
+        }
+
+        if (itemsList.length > 0) {
+            itemsList.forEach(item => {
+                addPharmacyDrugRow(
+                    item.drug_name || '',
+                    parseFloat(item.unit_price) || 0,
+                    parseInt(item.qty) || 1,
+                    parseInt(item.stock) || 0,
+                    false,
+                    item.order_id || ''
+                );
+            });
+        } else {
+            addPharmacyDrugRow('', 0, 1, 0, true, '');
+        }
+        recalculatePharmacyBillTotal();
+    }
+
+    // 3. Add Prescribed or Walk-In OTC Drug Row
+    function addPharmacyDrugRow(drugName, unitPrice, qty, stock, isWalkInSelect, existingOrderId) {
+        const tbody = document.getElementById('hms-pharm-drugs-tbody');
+        const tr = document.createElement('tr');
+        tr.style.borderBottom = '1px solid #f1f5f9';
+
+        const catalogPool = document.getElementById('hms-global-drug-catalog-options-pool');
+        const optionsHTML = catalogPool ? catalogPool.innerHTML : '<option value="">-- Select Drug --</option>';
+
+        const stockBadgeHTML = stock > 0
+            ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:#15803d;"><span style="width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;"></span>${stock} in stock</span>`
+            : `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:#dc2626;"><span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;"></span>Check stock</span>`;
+
+        const orderHiddenInput = `<input type="hidden" name="dispense_order_ids[]" value="${existingOrderId || ''}">`;
+
+        const drugCellHTML = isWalkInSelect
+            ? `${orderHiddenInput}
+               <select name="dispense_drug_catalog_ids[]" onchange="onWalkInDrugSelected(this)" style="width:100%;padding:7px;font-size:12.5px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;font-weight:600;color:#1e293b;">${optionsHTML}</select>
+               <input type="hidden" name="dispense_drug_names[]" class="row-drug-name-input" value="">`
+            : `${orderHiddenInput}
+               <div style="display:flex;align-items:center;gap:6px;font-weight:700;color:#0f172a;">
+                 <span style="color:#2563eb;">&#128138;</span> <span>${drugName}</span>
+               </div>
+               <input type="hidden" name="dispense_drug_catalog_ids[]" value="">
+               <input type="hidden" name="dispense_drug_names[]" class="row-drug-name-input" value="${drugName}">`;
+
+        tr.innerHTML = `
+            <td style="padding: 11px 12px;">${drugCellHTML}</td>
+            <td style="padding: 11px 10px; font-weight: 700; color: #334155; font-family: monospace;">
+                ₦<span class="row-unit-price-text">${unitPrice.toLocaleString()}</span>
+                <input type="hidden" name="dispense_unit_prices[]" class="row-unit-price-input" value="${unitPrice}">
+            </td>
+            <td style="padding: 11px 10px;">
+                <input type="number" name="dispense_quantities[]" class="row-qty-input" value="${qty}" min="1" oninput="recalculatePharmacyBillTotal()" style="width: 58px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; text-align: center; font-size: 13px;">
+            </td>
+            <td style="padding: 11px 10px;" class="row-stock-cell">${stockBadgeHTML}</td>
+            <td style="padding: 11px 12px; text-align: right; font-weight: 800; color: #0f172a; font-family: monospace;">
+                ₦<span class="row-subtotal-text">${(unitPrice * qty).toLocaleString()}</span>
+                <button type="button" onclick="this.closest('tr').remove(); recalculatePharmacyBillTotal();" title="Remove row" style="margin-left:6px;background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;font-weight:700;">&times;</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+        recalculatePharmacyBillTotal();
+    }
+
+    // 4. Update Price & Stock When Walk-In OTC Drug is Selected
+    function onWalkInDrugSelected(selectEl) {
+        const opt = selectEl.options[selectEl.selectedIndex];
+        const row = selectEl.closest('tr');
+        const price = parseFloat(opt.getAttribute('data-price')) || 0;
+        const stock = parseInt(opt.getAttribute('data-stock')) || 0;
+        const name = opt.getAttribute('data-name') || '';
+
+        row.querySelector('.row-drug-name-input').value = name;
+        row.querySelector('.row-unit-price-input').value = price;
+        row.querySelector('.row-unit-price-text').textContent = price.toLocaleString();
+
+        const stockCell = row.querySelector('.row-stock-cell');
+        stockCell.innerHTML = stock > 0
+            ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:#15803d;"><span style="width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;"></span>${stock} in stock</span>`
+            : `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:#dc2626;"><span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;"></span>Out of stock</span>`;
+
+        recalculatePharmacyBillTotal();
+    }
+
+    // 5. Recalculate Line Subtotals & Grand Total Bill
+    function recalculatePharmacyBillTotal() {
+        let grandTotal = 0;
+        document.querySelectorAll('#hms-pharm-drugs-tbody tr').forEach(row => {
+            const price = parseFloat(row.querySelector('.row-unit-price-input').value) || 0;
+            const qty = parseInt(row.querySelector('.row-qty-input').value) || 0;
+            const lineTotal = price * qty;
+            row.querySelector('.row-subtotal-text').textContent = lineTotal.toLocaleString();
+            grandTotal += lineTotal;
+        });
+        document.getElementById('hms-pharm-grand-total-display').textContent = '₦' + grandTotal.toLocaleString();
+    }
+
+    // 6. Clean Isolated Print Receipt / Dosage Label
+    function printPharmacyDispensingReceipt() {
+        const patientName = document.getElementById('dispense-patient-name').value || 'Walk-In Customer';
+        const folderId = document.getElementById('dispense-folder-id').value || 'OTC';
+        const doctorName = document.getElementById('dispense-doctor-name').value || 'N/A';
+        const grandTotal = document.getElementById('hms-pharm-grand-total-display').textContent;
+
+        let rowsHTML = '';
+        document.querySelectorAll('#hms-pharm-drugs-tbody tr').forEach(row => {
+            const dName = row.querySelector('.row-drug-name-input').value || 'Medication';
+            const uPrice = row.querySelector('.row-unit-price-text').textContent;
+            const qty = row.querySelector('.row-qty-input').value;
+            const sub = row.querySelector('.row-subtotal-text').textContent;
+            rowsHTML += `<tr><td style="padding:8px;border:1px solid #cbd5e1;">${dName}</td><td style="padding:8px;border:1px solid #cbd5e1;">₦${uPrice}</td><td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${qty}</td><td style="padding:8px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">₦${sub}</td></tr>`;
+        });
+
+        const pWin = window.open('', '_blank', 'width=800,height=700');
+        pWin.document.write(`
+            <html><head><title>Pharmacy Receipt - ${patientName}</title>
+            <style>body{font-family:'Helvetica Neue',Arial,sans-serif;padding:28px;color:#1e293b;} h2{color:#059669;margin:0 0 4px 0;text-transform:uppercase;} hr{border:none;border-top:2px solid #059669;margin:12px 0;} table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;} th{background:#f8fafc;padding:8px;border:1px solid #cbd5e1;text-align:left;}</style>
+            </head><body>
+            <h2>BELMEDICARE PHARMACY DISPENSING RECEIPT</h2>
+            <p style="font-size:12px;color:#64748b;margin:0;">VAT Exempt &bull; Official Dispensary & Dosage Slip</p><hr/>
+            <p style="font-size:13px;"><strong>Patient:</strong> ${patientName} (${folderId}) &nbsp;|&nbsp; <strong>Prescribing Doctor:</strong> ${doctorName}</p>
+            <table><thead><tr><th>Medication</th><th>Unit Price</th><th>Qty</th><th style="text-align:right;">Total</th></tr></thead><tbody>${rowsHTML}</tbody></table>
+            <h3 style="text-align:right;margin-top:16px;">Total Prescription Bill: ${grandTotal}</h3>
+            </body></html>
+        `);
+        pWin.document.close();
+        pWin.focus();
+        setTimeout(() => { pWin.print(); pWin.close(); }, 350);
+    }
+
+    // 7. Auto-Select First Queue Card on Page Load
+    document.addEventListener('DOMContentLoaded', function() {
+        const firstCard = document.querySelector('.hms-pharm-queue-card');
+        if (firstCard) {
+            selectPharmacyQueueCard(firstCard);
+        }
+    });
+</script>
+{% endblock %}

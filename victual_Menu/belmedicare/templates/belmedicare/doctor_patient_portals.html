@@ -1,0 +1,61 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Patient Health Profiles | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Patient Health Profiles{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 100%; box-sizing: border-box;">
+
+    <!-- Header & Search Bar -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div>
+            <h2 style="font-size: 17px; font-weight: 800; color: #0f172a; margin: 0;">Registered Patient Health Portals ({{ portal_accounts_list|length }})</h2>
+            <p style="font-size: 12.5px; color: #64748b; margin: 3px 0 0 0;">Select any patient below to inspect their daily vitals, trends, lab reports &amp; AI health summary</p>
+        </div>
+
+        <form method="GET" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="text" name="q" value="{{ search_q }}" placeholder="Search name, folder ID, or username..." style="padding: 9px 13px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13px; min-width: 220px;">
+            <button type="submit" style="background: #0d9488; color: #ffffff; border: none; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                Search
+            </button>
+            {% if search_q %}
+            <a href="{% url 'doctor_patient_portals_list_view' slug=hospital_config.slug_name %}" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 13px; font-size: 13px; font-weight: 700; text-decoration: none;">
+                Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Patient Portal Cards Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px;">
+        {% for acct in portal_accounts_list %}
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #0d9488; border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(15,23,42,0.03); display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                    <div style="font-size: 16px; font-weight: 800; color: #0f172a;">{{ acct.patient.patient_full_name }}</div>
+                    <span style="background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap;">
+                        {{ acct.patient.folder_number }}
+                    </span>
+                </div>
+
+                <div style="font-size: 12.5px; color: #475569; margin-top: 6px; line-height: 1.5;">
+                    <div><strong>Portal User:</strong> {{ acct.login_identifier }}</div>
+                    <div><strong>Phone:</strong> {{ acct.patient.patient_phone|default:"Not recorded" }}</div>
+                    <div><strong>Monitoring Doctor:</strong> {% if acct.assigned_doctor %}Dr. {{ acct.assigned_doctor.staff_full_name }}{% else %}General Duty{% endif %}</div>
+                </div>
+            </div>
+
+            <a href="{% url 'patient_portal_dashboard_view' slug=hospital_config.slug_name %}?view_patient={{ acct.patient.id }}" style="display: block; text-align: center; background: #0b1444; color: #ffffff; border-radius: 9px; padding: 10px 14px; font-size: 13px; font-weight: 800; text-decoration: none;">
+                View Patient Profile &rarr;
+            </a>
+        </div>
+        {% empty %}
+        <div style="grid-column: 1 / -1; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 32px; text-align: center; color: #64748b; font-size: 13.5px;">
+            No active patient health portal accounts found{% if search_q %} matching "{{ search_q }}"{% endif %}.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,427 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Laboratory Workbench | Belmedicare HMS{% endblock %}
+{% block page_title %}Diagnostic Laboratory Desk{% endblock %}
+
+{% block content %}
+<!-- 🟢 SPLIT-PANE WORKSPACE WRAPPER -->
+<div class="hms-laboratory-split-cockpit" style="display: flex; gap: 20px; background: #f8fafc; font-family: 'Helvetica Neue', Arial, sans-serif; text-align: left; box-sizing: border-box; flex-wrap: wrap; width: 100%;">
+
+    <!-- 📥 LEFT COLUMN: LAB ORDERS QUEUE PANEL -->
+    <div style="flex: 1; min-width: 290px; max-width: 100%; display: flex; flex-direction: column; gap: 14px;">
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+            <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800; color: #1e3a8a;">Lab Orders Queue</h3>
+            <p style="margin: 0; font-size: 12px; color: #64748b; font-weight: 500;">Click an order card to auto-fill patient details</p>
+        </div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+            {% for group in grouped_lab_orders %}
+            <!-- Unified Patient Lab Order Card -->
+            <div class="hms-lab-queue-card"
+                 onclick="selectLabQueueOrderCard(this)"
+                 data-order-ids="{{ group.order_ids_csv }}"
+                 data-patient-id="{{ group.patient.id }}"
+                 data-patient-name="{{ group.patient.patient_full_name }}"
+                 data-folder-number="{{ group.patient.folder_number }}"
+                 data-test-names="{{ group.test_names_pipe }}"
+                 data-priority="{{ group.priority_tier|upper }}"
+                 data-logged-time="{{ group.logged_at|date:'d M Y, h:i A' }}"
+                 style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; position: relative; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); border-left: 5px solid {% if group.priority_tier == 'stat' %}#ef4444{% elif group.priority_tier == 'urgent' %}#ea580c{% else %}#2563eb{% endif %}; box-sizing: border-box; cursor: pointer; transition: all 0.2s;">
+
+                <!-- Top-Right Priority Badge & [×] Dismiss Button -->
+                <div style="position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; background: {% if group.priority_tier == 'stat' %}#fef2f2; color: #ef4444;{% elif group.priority_tier == 'urgent' %}#fff7ed; color: #ea580c;{% else %}#eff6ff; color: #2563eb;{% endif %}">
+                        {% if group.priority_tier == 'stat' %}STAT{% elif group.priority_tier == 'urgent' %}URGENT{% else %}Routine{% endif %}
+                    </span>
+
+                    <!-- [×] Dismiss Grouped Card Button -->
+                    <form method="POST" style="margin: 0; display: inline;" onclick="event.stopPropagation();">
+                        {% csrf_token %}
+                        <input type="hidden" name="action_type" value="dismiss_lab_order">
+                        <input type="hidden" name="dismiss_order_ids" value="{{ group.order_ids_csv }}">
+                        <button type="submit" title="Remove card from queue" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #64748b; width: 22px; height: 22px; border-radius: 50%; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;">&times;</button>
+                    </form>
+                </div>
+
+                <!-- Patient Name & Folder ID Badge -->
+                <div style="padding-right: 95px;">
+                    <h4 style="margin: 0 0 2px 0; font-size: 16px; font-weight: 700; color: #1e293b;">{{ group.patient.patient_full_name }}</h4>
+                    <span style="font-size: 11px; font-weight: 700; color: #2563eb; font-family: monospace;">ID: {{ group.patient.folder_number }}</span>
+                </div>
+
+                <!-- Grouped Requested Tests List -->
+                <div style="display: flex; flex-direction: column; gap: 4px; margin: 9px 0 10px 0;">
+                    {% for t_name in group.test_names %}
+                    <div style="font-size: 13px; color: #334155; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-flask" style="color: #2563eb; font-size: 11.5px;"></i> {{ t_name }}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: #ffedd5; color: #c2410c;">
+                        Awaiting Sample ({{ group.test_count }})
+                    </span>
+                </div>
+            </div>
+            {% empty %}
+            <div style="padding: 30px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 12px; text-align: center; color: #64748b; font-style: italic; font-size: 13px;">
+                No dynamic pathologic orders requested inside system ledger channels yet.
+            </div>
+            {% endfor %}
+        </div>
+
+
+
+    </div>
+
+    <!-- 📝 RIGHT COLUMN: SELECTED REQUISITION DETAIL CANVAS -->
+    <div style="flex: 2; min-width: 290px; width: 100%;">
+        <div id="hms-lab-printable-sheet" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 18px; box-sizing: border-box;">
+
+            <!-- Top Summary Dossier Ribbon -->
+            <div>
+                <h3 style="margin: 0 0 10px 0; font-size: 18px; font-weight: 800; color: #1e3a8a;">Selected Order Detail Workspace</h3>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                    <span id="badge-active-test" style="font-size: 12px; font-weight: 600; background: #eff6ff; color: #1e40af; padding: 4px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-circle-info"></i> Select a card from the left queue
+                    </span>
+                    <span id="badge-active-priority" style="font-size: 12px; font-weight: 700; background: #fff7ed; color: #c2410c; padding: 4px 12px; border-radius: 6px;">Priority: --</span>
+                    <span id="badge-active-time" style="font-size: 12px; font-weight: 500; background: #f1f5f9; color: #475569; padding: 4px 12px; border-radius: 6px;">Received: --</span>
+                </div>
+            </div>
+
+            <!-- 🟢 AUTO-FILLED PATIENT IDENTITY STRIP (Appears on Printout & Links Database Save) -->
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #2563eb; border-radius: 8px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center;">
+                <div style="flex: 2; min-width: 180px;">
+                    <label style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; display: block; margin-bottom: 2px;">Patient Full Name</label>
+                    <input type="text" id="display-selected-patient-name" readonly placeholder="Click a queue card to auto-fill..." style="width: 100%; border: none; background: transparent; font-size: 15px; font-weight: 800; color: #0f172a; outline: none; padding: 0;">
+                </div>
+                <div style="flex: 1; min-width: 130px;">
+                    <label style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; display: block; margin-bottom: 2px;">Patient Folder ID</label>
+                    <input type="text" id="display-selected-folder-id" readonly placeholder="--" style="width: 100%; border: none; background: transparent; font-size: 14px; font-weight: 700; color: #2563eb; font-family: monospace; outline: none; padding: 0;">
+                </div>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 0;">
+
+            <!-- Results Dynamic Management Header -->
+            <h4 style="margin: 0; font-size: 16px; font-weight: 800; color: #1e293b;">Results Capture Sheets</h4>
+
+                       <!-- DYNAMIC FORM CONTAINER ENGINE -->
+            <form method="POST" id="hms-laboratory-workbook-cloner-form" style="display: flex; flex-direction: column; gap: 16px; width: 100%; box-sizing: border-box;">
+                {% csrf_token %}
+                <!-- Hidden Database Link Keys (Auto-populated when card is clicked) -->
+                <input type="hidden" name="selected_order_ids" id="hidden-selected-order-ids" value="">
+                <input type="hidden" name="selected_patient_id" id="hidden-selected-patient-id" value="">
+
+
+                               <!-- Target Parent Row Appender Shell -->
+                <div id="hms-lab-cloner-rows-master-root" style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+
+                    <div class="hms-cloned-lab-parameter-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; align-items: end; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; width: 100%; box-sizing: border-box;">
+
+                        <div style="grid-column: span 2; min-width: 190px; display: flex; flex-direction: column; gap: 4px;">
+                            <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Select Test from Test Inventory</label>
+                            <select name="captured_test_catalog_ids[]" onchange="autoPopulateLabRowMeta(this)" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #0f172a; outline: none; font-weight: 700; box-sizing: border-box;">
+                                <option value="">-- Choose Diagnostic Panel --</option>
+                                {% for catalog in available_lab_tests %}
+                                <option value="{{ catalog.id }}" data-category="{{ catalog.get_test_category_display }}" data-range="{{ catalog.normal_reference_range|default:'' }}">{{ catalog.test_name }} ({{ catalog.get_test_category_display }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Result Value</label>
+                            <input type="text" name="captured_test_result_metrics[]" placeholder="e.g. 14.5 or Negative" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-weight: 700; color: #0f172a; outline: none;">
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Unit</label>
+                            <input type="text" name="captured_test_units[]" placeholder="e.g. g/dL, mmol/L, —" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-weight: 600; color: #334155; outline: none;">
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Reference Range</label>
+                            <input type="text" name="captured_test_ranges[]" placeholder="e.g. 13.0 - 17.0" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-weight: 600; color: #334155; outline: none;">
+                        </div>
+
+                        <div style="display: flex; gap: 6px; align-items: end;">
+                            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                                <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Status / Flag</label>
+                                <select name="captured_test_statuses[]" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #0f172a; font-weight: 700; outline: none; box-sizing: border-box;">
+                                    <option value="Normal">Normal</option>
+                                    <option value="Negative">Negative</option>
+                                    <option value="Positive">Positive</option>
+                                    <option value="Non-Reactive">Non-Reactive</option>
+                                    <option value="Reactive">Reactive</option>
+                                    <option value="High">High</option>
+                                    <option value="Low">Low</option>
+                                    <option value="Abnormal">Abnormal</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="this.closest('.hms-cloned-lab-parameter-row').remove();" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #dc2626; font-size: 18px; width: 34px; height: 35px; cursor: pointer; line-height: 1;">&times;</button>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- ➕ Cloner Array Action Row Button Trigger -->
+                <button type="button" onclick="addNewLaboratoryParameterRowItem();" style="background: #eff6ff; color: #2563eb; border: 1px dashed #bfdbfe; border-radius: 8px; padding: 12px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; box-sizing: border-box;">
+                    + Add Another Test Row
+                </button>
+
+                <!-- Sample Status Checklist Flag Toggle -->
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                    <input type="checkbox" id="sample_collected_flag" name="sample_collected_flag" checked style="width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer;">
+                    <label for="sample_collected_flag" style="font-size: 13px; font-weight: 700; color: #334155; cursor: pointer; user-select: none;">Sample Collected &amp; Verified</label>
+                </div>
+
+                <!-- Pathologist Analysis Comments Box -->
+                <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #1e293b;">Pathologist / Lab Scientist Remarks</label>
+                    <textarea name="scientist_clinical_narrative_notes" rows="3" placeholder="Type peripheral blood film observations, smear interpretation, or pathologist remarks..." style="width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 13px; color: #1e293b; line-height: 1.5; outline: none; resize: vertical; box-sizing: border-box; background: #ffffff;"></textarea>
+                </div>
+
+                <!-- 🖨️ ACTION CONTROLS FOOTER GRID STRIP -->
+                <div style="border-top: 1px solid #e2e8f0; padding-top: 18px; margin-top: 6px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%; box-sizing: border-box;">
+                    <button type="submit" name="action_type" value="save_laboratory_records" style="background: #2563eb; color: white; border: none; padding: 12px 22px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 240px;">
+                        Save to Patient Profile and Notify Doctor
+                    </button>
+
+                    <button type="button" onclick="printLaboratoryWorkbenchSheet()" style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 12px 20px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 200px;">
+                        Print Pathology Report / Save PDF
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <template id="hms-global-lab-test-dropdown-blueprint-pool">
+        <option value="">-- Choose Diagnostic Panel --</option>
+        {% for catalog in available_lab_tests %}
+            <option value="{{ catalog.id }}" data-category="{{ catalog.get_test_category_display }}" data-range="{{ catalog.normal_reference_range|default:'' }}">{{ catalog.test_name }} ({{ catalog.get_test_category_display }})</option>
+        {% endfor %}
+    </template>
+
+<script>
+function autoPopulateLabRowMeta(selectEl) {
+    const opt = selectEl.options[selectEl.selectedIndex];
+    const row = selectEl.closest('.hms-cloned-lab-parameter-row');
+    if (!row || !opt) return;
+    const rangeVal = opt.getAttribute('data-range') || '';
+    const rangeInput = row.querySelector('input[name="captured_test_ranges[]"]');
+    if (rangeInput && !rangeInput.value.trim()) {
+        rangeInput.value = rangeVal;
+    }
+}
+
+function selectLabQueueOrderCard(cardElement) {
+    document.querySelectorAll('.hms-lab-queue-card').forEach(c => {
+        c.style.background = '#ffffff';
+        c.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.02)';
+    });
+    cardElement.style.background = '#eff6ff';
+    cardElement.style.boxShadow = '0 0 0 2px #2563eb';
+
+    const orderIds = cardElement.getAttribute('data-order-ids') || '';
+    const patientId = cardElement.getAttribute('data-patient-id') || '';
+    const patientName = cardElement.getAttribute('data-patient-name') || '';
+    const folderNumber = cardElement.getAttribute('data-folder-number') || '';
+    const testNamesPipe = cardElement.getAttribute('data-test-names') || '';
+    const priority = cardElement.getAttribute('data-priority') || 'ROUTINE';
+    const loggedTime = cardElement.getAttribute('data-logged-time') || '';
+
+    document.getElementById('hidden-selected-order-ids').value = orderIds;
+    document.getElementById('hidden-selected-patient-id').value = patientId;
+    document.getElementById('display-selected-patient-name').value = patientName;
+    document.getElementById('display-selected-folder-id').value = folderNumber;
+
+    const orderedTests = testNamesPipe ? testNamesPipe.split('|').map(t => t.trim()).filter(Boolean) : [];
+    document.getElementById('badge-active-test').textContent = 'Tests: ' + (orderedTests.join(', ') || 'Selected Panel');
+    document.getElementById('badge-active-priority').textContent = 'Priority: ' + priority;
+    document.getElementById('badge-active-time').textContent = 'Received: ' + loggedTime;
+
+    const rootContainer = document.getElementById('hms-lab-cloner-rows-master-root');
+    if (rootContainer && orderedTests.length > 0) {
+        rootContainer.innerHTML = '';
+        orderedTests.forEach(tName => {
+            addNewLaboratoryParameterRowItem();
+            const lastRow = rootContainer.lastElementChild;
+            const sel = lastRow ? lastRow.querySelector('select[name="captured_test_catalog_ids[]"]') : null;
+            if (sel) {
+                for (let i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].text.toLowerCase().includes(tName.toLowerCase())) {
+                        sel.selectedIndex = i;
+                        autoPopulateLabRowMeta(sel);
+                        break;
+                    }
+                }
+            }
+        });
+    }
+}
+
+function addNewLaboratoryParameterRowItem() {
+    const rootContainer = document.getElementById('hms-lab-cloner-rows-master-root');
+    const blueprintPool = document.getElementById('hms-global-lab-test-dropdown-blueprint-pool');
+    if (!rootContainer || !blueprintPool) return;
+
+    const rowDiv = document.createElement('div');
+    rowDiv.className = "hms-cloned-lab-parameter-row";
+    rowDiv.style.cssText = "display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; align-items: end; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; width: 100%; box-sizing: border-box;";
+
+    rowDiv.innerHTML = `
+        <div style="grid-column: span 2; min-width: 190px; display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Select Test from Test Inventory</label>
+            <select name="captured_test_catalog_ids[]" onchange="autoPopulateLabRowMeta(this)" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #0f172a; outline: none; font-weight: 700; box-sizing: border-box;">
+                ${blueprintPool.innerHTML}
+            </select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Result Value</label>
+            <input type="text" name="captured_test_result_metrics[]" placeholder="e.g. 14.5 or Negative" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-weight: 700; color: #0f172a; outline: none;">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Unit</label>
+            <input type="text" name="captured_test_units[]" placeholder="e.g. g/dL, mmol/L, —" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-weight: 600; color: #334155; outline: none;">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Reference Range</label>
+            <input type="text" name="captured_test_ranges[]" placeholder="e.g. 13.0 - 17.0" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-weight: 600; color: #334155; outline: none;">
+        </div>
+        <div style="display: flex; gap: 6px; align-items: end;">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                <label style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">Status / Flag</label>
+                <select name="captured_test_statuses[]" style="width: 100%; padding: 8px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #0f172a; font-weight: 700; outline: none; box-sizing: border-box;">
+                    <option value="Normal">Normal</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Positive">Positive</option>
+                    <option value="Non-Reactive">Non-Reactive</option>
+                    <option value="Reactive">Reactive</option>
+                    <option value="High">High</option>
+                    <option value="Low">Low</option>
+                    <option value="Abnormal">Abnormal</option>
+                </select>
+            </div>
+            <button type="button" onclick="this.closest('.hms-cloned-lab-parameter-row').remove();" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #dc2626; font-size: 18px; width: 34px; height: 35px; cursor: pointer; line-height: 1;">&times;</button>
+        </div>
+    `;
+    rootContainer.appendChild(rowDiv);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const firstCard = document.querySelector('.hms-lab-queue-card');
+    if (firstCard) {
+        selectLabQueueOrderCard(firstCard);
+    }
+});
+function printLaboratoryWorkbenchSheet() {
+    const patientName = document.getElementById('display-selected-patient-name').value || 'Patient';
+    const folderId = document.getElementById('display-selected-folder-id').value || 'N/A';
+    const collectedTime = (document.getElementById('badge-active-time').textContent || '').replace('Received:', '').trim() || new Date().toLocaleString();
+    const reportTime = new Date().toLocaleString([], { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const scientistNote = document.querySelector('textarea[name="scientist_clinical_narrative_notes"]').value.trim();
+
+    const groups = {};
+    document.querySelectorAll('#hms-lab-cloner-rows-master-root .hms-cloned-lab-parameter-row').forEach(row => {
+        const sel = row.querySelector('select[name="captured_test_catalog_ids[]"]');
+        const opt = (sel && sel.value) ? sel.options[sel.selectedIndex] : null;
+        const rawLabel = opt ? opt.text : '';
+        const cleanTestName = rawLabel.replace(/\s*\([^)]*\)\s*$/, '').trim();
+        const category = (opt && opt.getAttribute('data-category')) ? opt.getAttribute('data-category').toUpperCase() : 'CLINICAL PATHOLOGY';
+
+        const resVal = (row.querySelector('input[name="captured_test_result_metrics[]"]')?.value || '').trim();
+        const unitVal = (row.querySelector('input[name="captured_test_units[]"]')?.value || '').trim() || '—';
+        const rangeVal = (row.querySelector('input[name="captured_test_ranges[]"]')?.value || '').trim() || '—';
+        const statusVal = (row.querySelector('select[name="captured_test_statuses[]"]')?.value || 'Normal').trim();
+
+        if (cleanTestName || resVal) {
+            if (!groups[category]) groups[category] = [];
+            groups[category].push({ test: cleanTestName || 'Diagnostic Test', result: resVal || '--', unit: unitVal, range: rangeVal, status: statusVal });
+        }
+    });
+
+    let sectionsHTML = '';
+    Object.keys(groups).forEach(cat => {
+        let rowsHTML = '';
+        groups[cat].forEach(r => {
+            const isFlagged = ['Positive', 'Reactive', 'High', 'Low', 'Abnormal'].includes(r.status);
+            const statusColor = isFlagged ? '#dc2626' : '#059669';
+            rowsHTML += `
+                <tr>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;">${r.test}</td>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;">${r.result}</td>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;">${r.unit}</td>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;">${r.range}</td>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:${statusColor};">${r.status}</td>
+                </tr>`;
+        });
+        sectionsHTML += `
+            <div style="margin-top:16px;">
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px;">${cat}</div>
+                <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                    <thead>
+                        <tr style="background:#1e3a8a;color:#ffffff;text-align:left;">
+                            <th style="padding:8px 10px;width:34%;">Test Description</th>
+                            <th style="padding:8px 10px;width:16%;">Result</th>
+                            <th style="padding:8px 10px;width:14%;">Unit</th>
+                            <th style="padding:8px 10px;width:22%;">Reference Range</th>
+                            <th style="padding:8px 10px;width:14%;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHTML}</tbody>
+                </table>
+            </div>`;
+    });
+
+    const pWin = window.open('', '_blank', 'width=880,height=780');
+    pWin.document.write(`<html><head><title>Laboratory Report - ${patientName}</title><style>
+        @page { size: A4; margin: 14mm; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; }
+        .top-hdr { text-align: center; border-bottom: 2.5px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px; }
+        .top-hdr h1 { margin: 0 0 3px 0; font-size: 20px; font-weight: 800; color: #1e3a8a; letter-spacing: 0.5px; text-transform: uppercase; }
+        .top-hdr p { margin: 0; font-size: 11.5px; color: #475569; }
+        .meta-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+        .meta-tbl td { border: 1px solid #cbd5e1; padding: 7px 10px; }
+        .meta-lbl { background: #f1f5f9; font-weight: 700; color: #334155; width: 18%; }
+        .remarks { border-left: 3.5px solid #1e3a8a; background: #f8fafc; padding: 10px 14px; margin-top: 18px; font-size: 12.5px; line-height: 1.5; }
+        .sig-box { margin-top: 28px; display: flex; justify-content: flex-end; }
+        .sig-inner { text-align: center; border-top: 1.5px solid #0f172a; padding-top: 5px; min-width: 220px; font-size: 12px; }
+    </style></head><body>
+        <div class="top-hdr">
+            <h1>{{ hospital_config.hero_title|escapejs }}</h1>
+            <p>Department of Clinical Pathology, Hematology &amp; Biochemistry | Official Laboratory Test Report</p>
+        </div>
+        <table class="meta-tbl">
+            <tr>
+                <td class="meta-lbl">Patient Name:</td><td><strong>${patientName}</strong></td>
+                <td class="meta-lbl">Date of Collection:</td><td>${collectedTime}</td>
+            </tr>
+            <tr>
+                <td class="meta-lbl">Folder / Lab ID:</td><td><strong>${folderId}</strong></td>
+                <td class="meta-lbl">Date of Report:</td><td>${reportTime}</td>
+            </tr>
+            <tr>
+                <td class="meta-lbl">Sample Status:</td><td>Collected &amp; Verified</td>
+                <td class="meta-lbl">Processed By:</td><td>{{ current_staff_card.staff_full_name|default:"Laboratory Scientist"|escapejs }}</td>
+            </tr>
+        </table>
+        ${sectionsHTML || '<p style="color:#64748b;font-style:italic;">No test results entered yet.</p>'}
+        ${scientistNote ? `<div class="remarks"><strong>Pathologist / Scientist Remarks:</strong> ${scientistNote}</div>` : ''}
+        <div class="sig-box">
+            <div class="sig-inner">
+                <strong>{{ current_staff_card.staff_full_name|default:"Authorized Lab Scientist"|escapejs }}</strong><br/>
+                <span style="color:#475569;font-size:11px;">Medical Laboratory Scientist / Pathology</span>
+            </div>
+        </div>
+    </body></html>`);
+    pWin.document.close();
+    pWin.focus();
+    setTimeout(() => { pWin.print(); }, 300);
+}
+</script>
+{% endblock %}

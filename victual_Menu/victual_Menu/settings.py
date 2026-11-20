@@ -75,6 +75,8 @@ INSTALLED_APPS = [
     'modern12',
     'monitor_license',
     'email_sender_app',
+     'belmedicare',
+    'documentation_hms',
 
 
 ]
@@ -216,6 +218,7 @@ STORAGES = {
     },
 }
 
+
 # ==============================================================================
 # ☁️ PERMANENT CLOUD MEDIA STORAGE CONFIGURATION MATRIX
 # ==============================================================================
@@ -236,8 +239,10 @@ STORAGES = {
     },
 }
 
+GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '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')
+
 # 🟢 FIXED: Synchronized matching compatibility layer to drop strict compression failure crashes
-STATICFILES_STORAGE = "whitenoise.storage.StaticFilesStorage"
+
 
 
 # Static and media routing URLs config

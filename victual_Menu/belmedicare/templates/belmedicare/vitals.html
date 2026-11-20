@@ -1,0 +1,180 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Nursing Vitals Station | Belmedicare HMS{% endblock %}
+{% block page_title %}Nursing Triage Station{% endblock %}
+
+{% block content %}
+
+<!-- 🔍 DYNAMIC SEARCH & FILTER PANEL COMPONENT BAR -->
+<div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 16px 24px; box-shadow: var(--shadow-soft-elevation); margin-bottom: 24px;">
+    <form method="GET" action="" style="display: flex; gap: 12px; align-items: center; width: 100%;">
+        <div style="position: relative; flex: 1;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--sidebar-text-muted); font-size: 14px;"></i>
+            <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search registry records by Patient Name or Folder ID Code..." style="width: 100%; padding: 12px 12px 12px 40px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+        </div>
+        <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 12px 24px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-filter"></i> Apply Filter
+        </button>
+        {% if request.GET.q %}
+        <a href="?" style="text-decoration: none; background: var(--bg-canvas-gray); color: var(--text-navy-charcoal); padding: 12px 18px; font-size: 13px; font-weight: 600; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-light-gray);">
+            <i class="fa-solid fa-xmark"></i> Clear
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- 📊 DATA ARCHIVE COMPONENT BLOCK CARD -->
+<div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation); margin-bottom: 30px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--bg-canvas-gray); padding-bottom: 14px;">
+        <div>
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0;">Vital Signs Log Archive</h3>
+            <p style="font-size: 12px; color: var(--sidebar-text-muted); margin: 4px 0 0 0;">Review patient pre-consultation vitals history, blood pressures, and body metrics.</p>
+        </div>
+        <a href="#" style="text-decoration: none; background: var(--primary-blue); color: white; border: none; padding: 12px 24px; font-size: 12px; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-plus"></i> Log Vitals Entry
+        </a>
+    </div>
+
+    <!-- HIGH-VISIBILITY DATA GRID MATRIX -->
+    <div style="overflow-x: auto; width: 100%;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+            <thead>
+                <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-light-gray); font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">
+                    <th style="padding: 14px 16px;">Patient EMR Folder</th>
+                    <th style="padding: 14px 16px;">Recorded Date</th>
+                    <th style="padding: 14px 16px;">Logged By</th>
+                    <th style="padding: 14px 16px; text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for patient in patients_registry %}
+                <tr style="border-bottom: 1px solid var(--border-light-gray); vertical-align: middle;">
+                    <!-- PATIENT IDENTITY PROFILE CARD -->
+                    <td style="padding: 14px 16px;">
+                        <strong style="display: block; color: var(--text-navy-charcoal);">{{ patient.patient_full_name }}</strong>
+                        <span style="font-size: 11px; color: var(--sidebar-text-muted); font-family: monospace; font-weight: 600;">Folder: {{ patient.folder_number }}</span>
+                    </td>
+
+                    <!-- RECORDED TIMESTAMPS COLUMN -->
+                    <td style="padding: 14px 16px; color: var(--text-navy-charcoal); font-weight: 500;">
+                        {% if patient.latest_recorded_date %}
+                            {{ patient.latest_recorded_date|date:"d M Y, h:i A" }}
+                        {% else %}
+                            <span style="color: var(--border-light-gray); font-style: italic;">No Records Yet</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- LOGGED BY NURSING STAFF COLUMN -->
+                    <td style="padding: 14px 16px; font-weight: 600; color: var(--text-navy-charcoal);">
+                        {{ patient.latest_logged_by }}
+                    </td>
+
+                    <!-- ACTION HUB BUTTON CONTROLS COLUMN -->
+                    <td style="padding: 14px 16px; text-align: right;">
+                        <div style="display: inline-flex; gap: 8px; justify-content: flex-end; align-items: center;">
+                            <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=patient.id %}" style="text-decoration: none; background: #eff6ff; color: var(--primary-blue); padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 4px; border: 1px solid rgba(79,70,229,0.15); display: inline-flex; align-items: center; gap: 4px;">
+                                <i class="fa-solid fa-folder-open"></i> View Dossier
+                            </a>
+                            <a href="#vitalsModal-{{ patient.id }}" style="text-decoration: none; background: var(--surface-pure-white); color: var(--text-navy-charcoal); padding: 6px 12px; font-size: 12px; font-weight: 600; border-radius: 4px; border: 1px solid var(--border-light-gray); display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+                                <i class="fa-solid fa-calculator"></i> Edit
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+
+                        <!-- 🟢 VITAL SIGNS ENHANCED TRIAGE INTAKE MODAL HUB (PURE CSS ENGINE) -->
+            <div id="vitalsModal-{{ patient.id }}" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px;">
+                <style>
+                    #vitalsModal-{{ patient.id }}:target { display: flex !important; }
+                </style>
+                <div style="background: var(--surface-pure-white); border-radius: 12px; width: 100%; max-width: 580px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; animation: modalSlide 0.2s ease-out;">
+
+                    <!-- BOX MODAL HEADER -->
+                    <div style="padding: 18px 24px; border-bottom: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+                        <h3 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0; display: inline-flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-heart-pulse" style="color: var(--primary-blue);"></i> Capture Triage Metrics: {{ patient.patient_full_name }}
+                        </h3>
+                        <a href="#" style="color: var(--sidebar-text-muted); text-decoration: none; font-size: 22px; line-height: 1; font-weight: 400;">&times;</a>
+                    </div>
+
+                    <!-- CLINICAL DATA INLINE CAPTURE MATRIX -->
+                    <form method="POST" action="" style="margin: 0; display: flex; flex-direction: column;">
+                        {% csrf_token %}
+                        <!-- Tracking configurations routed down to views.py -->
+                        <input type="hidden" name="action_type" value="capture_vitals_session">
+                        <input type="hidden" name="patient_id" value="{{ patient.id }}">
+
+                        <div style="padding: 24px; display: flex; flex-direction: column; gap: 16px; text-align: left; max-height: 65vh; overflow-y: auto;">
+
+                            <!-- AUTOMATED DATA STRIP (METADATA INFO ONLY) -->
+                            <div style="background: #f0fdf4; border: 1px solid rgba(21, 128, 61, 0.15); padding: 10px 14px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.3px;">
+                                <span><i class="fa-solid fa-clock"></i> Date & Time: {% now "d M Y, h:i A" %}</span>
+                                <span><i class="fa-solid fa-user-nurse"></i> Logged By: {{ current_staff_card.staff_full_name|default:request.session.portal_auth_user }}</span>
+                            </div>
+
+                           <!-- ROW 1: BASIC BIOMETRICS -->
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+    <div>
+        <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Weight (kg)</label>
+        <input type="text" name="weight" value="{% if patient.latest_weight != 'None' %}{{ patient.latest_weight }}{% endif %}" placeholder="e.g. 72.5" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
+    </div>
+    <div>
+        <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Height (cm)</label>
+        <!-- 🟢 FIXED VALUE BINDING -->
+        <input type="text" name="height" value="{% if patient.latest_height != 'None' %}{{ patient.latest_height }}{% endif %}" placeholder="e.g. 175" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
+    </div>
+    <div>
+        <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Blood Pressure</label>
+        <input type="text" name="blood_pressure" value="{% if patient.latest_blood_pressure != 'None/None' %}{{ patient.latest_blood_pressure }}{% endif %}" placeholder="e.g. 120/80" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
+    </div>
+</div>
+
+<!-- ROW 2: ADVANCED CLINICAL CARDIOVASCULAR TELEMETRY -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; border-top: 1px dashed var(--border-light-gray); padding-top: 14px;">
+    <div>
+        <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Temperature (°C)</label>
+        <input type="text" name="body_temperature" value="{% if patient.latest_temperature != 'None' %}{{ patient.latest_temperature }}{% endif %}" placeholder="e.g. 36.8" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
+    </div>
+    <div>
+        <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Pulse Rate (BPM)</label>
+        <input type="text" name="pulse_rate" value="{% if patient.latest_pulse != 'None' %}{{ patient.latest_pulse }}{% endif %}" placeholder="e.g. 72" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
+    </div>
+    <div>
+        <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Respiratory Rate</label>
+        <!-- 🟢 FIXED VALUE BINDING -->
+        <input type="text" name="respiratory_rate" value="{% if patient.latest_resp != 'None' %}{{ patient.latest_resp }}{% endif %}" placeholder="e.g. 16" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
+    </div>
+    <div>
+        <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">SpO2 (%)</label>
+        <!-- 🟢 FIXED VALUE BINDING -->
+        <input type="text" name="spo2" value="{% if patient.latest_spo2 != 'None' %}{{ patient.latest_spo2 }}{% endif %}" placeholder="e.g. 98" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
+    </div>
+</div>
+
+
+                        </div>
+
+                        <!-- MODAL CONTROLS ACTION FOOTER STRIP -->
+                        <div style="padding: 16px 24px; background: #f8fafc; border-top: 1px solid var(--border-light-gray); display: flex; justify-content: flex-end; gap: 10px;">
+                            <a href="#" style="text-decoration: none; background: var(--bg-canvas-gray); color: var(--text-navy-charcoal); padding: 10px 16px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border-light-gray);">Cancel</a>
+                            <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 10px 20px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-heart-pulse"></i> Commit Session logs
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="padding: 40px; text-align: center; color: var(--sidebar-text-muted); font-style: italic; background: #fafafa;">
+                    No patient electronic health records or matching search profiles found in this facility directory.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+</div>
+
+{% endblock %}

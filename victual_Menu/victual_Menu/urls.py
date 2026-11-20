@@ -28,6 +28,8 @@ urlpatterns = [
     path('modern12/', include('modern12.urls')),
     path('monitor_license/', include('monitor_license.urls')),
     path('email_sender_app/', include('email_sender_app.urls')),
+    path('belmedicare/', include('belmedicare.urls')),
+    path('documentation_hms/',include('documentation_hms.urls')),
 
 
 

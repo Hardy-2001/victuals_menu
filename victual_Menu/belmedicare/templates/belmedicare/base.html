@@ -1,0 +1,357 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Dashboard | Belmedicare HMS{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- 🛜 GLOBAL FONTAWESOME v6.4.2 CDN ENGINE -->
+    <link rel="stylesheet" href="https://cloudflare.com" integrity="sha512-z3gLpd7yknf1YoNbCzqRKc4qyor8gaKU1qmn+CShxbuBusANI9QpRohGBreCFkKxLhei6S9CQXFEbbKuqLg0DA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <!-- LOCAL APPLICATION LAYOUT HOOKS -->
+    <link rel="stylesheet" href="{% static 'belmedicare/css/dashboard.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+
+
+<body>
+
+    <!-- 🟢 MASTER GRID CONTAINMENT WRAPPER -->
+    <div class="hms-app-frame-wrapper">
+
+                <!-- 🧭 Master Left Navigation Panel Sidebar Module (DYNAMIC RE-FIT) -->
+                <!-- 🧭 Master Left Navigation Panel Sidebar Module (DYNAMIC FIXED SYNC) -->
+                <!-- 🧭 Master Left Navigation Panel Sidebar Module (CLEAN STRING SYNC) -->
+               <!-- 🧭 Master Left Navigation Panel Sidebar Module (DEEP NAVY + TEAL THEME & INLINE SVGS) -->
+        <style>
+            .hms-sidebar-navigation-panel {
+                background: #0b1444 !important;
+                border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+            }
+            .hms-sidebar-navigation-panel .sidebar-header-branding {
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+            }
+            .hms-sidebar-navigation-panel .branding-title-text h2 {
+                color: #ffffff !important;
+            }
+            .hms-sidebar-navigation-panel .branding-title-text span {
+                color: #94a3b8 !important;
+            }
+            .hms-sidebar-navigation-panel .sidebar-menu-links-scroller a {
+                color: #e2e8f0 !important;
+                display: flex !important;
+                align-items: center !important;
+                gap: 11px !important;
+                border-radius: 10px !important;
+                font-weight: 600 !important;
+                transition: all 0.18s ease !important;
+            }
+            .hms-sidebar-navigation-panel .sidebar-menu-links-scroller a:hover {
+                background: rgba(255, 255, 255, 0.08) !important;
+                color: #ffffff !important;
+            }
+            .hms-sidebar-navigation-panel .sidebar-menu-links-scroller a.active-link {
+                background: #0d9488 !important;
+                color: #ffffff !important;
+                font-weight: 800 !important;
+                box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35) !important;
+            }
+            .hms-sidebar-navigation-panel .sidebar-menu-links-scroller a svg {
+                flex-shrink: 0;
+                opacity: 0.92;
+            }
+                      @media (max-width: 900px) {
+                .hms-sidebar-navigation-panel .sidebar-menu-links-scroller {
+                    background: #0b1444 !important;
+                }
+                .hms-sidebar-navigation-panel .sidebar-menu-links-scroller a:not(.active-link) {
+                    background: rgba(255, 255, 255, 0.12) !important;
+                    color: #ffffff !important;
+                    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+                }
+                .hms-sidebar-navigation-panel .sidebar-menu-links-scroller a.active-link {
+                    background: #0d9488 !important;
+                    color: #ffffff !important;
+                    border: 1px solid #14b8a6 !important;
+                }
+            }
+
+        </style>
+
+            <aside class="hms-sidebar-navigation-panel">
+            <div class="sidebar-header-branding">
+                {% if hospital_config.hospital_logo %}
+                    <img src="{{ hospital_config.hospital_logo.url }}" alt="Logo" style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; border-radius: 6px; background: #ffffff; padding: 2px;">
+                {% else %}
+                    <div style="width: 34px; height: 34px; border-radius: 8px; background: #0d9488; color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7V2z"/></svg>
+                    </div>
+                {% endif %}
+
+                <div class="branding-title-text">
+                    <h2>{{ hospital_config.hero_title }}</h2>
+                    <span>{{ hospital_config.contact_address }}</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-menu-links-scroller" id="hmsMobileScrollContainer">
+                <!-- 🏠 DASHBOARD COCKPIT (Visible to All Roles) -->
+                <a href="{% if current_session_role == 'front_desk' %}{% url 'reception_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'doctor' %}{% url 'doctor_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'nurse' %}{% url 'nurse_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'laboratory' %}{% url 'lab_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'pharmacy' %}{% url 'pharmacy_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'radiography' %}{% url 'radiography_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'security' %}{% url 'security_dashboard_view' slug=hospital_config.slug_name %}{% else %}{% url 'belmedicare_index_view' slug=hospital_config.slug_name %}{% endif %}" class="{% if request.resolver_match.url_name == 'belmedicare_index_view' or request.resolver_match.url_name == 'reception_dashboard_view' or request.resolver_match.url_name == 'doctor_dashboard_view' or request.resolver_match.url_name == 'nurse_dashboard_view' or request.resolver_match.url_name == 'lab_dashboard_view' or request.resolver_match.url_name == 'pharmacy_dashboard_view' or request.resolver_match.url_name == 'radiography_dashboard_view' or request.resolver_match.url_name == 'security_dashboard_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    Dashboard
+                </a>
+
+
+
+                <!-- 👥 PATIENTS REGISTRY -->
+                {% if current_session_role == 'admin' or current_session_role == 'front_desk' %}
+                <a href="{% url 'patient_directory_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'patient_directory_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Patients
+                </a>
+                {% endif %}
+
+
+                <!-- 📲 WHATSAPP BROADCAST (Admin, Reception & Permitted Staff) -->
+                {% if hospital_config.allow_whatsapp_broadcast %}
+                {% if current_session_role == 'admin' or current_session_role == 'front_desk' or current_staff_cred.has_whatsapp_broadcast_access %}
+                <a href="{% url 'whatsapp_broadcast_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'whatsapp_broadcast_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    WhatsApp Broadcast
+                </a>
+                {% endif %}
+                {% endif %}
+
+                {% if current_session_role == 'doctor' or current_session_role == 'admin' %}
+                <a href="{% url 'doctor_patient_portals_list_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'doctor_patient_portals_list_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Patient Profiles
+                </a>
+                {% endif %}
+
+
+                <!-- 📅 APPOINTMENTS SCHEDULER -->
+                {% if current_session_role == 'admin' or current_session_role == 'front_desk' or current_session_role == 'doctor' or current_staff_card.portal_account.has_appointments_access %}
+                <a href="{% url 'appointments_manifest_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'appointments_manifest_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    Appointment
+                </a>
+                {% endif %}
+
+                <!-- 🩺 VITALS STATION TRIAGE -->
+                {% if current_session_role == 'admin' or current_session_role == 'nurse' %}
+                <a href="{% url 'clinical_vitals_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'clinical_vitals_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    Vitals Station
+                </a>
+                {% endif %}
+
+                <!-- 📝 DOCTOR CONSULTATIONS EMR -->
+                {% if current_session_role == 'admin' or current_session_role == 'doctor' %}
+                <a href="{% url 'doctor_consultation_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'doctor_consultation_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                    Consultations
+                </a>
+                {% endif %}
+
+                <!-- 🔬 LABORATORY DIAGNOSTICS -->
+                {% if current_session_role == 'admin' or current_session_role == 'laboratory' or current_staff_card.portal_account.has_laboratory_access %}
+                <a href="{% url 'laboratory_radiology_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'laboratory_radiology_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 17.6A2 2 0 0 0 6.9 21h10.2a2 2 0 0 0 1.7-3.4L14 9.5V3"/></svg>
+                    Laboratory
+                </a>
+                {% endif %}
+
+                <!-- 🩻 RADIOGRAPHY DESK -->
+                {% if current_session_role == 'admin' or current_session_role == 'radiography' or current_staff_card.portal_account.has_radiography_access %}
+                <a href="{% url 'radiography_workbench_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'radiography_workbench_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/><line x1="3" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="21" y2="12"/></svg>
+                    Radiography Desk
+                </a>
+                {% endif %}
+
+                <!-- 💊 PHARMACY DISPENSARY -->
+                {% if current_session_role == 'admin' or current_session_role == 'pharmacy' or current_staff_card.portal_account.has_pharmacy_access %}
+                <a href="{% url 'pharmacy_inventory_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'pharmacy_inventory_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                    Pharmacy
+                </a>
+                {% endif %}
+
+                <!-- 💳 BILLING DESK REVENUE -->
+                {% if current_session_role == 'admin' or current_session_role == 'front_desk' or current_staff_card.portal_account.has_billing_access %}
+                <a href="{% url 'billing_ledger_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'billing_ledger_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    Billing Desk
+                </a>
+                {% endif %}
+                <!-- ⚙️ ROSTER OPERATIONS & INVENTORY SECTION DIVIDER -->
+                <div class="hms-sidebar-section-divider" style="border-top: 1px solid rgba(255, 255, 255, 0.12); margin: 10px 0; padding-top: 10px;">
+                    <span style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; padding-left: 16px; letter-spacing: 0.6px; display: block; margin-bottom: 6px;">Operations &amp; Logistics</span>
+                </div>
+
+                <!-- 🩺 DOCTOR ROSTER MANAGEMENT -->
+                {% if current_session_role == 'admin' %}
+                <a href="{% url 'doctor_roster_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'doctor_roster_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                    Doctor
+                </a>
+                {% endif %}
+
+                <!-- 👥 ALL STAFF SYSTEM REGISTRY -->
+                {% if current_session_role == 'admin' %}
+                <a href="{% url 'all_staff_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'all_staff_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Staff
+                </a>
+                {% endif %}
+
+                <!-- 🛏️ WARD & ICU INVENTORY -->
+                {% if current_session_role == 'admin' %}
+                <a href="{% url 'ward_inventory_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'ward_inventory_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                    Ward &amp; ICU Inventory
+                </a>
+                {% endif %}
+
+                <!-- 📦 PHARMACY INVENTORY -->
+                {% if current_session_role == 'admin' %}
+                <a href="{% url 'drug_inventory_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'drug_inventory_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                    Pharmacy Inventory
+                </a>
+                {% endif %}
+
+                <!-- 🧪 TEST INVENTORY -->
+                {% if current_session_role == 'admin' %}
+                <a href="{% url 'test_inventory_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'test_inventory_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/></svg>
+                    Test Inventory
+                </a>
+                {% endif %}
+
+                <!-- 🩻 RADIOGRAPHY INVENTORY -->
+                {% if current_session_role == 'admin' %}
+                <a href="{% url 'radiography_catalog_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'radiography_catalog_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    Radiography Inventory
+                </a>
+                {% endif %}
+
+                <!-- 🛡️ FACILITY SECURITY LOG -->
+                {% if current_session_role == 'admin' or current_session_role == 'security' %}
+                <a href="{% url 'security_log_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'security_log_view' %}active-link{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Security Log
+                </a>
+                {% endif %}
+
+                {% if current_session_role == 'admin' %}
+                <a href="{% url 'admin_staff_accounts_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'admin_staff_accounts_view' %}active-link{% endif %}" style="background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(74, 222, 128, 0.35); color: #4ade80; border-radius: 10px; margin: 4px 10px;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                    Staff Accounts
+                </a>
+                {% endif %}
+
+
+
+                <!-- ❤️ PATIENT PORTAL ACCOUNTS (Distinct Crimson/Red Admin Tab) -->
+                {% if current_session_role == 'admin' and hospital_config.allow_patient_portals %}
+                <a href="{% url 'admin_patient_portal_accounts_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'admin_patient_portal_accounts_view' %}active-link{% endif %}" style="background: rgba(220, 38, 38, 0.22) !important; border: 1px solid rgba(248, 113, 113, 0.45) !important; color: #fecaca !important; margin-top: 4px;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                    Patient Accounts
+                </a>
+                {% endif %}
+
+
+
+                <!-- 👤 STAFF PROFILE TAB -->
+                <a href="{% url 'staff_profile_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'staff_profile_view' %}active-link{% endif %}" style="margin-top: auto;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Profile
+                </a>
+
+                <!-- 🚪 PORTAL LOGOUT BUTTON -->
+                <a href="{% url 'belmedicare_logout_view' slug=hospital_config.slug_name %}" style="color: #fca5a5 !important; font-weight: 700;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Log Out
+                </a>
+
+            </nav>
+        </aside>
+
+
+
+        <!-- DIRECT CHILD 2: 🖥️ Primary Workspace Desk Board Layout Container -->
+        <main class="hms-primary-content-board">
+
+            <!-- 👤 Top Staff Administrative Profile Header Block Bar -->
+<!-- 👤 Top Staff Administrative Profile Header Block Bar (DYNAMIC MATRIX SYNC) -->
+<header class="hms-top-masthead-bar">
+    <div class="masthead-location-context">
+        <h1 class="page-main-title">{% block page_title %}Dashboard{% endblock %}</h1>
+        <span class="page-subtitle-context">Hospital Management System Overview</span>
+    </div>
+
+    <div class="masthead-staff-profile-pill">
+
+        <button class="masthead-action-icon"><i class="fa-regular fa-bell"></i></button>
+        <button class="masthead-action-icon"><i class="fa-regular fa-comment-alt"></i></button>
+        <button class="masthead-action-icon"><i class="fa-regular fa-question-circle"></i></button>
+
+
+                <!-- 👤 Top Staff Administrative Profile Header Block Bar -->
+                <!-- 👤 Top Staff Administrative Profile Header Block Bar (INTERACTIVE FILE PICKER ACCENTS) -->
+        <div class="staff-profile-wrapper" style="display: flex; align-items: center; gap: 10px;">
+
+            <!-- Hidden Multi-part Form Component targeting our live upload view path -->
+            <form id="hmsAvatarAjaxForm" enctype="multipart/form-data" style="display: none; margin: 0; padding: 0;">
+                {% csrf_token %}
+                <input type="file" id="hmsAvatarHiddenFilePicker" name="avatar_file_upload" accept="image/*" onchange="submitAvatarViaAjax()">
+            </form>
+
+            <!-- 🖼️ CLICKABLE TRIGGER COVER: Clicking this circle fires the file selector instantly -->
+            <div class="clickable-avatar-frame-trigger" onclick="document.getElementById('hmsAvatarHiddenFilePicker').click();" style="cursor: pointer; position: relative; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: transform 0.2s ease;" title="Click to upload/change your profile picture">
+                {% if current_staff_card.portal_account.profile_picture_image %}
+                    <img src="{{ current_staff_card.portal_account.profile_picture_image.url }}" alt="Profile" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-blue); flex-shrink: 0;">
+                {% else %}
+                    <div class="avatar-circle-icon" style="width: 36px; height: 36px; background-color: var(--primary-blue); color: var(--surface-pure-white); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;">
+                        {{ current_staff_card.staff_full_name|slice:":1"|default:"A" }}
+                    </div>
+                {% endif %}
+
+                <!-- Subtle hover overlay circle layer icon parameter hints -->
+                <div class="avatar-hover-upload-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; background: rgba(15, 23, 42, 0.6); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s ease;">
+                    <i class="fa-solid fa-camera" style="color: #ffffff; font-size: 11px;"></i>
+                </div>
+            </div>
+
+            <div class="staff-meta-details" style="display: flex; flex-direction: column;">
+                <strong id="mastheadStaffNameDisplay">{{ current_staff_card.staff_full_name|default:request.session.portal_auth_user }}</strong>
+                <span style="text-transform: capitalize; font-size: 11px; color: var(--sidebar-text-muted);">{{ current_staff_card.get_staff_functional_role_display|default:request.session.portal_auth_role }}</span>
+            </div>
+        </div>
+
+
+
+        <button class="logout-action-icon"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </div>
+</header>
+
+
+
+            <!-- 📥 DYNAMIC DATA BLOCK CANVAS STAGE INJECTOR -->
+            <section class="workspace-fluid-stage-canvas">
+                {% block content %}{% endblock %}
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- ISOLATED CUSTOM EXTERNAL JAVASCRIPT CONTROLLER -->
+    <script src="{% static 'belmedicare/js/dashboard.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

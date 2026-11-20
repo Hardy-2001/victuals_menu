@@ -1,0 +1,1267 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Physician Consultation Suite | Belmedicare HMS{% endblock %}
+{% block page_title %}Doctor's Consultation Deck{% endblock %}
+
+{% block content %}
+
+<!-- 🔍 DYNAMIC CLINICAL PATIENT FILE LOOKUP HUB -->
+<div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 16px 24px; box-shadow: var(--shadow-soft-elevation); margin-bottom: 24px;">
+    <form method="GET" action="" style="display: flex; gap: 12px; align-items: center; width: 100%;">
+        <div style="position: relative; flex: 1;">
+            <i class="fa-solid fa-folder-medical" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--sidebar-text-muted); font-size: 15px;"></i>
+            <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Scan or search active triage line by Patient Name or Folder ID Code (e.g. LAG/2026/001)..." style="width: 100%; padding: 12px 12px 12px 42px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+        </div>
+        <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 12px 24px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-magnifying-glass"></i> Load
+        </button>
+                {% if selected_patient %}
+        <!-- 🟢 REPURPOSED: CONVERTED FROM EJECT INTO VIEW HISTORY PROFILE TRIGGER -->
+        <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=selected_patient.id %}" target="_blank" style="text-decoration: none; background: #f0f9ff; color: #0369a1; padding: 12px 18px; font-size: 13px; font-weight: 700; border-radius: 6px; border: 1px solid #e0f2fe; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s;">
+            <i class="fa-solid fa-address-card"></i> View
+        </a>
+        {% endif %}
+
+    </form>
+</div>
+
+<!-- 📊 ACTIVE PATIENT CLINICAL TELEMETRY RIBBON STRIP -->
+<div style="margin-bottom: 28px;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--text-navy-charcoal);">
+        <strong style="font-size: 16px; font-weight: 700; color: #1e3a8a;">Vitals Dashboard</strong>
+        <span style="color: var(--sidebar-text-muted); font-weight: 500;">• Read-only • Last triage capture: {% if latest_triage %}{{ latest_triage.recorded_at|date:"h:i A" }}{% else %}Today, --:-- AM{% endif %}</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; width: 100%;">
+        <!-- TEMPERATURE CARD -->
+        <div style="background: var(--surface-pure-white); border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); text-align: left; position: relative;">
+            <span style="font-size: 12px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-temperature-three-quarters" style="color: #ef4444;"></i> Temp</span>
+            <strong style="font-size: 18px; color: var(--text-navy-charcoal); display: block; margin-top: 6px;">{{ latest_triage.body_temperature_celsius|default:"--" }}°C</strong>
+            <span style="font-size: 11px; color: #16a34a; font-weight: 600; display: block; margin-top: 4px;">Normal</span>
+        </div>
+        <!-- BLOOD PRESSURE CARD -->
+        <div style="background: var(--surface-pure-white); border: 1px solid #2563eb; border-radius: 8px; padding: 14px; box-shadow: 0 2px 4px rgba(37,99,235,0.08); text-align: left; position: relative;">
+            <span style="font-size: 12px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-heart" style="color: #2563eb;"></i> BP</span>
+            <strong style="font-size: 18px; color: var(--text-navy-charcoal); display: block; margin-top: 6px;">{{ latest_triage.blood_pressure|default:"--/--" }} <span style="font-size: 11px; font-weight: 500; color: var(--sidebar-text-muted);">mmHg</span></strong>
+            <span style="font-size: 11px; color: #16a34a; font-weight: 600; display: block; margin-top: 4px;">Normal</span>
+        </div>
+        <!-- PULSE RATE CARD -->
+        <div style="background: var(--surface-pure-white); border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); text-align: left; position: relative;">
+            <span style="font-size: 12px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-heart-pulse" style="color: #dc2626;"></i> Pulse</span>
+            <strong style="font-size: 18px; color: var(--text-navy-charcoal); display: block; margin-top: 6px;">{{ latest_triage.pulse_rate_bpm|default:"--" }} <span style="font-size: 11px; font-weight: 500; color: var(--sidebar-text-muted);">bpm</span></strong>
+            <span style="font-size: 11px; color: #16a34a; font-weight: 600; display: block; margin-top: 4px;">Normal</span>
+        </div>
+        <!-- SpO2 CARD -->
+        <div style="background: var(--surface-pure-white); border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); text-align: left; position: relative;">
+            <span style="font-size: 12px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-lungs" style="color: #0d9488;"></i> SpO2</span>
+            <strong style="font-size: 18px; color: var(--text-navy-charcoal); display: block; margin-top: 6px;">{{ latest_triage.spo2|default:"--" }}%</strong>
+            <span style="font-size: 11px; color: #16a34a; font-weight: 600; display: block; margin-top: 4px;">Normal</span>
+        </div>
+        <!-- WEIGHT & HEIGHT MULTI-METRIC CARD -->
+        <div style="background: var(--surface-pure-white); border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); text-align: left; position: relative;">
+            <span style="font-size: 12px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-weight-scale" style="color: #4f46e5;"></i> Sizing Metrics</span>
+            <strong style="font-size: 16px; color: var(--text-navy-charcoal); display: block; margin-top: 6px;">{{ latest_triage.weight|default:"--" }} kg / {{ latest_triage.height|default:"--" }} cm</strong>
+            <span style="font-size: 11px; color: var(--sidebar-text-muted); font-weight: 500; display: block; margin-top: 4px;">Triage BMI Captured</span>
+        </div>
+        <!-- BLOOD GROUP & GENOTYPE INTEGRATION BLOCK -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); text-align: left; position: relative;">
+            <span style="font-size: 12px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-dna" style="color: #b91c1c;"></i> Bio Signatures</span>
+            <strong style="font-size: 16px; color: var(--text-navy-charcoal); display: block; margin-top: 6px;">Type: {{ selected_patient.blood_group|default:"--" }} | {{ selected_patient.genotype|default:"--" }}</strong>
+            <span style="font-size: 11px; color: var(--sidebar-text-muted); font-weight: 500; display: block; margin-top: 4px;">Permanent Folder Records</span>
+        </div>
+    </div>
+</div>
+<!-- 📑 INTERLOCKING CLINICAL SUB-NAVIGATION WORKSPACE STRIP -->
+<div style="border-bottom: 2px solid #e2e8f0; margin-bottom: 24px; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;">
+
+    <button type="button" onclick="switchClinicalTab('history-panel', this)" style="background: transparent; color: #2563eb; border-bottom: 3px solid #2563eb; border-top: none; border-left: none; border-right: none; padding: 10px 20px; font-size: 13px; font-weight: 700; border-radius: 6px 6px 0 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;" class="hms-subtab-btn active-subtab">
+        <i class="fa-solid fa-clock-rotate-left"></i> History
+    </button>
+    <button type="button" onclick="switchClinicalTab('examination-panel', this)" style="background: transparent; color: #64748b; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; border-radius: 6px 6px 0 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;" class="hms-subtab-btn">
+        <i class="fa-solid fa-stethoscope"></i> Examination
+    </button>
+    <button type="button" onclick="switchClinicalTab('diagnosis-panel', this)" style="background: transparent; color: #64748b; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; border-radius: 6px 6px 0 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;" class="hms-subtab-btn">
+        <i class="fa-solid fa-kit-medical"></i> Diagnosis
+    </button>
+    <button type="button" onclick="switchClinicalTab('investigations-panel', this)" style="background: transparent; color: #64748b; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; border-radius: 6px 6px 0 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;" class="hms-subtab-btn">
+        <i class="fa-solid fa-microscope"></i> Lab Investigation
+    </button>
+    <button type="button" onclick="switchClinicalTab('radiography-panel', this)" style="background: transparent; color: #64748b; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; border-radius: 6px 6px 0 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;" class="hms-subtab-btn">
+        <i class="fa-solid fa-x-ray"></i> Radiography Investigation
+    </button>
+    <button type="button" onclick="switchClinicalTab('prescription-panel', this)" style="background: transparent; color: #64748b; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; border-radius: 6px 6px 0 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;" class="hms-subtab-btn">
+        <i class="fa-solid fa-pills"></i> Prescription
+    </button>
+   <button type="button" id="btn-tab-admission" class="consult-subtab-btn" onclick="document.querySelectorAll('.clinical-workspace-panel').forEach(p=>p.style.display='none'); document.getElementById('admission-panel').style.display='flex'; this.parentElement.querySelectorAll('button').forEach(b=>{b.classList.remove('active'); b.style.borderBottom='2.5px solid transparent'; b.style.color='#475569';}); this.classList.add('active'); this.style.borderBottom='2.5px solid #2563eb'; this.style.color='#2563eb';" style="padding: 10px 16px; border: none; border-bottom: 2.5px solid transparent; background: transparent; font-size: 13px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap;">
+    Admit to Ward / ICU
+</button>
+
+
+
+
+</div>
+
+
+<!-- 🖋️ MASTER WORKSPACE FORM REDIRECT TRACKER -->
+<form method="POST" action="" style="margin: 0; display: flex; flex-direction: column; gap: 20px;">
+    {% csrf_token %}
+    <input type="hidden" name="action_type" value="commit_consultation_sheet">
+    <input type="hidden" name="patient_id" value="{{ selected_patient.id }}">
+
+    <!-- 👥 CONTAINER BODY INNER BOX MATRIX -->
+    <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation); min-height: 280px;">
+
+        {% if not selected_patient %}
+        <div style="padding: 60px 20px; text-align: center; color: var(--sidebar-text-muted); font-style: italic; font-size: 14px;">
+            <i class="fa-solid fa-user-doctor" style="font-size: 40px; color: #cbd5e1; display: block; margin-bottom: 12px;"></i>
+            Please search and select an active patient folder at the top desk channel layout panel to open their clinical case sheet.
+        </div>
+        {% else %}
+
+        <!-- 1️⃣ SUB-PANEL: STRUCTURED CLINICAL HISTORY WORKBOOK -->
+        <div id="history-panel" class="clinical-workspace-panel" style="display: flex; flex-direction: column; gap: 20px; text-align: left;">
+
+            <p style="font-size: 12px; color: var(--sidebar-text-muted); margin: 0 0 4px 0; font-style: italic;">
+                * Clinical History Matrix: Document the patient's presenting complaint below. Use the add button to open extra history sections.
+            </p>
+
+            <!-- 🟢 FIXED CONTAINER: ALWAYS VISIBLE BY DEFAULT -->
+            <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+                <label style="font-size: 13px; font-weight: 700; color: var(--text-navy-charcoal);">Presenting Complaint</label>
+                <textarea name="history_presenting_complaint_chief" id="input_history_pc" rows="3" placeholder="e.g. Fever and generalized body weakness for 3 days..." style="width: 100%; padding: 12px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); line-height: 1.5; outline: none; background: #ffffff; resize: vertical;"></textarea>
+            </div>
+
+            <!-- 🛠️ DYNAMIC EXPANDABLE HISTORY SECTIONS -->
+            <div id="history-extensions-container" style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
+
+                <!-- History of Presenting Complaint -->
+                <div id="block_hist_hpc" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>History of Presenting Complaint</span>
+                        <button type="button" onclick="document.getElementById('block_hist_hpc').style.display='none'; document.getElementById('input_hist_hpc').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="history_of_presenting_complaint" id="input_hist_hpc" rows="2" placeholder="Onset, duration, progression, aggravating/relieving factors, associated symptoms..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- Past Medical History -->
+                <div id="block_hist_pmh" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Past Medical History</span>
+                        <button type="button" onclick="document.getElementById('block_hist_pmh').style.display='none'; document.getElementById('input_hist_pmh').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="history_past_medical" id="input_hist_pmh" rows="2" placeholder="e.g. Hypertension, Diabetes Mellitus, Asthma, Sickle Cell Disease, previous admissions..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- Past Surgical History -->
+                <div id="block_hist_psh" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Past Surgical History</span>
+                        <button type="button" onclick="document.getElementById('block_hist_psh').style.display='none'; document.getElementById('input_hist_psh').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="history_past_surgical" id="input_hist_psh" rows="2" placeholder="e.g. Appendectomy (2021), Cesarean Section, blood transfusions..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- Drug History / Allergies -->
+                <div id="block_hist_drug" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Drug History / Allergies</span>
+                        <button type="button" onclick="document.getElementById('block_hist_drug').style.display='none'; document.getElementById('input_hist_drug').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="history_drug_allergies" id="input_hist_drug" rows="2" placeholder="e.g. Current medications, Penicillin allergy, NSAID sensitivity, herbal remedies..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- Family History / Social History -->
+                <div id="block_hist_social" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Family History / Social History</span>
+                        <button type="button" onclick="document.getElementById('block_hist_social').style.display='none'; document.getElementById('input_hist_social').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="history_family_social" id="input_hist_social" rows="2" placeholder="e.g. Family history of hypertension/diabetes, occupation, smoking/alcohol status..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+            </div>
+            <!-- ➕ ADD MORE HISTORY AREA CONTROLS (100% Identical to Examination Dropdown) -->
+            <div style="position: relative; padding-top: 6px;">
+                <button type="button" onclick="const m = document.getElementById('hms-history-dropdown-menu'); m.style.display = m.style.display === 'flex' ? 'none' : 'flex';" style="background: none; border: none; color: #dc2626; font-size: 13px; font-weight: 800; padding: 4px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-circle-plus"></i> + Add More History Area
+                </button>
+
+                <div id="hms-history-dropdown-menu" style="position: absolute; left: 0; top: 32px; background: var(--surface-pure-white, #ffffff); border: 1px solid var(--border-light-gray, #cbd5e1); border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); width: 275px; display: none; flex-direction: column; padding: 8px; z-index: 1000; gap: 4px;">
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_hist_hpc', this); document.getElementById('hms-history-dropdown-menu').style.display='none';" style="cursor: pointer;"> History of Presenting Complaint</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_hist_pmh', this); document.getElementById('hms-history-dropdown-menu').style.display='none';" style="cursor: pointer;"> Past Medical History</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_hist_psh', this); document.getElementById('hms-history-dropdown-menu').style.display='none';" style="cursor: pointer;"> Past Surgical History</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_hist_drug', this); document.getElementById('hms-history-dropdown-menu').style.display='none';" style="cursor: pointer;"> Drug History / Allergies</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_hist_social', this); document.getElementById('hms-history-dropdown-menu').style.display='none';" style="cursor: pointer;"> Family History / Social History</label>
+
+                    <div style="border-top: 1px solid #f1f5f9; margin-top: 4px; padding: 6px 4px 4px 4px; display: flex; gap: 4px;">
+                        <input type="text" id="custom-history-input-name" placeholder="Other History Area..." style="flex:1; padding: 5px; font-size: 11px; border: 1px solid var(--border-light-gray); border-radius: 4px; outline: none;">
+                        <button type="button" onclick="const inp = document.getElementById('custom-history-input-name'); const rawName = (inp.value || '').trim(); if (!rawName) return; const slugKey = 'custom_hist_custom_field_' + rawName.toLowerCase().replace(/[^a-z0-9]+/g, '_'); const box = document.createElement('div'); box.style.cssText = 'display: flex; flex-direction: column; gap: 6px; width: 100%;'; box.innerHTML = `<label style='font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;'><span>${rawName}</span><button type='button' onclick='this.parentElement.parentElement.remove()' style='background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;'>&times; Remove</button></label><textarea name='${slugKey}' rows='2' placeholder='Enter ${rawName} notes...' style='width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;'></textarea>`; document.getElementById('history-extensions-container').appendChild(box); inp.value = ''; document.getElementById('hms-history-dropdown-menu').style.display = 'none';" style="background: #2563eb; color: white; border: none; padding: 4px 8px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;">Add</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+
+                <!-- 2️⃣ SUB-PANEL: RE-ENGINEERED CLINICAL EXAMINATION WORKBOOK (100% INLINE SVG) -->
+        <div id="examination-panel" class="clinical-workspace-panel" style="display: none; flex-direction: column; gap: 20px; text-align: left;">
+
+
+            <p style="font-size: 12px; color: var(--sidebar-text-muted); margin: 0 0 4px 0; font-style: italic;">
+                * Systemic Review Tracker: Enter precise clinical evaluation observations below. Use the add button to document extra systems.
+            </p>
+
+            <!-- 🟢 FIXED CONTAINER: ALWAYS VISIBLE ON SCREEN BY DEFAULT -->
+            <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+                <label style="font-size: 13px; font-weight: 700; color: var(--text-navy-charcoal);">General Examination</label>
+                <textarea name="exam_general" id="input_exam_general" rows="3" placeholder="Patient is conscious, alert, oriented, well-hydrated, no pallor, no jaundice, no pedal edema..." style="width: 100%; padding: 12px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); line-height: 1.5; outline: none; background: #ffffff; resize: vertical; box-shadow: inset 0 1px 2px rgba(0,0,0,0.01);"></textarea>
+            </div>
+
+            <!-- 🛠️ DYNAMIC CANVAS HOLDER: Hidden specialized system inputs open natively inside this grid channel -->
+            <div id="specialized-extensions-container" style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
+                <!-- HEENT (HEAD, EYES, EARS, NOSE, THROAT) -->
+                <div id="block_exam_heent" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>HEENT (Head, Eyes, Ears, Nose, Throat)</span>
+                        <button type="button" onclick="document.getElementById('block_exam_heent').style.display='none'; document.getElementById('input_exam_heent').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="exam_heent" id="input_exam_heent" rows="2" placeholder="Head: Normocephalic, no scalp lesions. Eyes: Pupils equal and reactive to light..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- CHEST / RESPIRATORY -->
+                <div id="block_exam_chest" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Chest / Respiratory</span>
+                        <button type="button" onclick="document.getElementById('block_exam_chest').style.display='none'; document.getElementById('input_exam_chest').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="exam_chest" id="input_exam_chest" rows="2" placeholder="Chest is symmetrical, normal expansion. Breath sounds vesicular bilaterally..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- CARDIOVASCULAR (HEART) -->
+                <div id="block_exam_cvs" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Cardiovascular (Heart)</span>
+                        <button type="button" onclick="document.getElementById('block_exam_cvs').style.display='none'; document.getElementById('input_exam_cvs').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="exam_cvs" id="input_exam_cvs" rows="2" placeholder="Precordium is normal, no visible pulsation. Heart sounds S1 and S2 heard..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- ABDOMEN -->
+                <div id="block_exam_abdomen" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Abdomen</span>
+                        <button type="button" onclick="document.getElementById('block_exam_abdomen').style.display='none'; document.getElementById('input_exam_abdomen').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="exam_abdomen" id="input_exam_abdomen" rows="2" placeholder="Abdomen is soft, non-tender, non-distended. No organomegaly..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- NEUROLOGICAL -->
+                <div id="block_exam_neuro" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Neurological</span>
+                        <button type="button" onclick="document.getElementById('block_exam_neuro').style.display='none'; document.getElementById('input_exam_neuro').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="exam_neuro" id="input_exam_neuro" rows="2" placeholder="Conscious and oriented to time, place, and person. Cranial nerves intact..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- SKIN / DERMATOLOGICAL -->
+                <div id="block_exam_skin" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Skin / Dermatological</span>
+                        <button type="button" onclick="document.getElementById('block_exam_skin').style.display='none'; document.getElementById('input_exam_skin').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="exam_skin" id="input_exam_skin" rows="2" placeholder="Skin is warm, intact, normal turgor, no rashes or eruptions..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+
+                <!-- MUSCULOSKELETAL -->
+                <div id="block_exam_musculoskeletal" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
+                    <label style="font-size: 13px; font-weight: 700; color: #2563eb; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Musculoskeletal</span>
+                        <button type="button" onclick="document.getElementById('block_exam_musculoskeletal').style.display='none'; document.getElementById('input_exam_musculoskeletal').value='';" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:11px; font-weight:700;">&times; Remove</button>
+                    </label>
+                    <textarea name="exam_musculoskeletal" id="input_exam_musculoskeletal" rows="2" placeholder="Full range of motion in all joints. No joint swelling, deformity, or tenderness..." style="width: 100%; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+                </div>
+            </div> <!-- Closes the specialized-extensions-container cleanly -->
+            <!-- ➕ INTERACTIVE CONTROLLER: ADD MORE EXAMINATION TRACKER POPUP MENU -->
+            <div style="position: relative; width: 100%; display: flex; justify-content: flex-start; margin-top: 6px;">
+                <button type="button" onclick="toggleSpecializedMenuDropdown()" style="background: none; border: none; color: #dc2626; font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0;">
+                    <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                    + Add More Examination Area
+                </button>
+
+                <div id="hms-specialized-dropdown-menu" style="position: absolute; left: 0; top: 32px; background: var(--surface-pure-white, #ffffff); border: 1px solid var(--border-light-gray, #cbd5e1); border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); width: 260px; display: none; flex-direction: column; padding: 8px; z-index: 1000; gap: 4px;">
+                    <div style="font-size: 11px; font-weight: 800; color: #64748b; padding: 6px 8px; text-transform: uppercase; border-bottom: 1px solid #f1f5f9;">Select Anatomical Review</div>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_exam_heent', this)" style="cursor: pointer;"> HEENT Review</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_exam_chest', this)" style="cursor: pointer;"> Chest / Respiratory</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_exam_cvs', this)" style="cursor: pointer;"> Cardiovascular System</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_exam_abdomen', this)" style="cursor: pointer;"> Abdomen Assessment</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_exam_neuro', this)" style="cursor: pointer;"> Neurological Track</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_exam_skin', this)" style="cursor: pointer;"> Skin / Dermatological</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; cursor: pointer; color: var(--text-navy-charcoal);"><input type="checkbox" onchange="toggleSpecialtyField('block_exam_musculoskeletal', this)" style="cursor: pointer;"> Musculoskeletal Check</label>
+
+                    <div style="border-top: 1px solid #f1f5f9; margin-top: 4px; padding: 6px 4px 4px 4px; display: flex; gap: 4px;">
+                        <input type="text" id="custom-specialty-input-name" placeholder="Other Area Name..." style="flex:1; padding: 5px; font-size: 11px; border: 1px solid var(--border-light-gray); border-radius: 4px; outline: none;">
+                        <button type="button" onclick="injectCustomExaminationBlock()" style="background: #2563eb; color: white; border: none; padding: 4px 8px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;">Add</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTION FOOTER BAR WITH SHARE SUMMARY TRIGGER -->
+            <div style="display: flex; justify-content: flex-end; align-items: center; width: 100%; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--border-light-gray);">
+                <button type="button" onclick="buildAndOpenLiveSummaryModal()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 24px; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.15);">
+                    <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                    Share
+                </button>
+            </div>
+
+        </div> <!-- Safely closes the master examination-panel module window canopy container -->
+
+
+
+
+<!-- 🟢 OVERHAULED LIGHTBOX LAYOUT: CHOSEN DOCK VIABILITY EXAMINATION POPUP MENU -->
+<div id="hms-examination-summary-lightbox" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2500; padding: 16px;">
+
+    <!-- 🖨️ TARGETED WRAPPER: Matches our global CSS print layout engine variables cleanly! -->
+    <div style="background: var(--surface-pure-white); border-radius: 12px; width: 100%; max-width: 520px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; text-align: left; animation: modalSlide 0.2s ease-out;" class="modal-content-card-box-wrapper" id="caseNote-examination-print-frame">
+
+        <!-- POPUP LIGHTBOX HEADER CONTAINER (Strips automatically on paper/PDF export prints) -->
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;" class="modal-close-x-action">
+            <h3 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0; display: inline-flex; align-items: center; gap: 8px;">
+                <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                Clinical Examination Summary Output
+            </h3>
+            <button type="button" onclick="closeExaminationSummaryModal()" style="background: none; border: none; color: var(--sidebar-text-muted); font-size: 22px; cursor: pointer; line-height: 1;">&times;</button>
+        </div>
+
+        <!-- POPUP MAIN BODY CONTENT CANVAS AREA -->
+        <div style="padding: 24px; max-height: 62vh; overflow-y: auto; background: var(--surface-pure-white);">
+            <!-- 🏷️ CLINICAL BRANDING STRIP HEADLINE - Shows up *ONLY* on printed sheets or generated PDFs! -->
+            <div style="display: none; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 20px;" class="print-visible-anchor">
+                <h2 style="margin: 0; font-size: 20px; color: #1e3a8a; font-weight: 700;">{{ hospital_config.hero_title }}</h2>
+                <span style="font-size: 12px; color: #475569;">{{ hospital_config.contact_address }} • Tel: {{ hospital_config.contact_phone }}</span>
+                <div style="margin-top: 14px; font-size: 13px; background: #f1f5f9; padding: 8px; border-radius: 4px; display: flex; justify-content: space-between;">
+                    <strong>Patient: {{ selected_patient.patient_full_name }} ({{ selected_patient.folder_number }})</strong>
+                    <span>Date: {% now "d M Y, h:i A" %}</span>
+                </div>
+            </div>
+
+            <!-- COMPILING TEXT TARGET ELEMENT PANEL GRID -->
+            <div id="examination-live-summary-canvas-content" style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 8px; padding: 16px; font-size: 13px; line-height: 1.6; color: var(--text-navy-charcoal); display: flex; flex-direction: column; gap: 10px;" class="clinical-print-section-block">
+                <!-- Data compiles natively via our JavaScript functions here -->
+            </div>
+        </div>
+
+        <!-- MODAL ACTION STRIP FOOTER -->
+        <div style="padding: 14px 20px; background: #f8fafc; border-top: 1px solid var(--border-light-gray); display: flex; justify-content: flex-end; align-items: center; gap: 10px;" class="modal-action-strip-footer">
+            <!-- 🟢 DUAL PRINT TRIGGER CONTROLS CHANNEL -->
+            <button type="button" onclick="closeExaminationSummaryModal()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 18px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                Acknowledge & Close
+            </button>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+        <!-- 3️⃣ SUB-PANEL: RE-ENGINEERED DIAGNOSIS SUITE INTERFACE WORKBOOK (100% INLINE SVG) -->
+        <div id="diagnosis-panel" class="clinical-workspace-panel" style="display: none; flex-direction: column; gap: 20px;">
+
+            <p style="font-size: 12px; color: var(--sidebar-text-muted); margin: 0 0 10px 0; font-style: italic;">
+                * Diagnostic Clinical Matrix: Define primary assessments, comorbidities, and plan directives below.
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 18px; width: 100%; text-align: left;">
+
+                <!-- PRIMARY DIAGNOSIS CONTENT CARD BLOCK -->
+                <div style="border: 1px solid var(--border-light-gray); border-radius: 8px; padding: 16px; background: var(--surface-pure-white);">
+                    <strong style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); display: block; margin-bottom: 12px;">Primary Diagnosis</strong>
+
+                    <!-- DIAGNOSIS TYPE CHIPS TOGGLE ROW -->
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 13px;">
+                        <span style="color: var(--sidebar-text-muted); font-weight: 600; width: 100px;">Diagnosis Type:</span>
+                        <div style="display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 6px; border: 1px solid var(--border-light-gray);">
+                            <button type="button" onclick="setDiagnosisTypeChoice('provisional', this)" id="btn_type_provisional" class="hms-diag-type-chip" style="background: transparent; color: #475569; border: none; padding: 4px 12px; font-size: 12px; font-weight: 600; border-radius: 4px; cursor: pointer;">Provisional</button>
+                            <button type="button" onclick="setDiagnosisTypeChoice('confirmed', this)" id="btn_type_confirmed" class="hms-diag-type-chip" style="background: var(--primary-blue, #2563eb); color: white; border: none; padding: 4px 12px; font-size: 12px; font-weight: 700; border-radius: 4px; cursor: pointer;">Confirmed</button>
+                        </div>
+                        <input type="hidden" name="diagnosis_type_status" id="input_diagnosis_type_status" value="confirmed">
+                    </div>
+
+                    <!-- SEVERITY CHIPS TOGGLE ROW -->
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 13px;">
+                        <span style="color: var(--sidebar-text-muted); font-weight: 600; width: 100px;">Severity:</span>
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                            <button type="button" onclick="setDiagnosisSeverityChoice('Mild', this)" class="hms-diag-severity-chip" style="background: #f1f5f9; color: #475569; border: 1px solid var(--border-light-gray); padding: 4px 14px; font-size: 12px; font-weight: 600; border-radius: 20px; cursor: pointer;">Mild</button>
+                            <button type="button" onclick="setDiagnosisSeverityChoice('Moderate', this)" class="hms-diag-severity-chip" style="background: #eff6ff; color: #1e40af; border: 1px solid #2563eb; padding: 4px 14px; font-size: 12px; font-weight: 700; border-radius: 20px; cursor: pointer;">Moderate</button>
+                            <button type="button" onclick="setDiagnosisSeverityChoice('Severe', this)" class="hms-diag-severity-chip" style="background: #f1f5f9; color: #475569; border: 1px solid var(--border-light-gray); padding: 4px 14px; font-size: 12px; font-weight: 600; border-radius: 20px; cursor: pointer;">Severe</button>
+                            <button type="button" onclick="setDiagnosisSeverityChoice('Critical', this)" class="hms-diag-severity-chip" style="background: #f1f5f9; color: #475569; border: 1px solid var(--border-light-gray); padding: 4px 14px; font-size: 12px; font-weight: 600; border-radius: 20px; cursor: pointer;">Critical</button>
+                        </div>
+                        <input type="hidden" name="diagnosis_severity_level" id="input_diagnosis_severity_level" value="Moderate">
+                    </div>
+
+                    <!-- PRIMARY INPUT TEXT BOX (COMPLETELY BLANK EXECUTED) -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <input type="text" name="primary_diagnosis_title" id="input_primary_diagnosis_title" value="" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+                    </div>
+                </div>
+
+                <!-- DIFFERENTIAL DIAGNOSIS BLOCK -->
+                <div style="border: 1px solid var(--border-light-gray); border-radius: 8px; padding: 16px; background: var(--surface-pure-white);">
+                    <label style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); display: block; margin-bottom: 8px;">Differential Diagnosis</label>
+                    <textarea name="differential_diagnoses_list" id="input_differential_diagnoses_list" rows="3" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; resize: vertical;"></textarea>
+                </div>
+
+                <!-- CLINICAL NOTES / REASONING BLOCK -->
+                <div style="border: 1px solid var(--border-light-gray); border-radius: 8px; padding: 16px; background: var(--surface-pure-white);">
+                    <label style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); display: block; margin-bottom: 8px;">Clinical Notes / Case Reasoning</label>
+                    <textarea name="diagnostic_clinical_reasoning_notes" id="input_diagnostic_clinical_reasoning_notes" rows="3" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; resize: vertical;"></textarea>
+                </div>
+
+                <!-- ASSESSMENT PLAN BLOCK -->
+                <div style="border: 1px solid var(--border-light-gray); border-radius: 8px; padding: 16px; background: var(--surface-pure-white);">
+                    <label style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); display: block; margin-bottom: 8px;">Assessment Plan</label>
+                    <textarea name="diagnostic_assessment_plan_summary" id="input_diagnostic_assessment_plan_summary" rows="3" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; resize: vertical;"></textarea>
+                </div>
+
+                <!-- BOTTOM FLAGS CARD STRIP ROW -->
+                <div style="border: 1px solid var(--border-light-gray); border-radius: 8px; padding: 14px 16px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-navy-charcoal);">
+                    <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer;">
+                        <input type="checkbox" name="is_chronic_condition" id="input_is_chronic_condition" style="cursor: pointer;"> Chronic Condition Listing
+                    </label>
+
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin: 0;">
+                            <input type="checkbox" name="requires_followup_visit" id="input_requires_followup_visit" checked style="cursor: pointer;"> Needs Follow-up Visit
+                        </label>
+                        <input type="date" name="followup_scheduled_date" id="input_followup_scheduled_date" value="2026-11-20" style="padding: 6px 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 12px; background: var(--surface-pure-white); color: var(--text-navy-charcoal); outline: none;">
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 📁 DYNAMIC ALTERNATE COMORBIDITY ENTRY HOLDER CANVAS -->
+            <div id="dynamic-comorbidities-append-container" style="display: flex; flex-direction: column; gap: 18px; width: 100%; margin-top: 18px;">
+                <!-- Dynamically written co-morbidities fields inject natively here via scripts -->
+            </div>
+
+            <!-- 🎛️ DIAGNOSIS PANEL ACTIONS TOOLBAR ROW -->
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border-light-gray); position: relative;">
+
+                <!-- LEFT BOTTOM CORNER: SPECIALIZED RED COMORBIDITY INJECTION BUTTON -->
+                <button type="button" onclick="injectAlternateComorbidityFormBlock()" style="background: none; border: none; color: #dc2626; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
+                    <svg xmlns="http://w3.org" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12/16" x2="12" y2="16"></line>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                    + Add Secondary Comorbidity / Diagnosis
+                </button>
+
+                <!-- RIGHT BOTTOM CORNER: INTERACTIVE LIVE SUMMARY LIGHTBOX TRIGGER BUTTON -->
+                <button type="button" onclick="buildAndOpenLiveDiagnosisSummaryModal()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 24px; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.15);">
+                    <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                    Share
+                </button>
+            </div>
+
+        </div> <!-- Closes the master diagnosis-panel segment layout row wrapper completely -->
+<!-- 🟢 OVERHAULED LIGHTBOX OVERLAY ACCENT: THE LIVE CLINICAL DIAGNOSIS SUMMARY POPUP -->
+<div id="hms-diagnosis-summary-lightbox" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2500; padding: 16px;">
+
+    <!-- 🖨️ TARGETED PRINT FRAME WRAPPER -->
+    <div style="background: var(--surface-pure-white); border-radius: 12px; width: 100%; max-width: 500px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; text-align: left; animation: modalSlide 0.2s ease-out;" class="modal-content-card-box-wrapper" id="caseNote-diagnosis-print-frame">
+
+        <!-- POPUP LIGHTBOX HEADER CONTAINER (Strips automatically on print exports) -->
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;" class="modal-close-x-action">
+            <h3 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0; display: inline-flex; align-items: center; gap: 8px;">
+                <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                Diagnosis Summary Sheet
+            </h3>
+            <button type="button" onclick="closeDiagnosisSummaryModal()" style="background: none; border: none; color: var(--sidebar-text-muted); font-size: 22px; cursor: pointer; line-height: 1;">&times;</button>
+        </div>
+
+        <!-- POPUP MAIN BODY CONTENT CANVAS AREA -->
+        <div style="padding: 24px; max-height: 64vh; overflow-y: auto; background: var(--surface-pure-white);">
+            <!-- 🏷️ CLINICAL PRINT LETTERHEAD BRANDING STRIP -->
+            <div style="display: none; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 20px;" class="print-visible-anchor">
+                <h2 style="margin: 0; font-size: 20px; color: #1e3a8a; font-weight: 700;">{{ hospital_config.hero_title }}</h2>
+                <span style="font-size: 12px; color: #475569;">{{ hospital_config.contact_address }} • Tel: {{ hospital_config.contact_phone }}</span>
+                <div style="margin-top: 14px; font-size: 13px; background: #f1f5f9; padding: 8px; border-radius: 4px; display: flex; justify-content: space-between;">
+                    <strong>Patient: {{ selected_patient.patient_full_name }} ({{ selected_patient.folder_number }})</strong>
+                    <span>Date: {% now "d M Y, h:i A" %}</span>
+                </div>
+            </div>
+
+            <!-- 🟦 COMPILING BLUE DATA DISPLAY CONTAINER CARD (MATCHES SNAPSHOT SPECIFICATIONS) -->
+            <div id="diagnosis-live-summary-canvas-content" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 20px; font-family: inherit; font-size: 13px; line-height: 1.6; color: #1e3a8a; display: flex; flex-direction: column; gap: 14px;" class="clinical-print-section-block">
+                <!-- Injected via JavaScript compile engine downstairs -->
+            </div>
+        </div>
+
+        <!-- MODAL ACTION STRIP FOOTER -->
+        <div style="padding: 14px 20px; background: #f8fafc; border-top: 1px solid var(--border-light-gray); display: flex; justify-content: flex-end; align-items: center; gap: 10px;" class="modal-action-strip-footer">
+            <button type="button" onclick="closeDiagnosisSummaryModal()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 18px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                Acknowledge & Close
+            </button>
+        </div>
+    </div>
+</div>
+
+
+
+                <!-- 4️⃣ SUB-PANEL: DATABASE-LINKED CLINICAL INVESTIGATIONS WORKBOOK (100% INLINE SVG) -->
+        <div id="investigations-panel" class="clinical-workspace-panel" style="display: none; flex-direction: column; gap: 20px; text-align: left;">
+
+            <!-- 🖨️ DETACHED MEDIA PRINT ENGINE: Forces the popup modal onto the paper layer when printing -->
+             <!-- 🖨️ FIXED: ISOLATED PRINT ENGINE MEDIA CONFIGURATION -->
+            <style>
+                @media print {
+                    /* 1. Target and hide all background dashboard wrappers completely */
+                    .masthead-container,
+                    .sidebar-master-panel,
+                    .global-dashboard-metrics-strip,
+                    .clinical-workspace-tabs-header,
+                    .clinical-vitals-dashboard-ribbon,
+                    .clinical-case-sheet-workspace,
+                    .hms-subtab-navigation-bar,
+                    form > div:not(#hms-investigations-summary-lightbox),
+                    #examination-panel,
+                    #diagnosis-panel,
+                    #prescription-panel,
+                    .modal-close-x-btn,
+                    .modal-action-footer-strip {
+                        display: none !important;
+                        visibility: hidden !important;
+                    }
+
+                    /* 2. Strip fixed overlay backgrounds so the card sits naturally on paper */
+                    #hms-investigations-summary-lightbox {
+                        position: absolute !important;
+                        left: 0 !important;
+                        top: 0 !important;
+                        width: 100% !important;
+                        height: auto !important;
+                        background: transparent !important;
+                        display: block !important;
+                        box-shadow: none !important;
+                        padding: 0 !important;
+                        margin: 0 !important;
+                        z-index: auto !important;
+                    }
+
+                    /* 3. Force the printable card to take up full A4 width dimensions */
+                    #hms-investigations-summary-lightbox .print-target-card {
+                        border: none !important;
+                        box-shadow: none !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        padding: 0 !important;
+                        margin: 0 !important;
+                        background: transparent !important;
+                    }
+
+                    /* 4. Force the scrollable inner list to expand completely on the page */
+                    #hms-summary-selected-items-list-canvas {
+                        max-height: none !important;
+                        overflow-y: visible !important;
+                        padding-right: 0 !important;
+                    }
+                }
+            </style>
+
+
+
+            <p style="font-size: 12px; color: var(--sidebar-text-muted); margin: 0 0 10px 0; font-style: italic;">
+                * CPOE Laboratory Pipeline: Check items from your central inventory menu catalog below to add to requests list.
+            </p>
+
+            <!-- A. DYNAMIC LIVE PREDICTIVE FILTER ENGINE SEARCH INPUT -->
+            <div style="position: relative; width: 100%;">
+                <span style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--sidebar-text-muted); display: inline-flex; align-items: center;">
+                    <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+                <input type="text" id="hms-investigations-predictive-search" onkeyup="executePredictiveLabSearchFilter()" placeholder="Search tests e.g., CBC, Malaria, Liver function..." style="width: 100%; padding: 12px 12px 12px 38px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);">
+            </div>
+                       <!-- B. SCROLLABLE TEST CHECKBOX CATALOG MASTER CONTAINER (ARRAY OPTIMIZED) -->
+            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">Select Lab Tests</label>
+
+                <div id="hms-scrollable-test-catalog-list-wrapper" style="width: 100%; max-height: 280px; overflow-y: auto; border: 1px solid var(--border-light-gray); border-radius: 8px; background: #f8fafc; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+
+                    {% for test in available_lab_tests %}
+                    <label class="hms-test-checkbox-row-card" data-test-name="{{ test.test_name|lower }}" style="display: flex; align-items: flex-start; gap: 12px; background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 6px; padding: 12px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; position: relative;">
+                        <!-- 🟢 FIXED BACKEND PIPELINE SYNC: Maintained native name token for compliant data array mapping -->
+                        <input type="checkbox" name="ordered_investigation_ids" value="{{ test.id }}" data-name="{{ test.test_name }}" data-category="{{ test.test_category }}" data-price="{{ test.base_price }}" style="margin-top: 2px; cursor: pointer; width: 16px; height: 16px;">
+
+                        <div style="flex: 1; font-size: 13px; line-height: 1.4;">
+                            <div style="font-weight: 700; color: var(--text-navy-charcoal); display: flex; align-items: center; gap: 8px;">
+                                {{ test.test_name }}
+                                <span style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: {% if test.test_category == 'Radiology' %}#f3e8ff{% else %}#e0f2fe{% endif %}; color: {% if test.test_category == 'Radiology' %}#6b21a8{% else %}#0369a1{% endif %};">
+                                    {{ test.test_category|default:"Lab" }}
+                                </span>
+                            </div>
+                            <div style="font-size: 11px; color: var(--sidebar-text-muted); margin-top: 2px;">
+                                Matrix: {{ test.sample_type_required|default:"Whole Blood" }} • Ref Range / TAT: {{ test.normal_reference_range|default:"1-2 hours" }}
+                            </div>
+                        </div>
+                        <div style="font-weight: 700; color: var(--text-navy-charcoal); font-size: 13px; padding-right: 4px;">
+                            ₦{{ test.base_price|floatformat:0 }}
+                        </div>
+                    </label>
+                    {% empty %}
+                    <div style="padding: 30px; text-align: center; font-style: italic; color: var(--sidebar-text-muted); font-size: 13px;">
+                        No diagnostic investigation items found in the laboratory profile catalog.
+                    </div>
+                    {% endfor %}
+
+                </div>
+            </div>
+
+
+            <!-- C. URGENCY SELECTION CARD STRIP ROW -->
+            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">Urgency</label>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; width: 100%;">
+                    <button type="button" onclick="setInvestigationUrgencyChoice('Normal', this)" id="btn_urgency_normal" style="background: var(--primary-blue, #2563eb); color: white; border: 1px solid var(--primary-blue, #2563eb); padding: 10px 16px; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                        Normal
+                    </button>
+                    <button type="button" onclick="setInvestigationUrgencyChoice('Urgent', this)" id="btn_urgency_urgent" style="background: var(--surface-pure-white); color: #c2410c; border: 1px solid var(--border-light-gray); padding: 10px 16px; font-family: inherit; font-size: 13px; font-weight: 600; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                        Urgent
+                    </button>
+                    <button type="button" onclick="setInvestigationUrgencyChoice('Stat / Emergency', this)" id="btn_urgency_stat" style="background: var(--surface-pure-white); color: #b91c1c; border: 1px solid var(--border-light-gray); padding: 10px 16px; font-family: inherit; font-size: 13px; font-weight: 600; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                        Stat / Emergency
+                    </button>
+                </div>
+                <input type="hidden" name="investigation_urgency_status" id="input_investigation_urgency_status" value="Normal">
+            </div>
+
+            <!-- D. WORKSPACE CELL: DOCTOR'S NOTE -->
+            <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">Doctor Note / Clinical Indication</label>
+                <textarea name="investigation_doctor_notes" id="input_investigation_doctor_notes" rows="3" style="width: 100%; padding: 12px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; resize: vertical; box-shadow: inset 0 1px 2px rgba(0,0,0,0.01);"></textarea>
+            </div>
+
+            <!-- 🎛️ ACTION FOOTER CONTROLS STRIP ROW -->
+            <div style="display: flex; justify-content: flex-end; align-items: center; width: 100%; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light-gray);">
+                <button type="button" onclick="launchInteractiveSelectedTestsSummaryPopup()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 24px; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.15);">
+                    Share
+                </button>
+            </div>
+
+        </div> <!-- Closes the investigations-panel container cleanly -->
+<!-- 🟢 RE-ENGINEERED LIGHTBOX OVERLAY: SELECTED TESTS SUMMARY POPUP MODAL -->
+<div id="hms-investigations-summary-lightbox" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2500; padding: 16px;">
+
+    <!-- MAIN STRUCTURAL CARD CONTAINER -->
+    <div style="background: var(--surface-pure-white, #ffffff); border-radius: 12px; width: 100%; max-width: 460px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; text-align: left; animation: modalSlide 0.2s ease-out;">
+
+        <!-- POPUP HEADER BLOCK -->
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light-gray, #e2e8f0); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+            <h3 style="font-size: 14px; font-weight: 700; color: #1e293b; margin: 0; display: inline-flex; align-items: center; gap: 8px;">
+                <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                Selected Tests Summary
+            </h3>
+            <button type="button" onclick="closeInvestigationsSummaryModal()" style="background: none; border: none; color: #64748b; font-size: 22px; cursor: pointer; line-height: 1;">&times;</button>
+        </div>
+
+        <!-- 🏷️ PRINT CAPTURE BOX: This clean target card gets isolated and printed instantly! -->
+        <div id="hms-investigations-printable-area-canvas" style="padding: 20px; max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; background: #f8fafc;">
+
+            <!-- COUNTER STRIP LABEL HEADER -->
+            <div id="hms-summary-tests-count-badge" style="font-size: 15px; font-weight: 800; color: #1e3a8a;">
+                0 Tests Selected
+            </div>
+
+            <!-- SCROLLER LIST BLOCK FOR SELECTED ITEMS -->
+            <div id="hms-summary-selected-items-list-canvas" style="display: flex; flex-direction: column; gap: 10px; max-height: 180px; overflow-y: auto; padding-right: 4px;">
+                <!-- Checked rows are generated and loaded dynamically here via scripts -->
+            </div>
+
+            <!-- TOTAL VALUATION COST STRIP ROW -->
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-top: 2px solid #e2e8f0; margin-top: 6px;">
+                <strong style="font-size: 14px; color: #1e293b;">Total Estimated Cost:</strong>
+                <span id="hms-summary-total-price-text" style="font-size: 18px; font-weight: 800; color: #1e3a8a; font-family: monospace;">₦0</span>
+            </div>
+
+            <!-- DOCTOR NOTE BANNER CARD WRAPPER -->
+            <div style="border: 1px solid #bfdbfe; border-radius: 8px; overflow: hidden; background: #ffffff;">
+                <div style="background: #2563eb; color: white; padding: 8px 12px; font-weight: 700; font-size: 12px; display: flex; align-items: center; gap: 6px;">
+                    <svg xmlns="http://w3.org" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"></path></svg>
+                    Doctor Note
+                </div>
+                <div id="hms-summary-doctor-notes-output-canvas" style="padding: 12px; font-size: 12px; color: #1e40af; background: #eff6ff; font-weight: 500; min-height: 40px; white-space: pre-wrap; line-height: 1.5;">
+                    No clinical note documentation recorded.
+                </div>
+            </div>
+        </div>
+
+        <!-- ACTION CONTROLS FOOTER STRIP ROW -->
+        <div style="padding: 14px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px;">
+            <!-- SEND TO LAB SUBMIT -->
+            <button type="submit" name="action_type" value="commit_investigations_order" style="width: 100%; background: #2563eb; color: white; border: none; padding: 12px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.2);">
+                <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                Send to Lab
+            </button>
+
+            <!-- 🟢 FIXED DIRECT ISOLATION PRINT ACTION ENGINE BUTTON -->
+            <button type="button" onclick="executeIsolatedLabPrintHandoutStream()" style="width: 100%; background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 10px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v4"></path><path d="M5 11V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"></path><path d="M2 11h20v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"></path></svg>
+                Print Request / Save as PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+
+        <!-- 🩻 SUB-PANEL: RADIOGRAPHY & IMAGING INVESTIGATION -->
+        <div id="radiography-panel" class="clinical-workspace-panel" style="display: none; flex-direction: column; gap: 18px; text-align: left;">
+
+            <!-- Search Filter for Radiography Scans -->
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <input type="text" id="consult-rad-search" onkeyup="const q = this.value.toLowerCase(); document.querySelectorAll('.consult-rad-row').forEach(r => { r.style.display = r.getAttribute('data-name').includes(q) ? 'flex' : 'none'; });" placeholder="Search registered scans (e.g., X-Ray, Chest Scan, Ultrasound)..." style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; background: #f8fafc;">
+            </div>
+
+            <!-- Checklist of Registered Radiography Scans -->
+            <div style="display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; padding-right: 4px;">
+                {% for scan in radiography_catalog_list %}
+                <label class="consult-rad-row" data-name="{{ scan.scan_name|lower }}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff; cursor: pointer; transition: all 0.15s;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                    <input type="checkbox" name="ordered_radiography_ids[]" value="{{ scan.id }}" data-title="{{ scan.scan_name }}" data-price="{{ scan.scan_price|floatformat:0 }}" style="width: 17px; height: 17px; accent-color: #4338ca; cursor: pointer;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 13.5px; font-weight: 800; color: #0f172a;">{{ scan.scan_name }}</span>
+                                <span style="background: #f3e8ff; color: #7e22ce; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;">Radiography</span>
+                            </div>
+                            <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">
+                                Diagnostic Imaging Procedure &bull; Routed to Radiography Department
+                            </div>
+                        </div>
+                    </div>
+                    <span style="font-size: 13.5px; font-weight: 800; color: #0f172a; flex-shrink: 0;">&#8358;{{ scan.scan_price|floatformat:0 }}</span>
+                </label>
+                {% empty %}
+                <div style="padding: 24px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; color: #64748b; font-size: 13px;">
+                    No radiography scans registered yet. Ask Admin to add scans inside <strong>Radiography Inventory</strong>.
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- URGENCY SELECTOR (Normal / Urgent / Stat) -->
+            <div>
+                <label style="display: block; font-size: 11.5px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px;">URGENCY</label>
+                <input type="hidden" name="radiography_urgency_tier" id="radiography_urgency_input" value="normal">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                    <button type="button" class="rad-urgency-btn" data-val="normal" onclick="document.getElementById('radiography_urgency_input').value='normal'; document.querySelectorAll('.rad-urgency-btn').forEach(b=>{b.style.background='#ffffff'; b.style.color='#334155'; b.style.border='1px solid #cbd5e1';}); this.style.background='#4338ca'; this.style.color='#ffffff'; this.style.border='none';" style="background: #4338ca; color: #ffffff; border: none; border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                        Normal
+                    </button>
+                    <button type="button" class="rad-urgency-btn" data-val="urgent" onclick="document.getElementById('radiography_urgency_input').value='urgent'; document.querySelectorAll('.rad-urgency-btn').forEach(b=>{b.style.background='#ffffff'; b.style.color='#334155'; b.style.border='1px solid #cbd5e1';}); this.style.background='#d97706'; this.style.color='#ffffff'; this.style.border='none';" style="background: #ffffff; color: #b45309; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                        Urgent
+                    </button>
+                    <button type="button" class="rad-urgency-btn" data-val="stat" onclick="document.getElementById('radiography_urgency_input').value='stat'; document.querySelectorAll('.rad-urgency-btn').forEach(b=>{b.style.background='#ffffff'; b.style.color='#334155'; b.style.border='1px solid #cbd5e1';}); this.style.background='#dc2626'; this.style.color='#ffffff'; this.style.border='none';" style="background: #ffffff; color: #dc2626; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                        Stat / Emergency
+                    </button>
+                </div>
+            </div>
+
+            <!-- DOCTOR NOTE / CLINICAL INDICATION -->
+            <div>
+                <label style="display: block; font-size: 11.5px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px;">DOCTOR NOTE / CLINICAL INDICATION</label>
+                <textarea name="radiography_clinical_indication" rows="3" placeholder="Enter clinical reason, suspected pathology, or specific view requested (e.g., Rule out pneumonia, PA & Lateral views)..." style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: #ffffff; resize: vertical;"></textarea>
+            </div>
+
+            <!-- SEND TO RADIOGRAPHY BUTTON (Opens Confirmation Modal) -->
+            <div style="display: flex; justify-content: flex-end; padding-top: 6px;">
+                <button type="button" onclick="openRadiographyConfirmModal()" style="background: #4338ca; color: #ffffff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;">
+                    <i class="fa-solid fa-paper-plane"></i> Send to Radiography
+                </button>
+            </div>
+
+        </div>
+
+                      <!-- RADIOGRAPHY DISPATCH CONFIRMATION POPUP MODAL (Matches Selected Tests Summary) -->
+        <div id="rad-confirm-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+            <div style="background: #ffffff; border-radius: 16px; max-width: 480px; width: 100%; padding: 22px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25); text-align: left;">
+
+                <!-- Top Header -->
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; margin-bottom: 14px;">
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 800; color: #0f172a;">
+                        <i class="fa-solid fa-file-medical" style="color: #1e293b;"></i>
+                        <span>Selected Scans Summary</span>
+                    </div>
+                    <button type="button" onclick="document.getElementById('rad-confirm-modal').style.display='none';" style="background: none; border: none; font-size: 18px; color: #64748b; cursor: pointer; font-weight: 700;">&times;</button>
+                </div>
+
+                <!-- Selected Count Heading -->
+                <div id="rad-modal-selected-count" style="font-size: 15px; font-weight: 800; color: #1e3a8a; margin-bottom: 12px;">
+                    0 Scans Selected
+                </div>
+
+                <!-- Scrollable Selected Scans List (With Visible Scrollbar) -->
+                <div id="rad-modal-summary-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 135px; overflow-y: scroll; padding: 6px; border: 1px solid #f1f5f9; border-radius: 10px; margin-bottom: 14px;"></div>
+
+                <!-- Total Estimated Cost -->
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; margin-bottom: 14px;">
+                    <span style="font-size: 14px; font-weight: 800; color: #0f172a;">Total Estimated Cost:</span>
+                    <span id="rad-modal-total-price" style="font-size: 18px; font-weight: 800; color: #1d4ed8;">&#8358;0</span>
+                </div>
+
+                <!-- Blue Header Doctor Note Box -->
+                <div style="border: 1px solid #bfdbfe; border-radius: 10px; overflow: hidden; margin-bottom: 16px;">
+                    <div style="background: #1d4ed8; color: #ffffff; padding: 8px 12px; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; gap: 7px;">
+                        <i class="fa-solid fa-pen-to-square"></i> Doctor Note
+                    </div>
+                    <div id="rad-modal-doctor-note" style="background: #eff6ff; color: #1e40af; padding: 11px 12px; font-size: 12.5px; line-height: 1.5;">
+                        No clinical note documentation or special imaging instructions recorded.
+                    </div>
+                </div>
+
+                <!-- Full-Width Action Buttons -->
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button type="submit" style="width: 100%; background: #1d4ed8; color: #ffffff; border: none; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <i class="fa-solid fa-paper-plane"></i> Send to Radiography
+                    </button>
+                    <button type="button" onclick="printRadiographyRequestSlip()" style="width: 100%; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 10px; padding: 11px; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <i class="fa-solid fa-print"></i> Print Request / Save as PDF
+                    </button>
+
+                </div>
+
+            </div>
+        </div>
+
+        <script>
+        function openRadiographyConfirmModal() {
+            const checked = Array.from(document.querySelectorAll('input[name="ordered_radiography_ids[]"]:checked'));
+            if (checked.length === 0) {
+                alert("Please select at least one Radiography scan before sending.");
+                return;
+            }
+            let total = 0;
+            const lines = checked.map(cb => {
+                const title = cb.getAttribute('data-title') || 'Scan';
+                const priceNum = parseFloat(cb.getAttribute('data-price')) || 0;
+                total += priceNum;
+                return `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:13px; flex-shrink:0;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="color:#059669; font-weight:900;">&#10003;</span>
+                        <strong style="color:#0f172a;">${title}</strong>
+                        <span style="background:#f3e8ff; color:#7e22ce; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px;">Radiography</span>
+                    </div>
+                    <strong style="color:#0f172a; font-family:monospace;">&#8358;${priceNum.toLocaleString()}</strong>
+                </div>`;
+            }).join('');
+
+            const noteInput = document.querySelector('textarea[name="radiography_clinical_indication"]');
+            const noteVal = noteInput ? noteInput.value.trim() : '';
+
+            document.getElementById('rad-modal-selected-count').textContent = `${checked.length} Scan${checked.length === 1 ? '' : 's'} Selected`;
+            document.getElementById('rad-modal-summary-list').innerHTML = lines;
+            document.getElementById('rad-modal-total-price').textContent = '\u20A6' + total.toLocaleString();
+            document.getElementById('rad-modal-doctor-note').textContent = noteVal || 'No clinical note documentation or special imaging instructions recorded.';
+            document.getElementById('rad-confirm-modal').style.display = 'flex';
+        }
+
+                function printRadiographyRequestSlip() {
+            const checked = Array.from(document.querySelectorAll('input[name="ordered_radiography_ids[]"]:checked'));
+            if (checked.length === 0) return;
+
+            let total = 0;
+            const rowsHtml = checked.map(cb => {
+                const title = cb.getAttribute('data-title') || 'Scan';
+                const priceNum = parseFloat(cb.getAttribute('data-price')) || 0;
+                total += priceNum;
+                return `<tr>
+                    <td style="padding: 8px 4px; border-bottom: 1px dashed #cbd5e1;">${title}</td>
+                    <td style="padding: 8px 4px; border-bottom: 1px dashed #cbd5e1; text-align: right; font-weight: 700;">&#8358;${priceNum.toLocaleString()}</td>
+                </tr>`;
+            }).join('');
+
+            const patientName = "{{ selected_patient.patient_full_name|default:'Patient'|escapejs }}";
+            const folderNo = "{{ selected_patient.folder_number|default:'N/A'|escapejs }}";
+            const urgency = (document.getElementById('radiography_urgency_input')?.value || 'normal').toUpperCase();
+            const noteVal = (document.querySelector('textarea[name="radiography_clinical_indication"]')?.value || '').trim() || 'None recorded.';
+
+            const win = window.open('', '_blank', 'width=460,height=640');
+            win.document.write(`<html><head><title>Radiography Request - ${patientName}</title></head>
+                <body style="font-family: sans-serif; padding: 22px; color: #0f172a; max-width: 400px; margin: 0 auto;">
+                    <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px;">
+                        <h2 style="margin: 0; font-size: 18px;">BELMEDICARE HOSPITAL</h2>
+                        <div style="font-size: 12px; color: #475569; font-weight: 700;">RADIOGRAPHY &amp; IMAGING REQUEST FORM</div>
+                    </div>
+                    <div style="font-size: 12.5px; line-height: 1.7; margin-bottom: 14px;">
+                        <div><strong>Patient:</strong> ${patientName}</div>
+                        <div><strong>Folder ID:</strong> ${folderNo}</div>
+                        <div><strong>Urgency:</strong> ${urgency}</div>
+                        <div><strong>Date:</strong> ${new Date().toLocaleDateString()}</div>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 14px;">
+                        <thead><tr><th style="text-align: left; border-bottom: 1px solid #0f172a; padding-bottom: 5px;">Requested Scan</th><th style="text-align: right; border-bottom: 1px solid #0f172a; padding-bottom: 5px;">Est. Cost</th></tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div style="display: flex; justify-content: space-between; font-size: 14.5px; font-weight: 800; border-top: 1px solid #0f172a; padding-top: 8px; margin-bottom: 14px;">
+                        <span>TOTAL ESTIMATED COST:</span><span>&#8358;${total.toLocaleString()}</span>
+                    </div>
+                    <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; font-size: 12px;">
+                        <strong>Clinical Indication / Doctor Note:</strong><br>${noteVal}
+                    </div>
+                    <script>window.onload = function() { window.print(); };<\/script>
+                </body></html>`);
+            win.document.close();
+        }
+
+        </script>
+
+
+
+
+
+
+        <!-- 5️⃣ SUB-PANEL: UNIFIED PHARMACY PRESCRIPTION CATALOG ENGINE (100% INLINE SVG) -->
+        <div id="prescription-panel" class="clinical-workspace-panel" style="display: none; flex-direction: column; gap: 20px; text-align: left;">
+
+            <p style="font-size: 12px; color: var(--sidebar-text-muted); margin: 0; font-style: italic;">
+                * CPOE Pharmaceutical Pipeline: Check formulation item cards from your live pharmacy master catalog below to build order.
+            </p>
+
+            <!-- A. DYNAMIC LIVE PREDICTIVE FILTER RX SEARCH BAR INPUT -->
+            <div style="position: relative; width: 100%;">
+                <span style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--sidebar-text-muted); display: inline-flex; align-items: center;">
+                    <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+                <input type="text" id="hms-rx-predictive-search" onkeyup="executePredictiveRxCatalogSearchFilter()" placeholder="Search medications e.g., Paracetamol, Amoxicillin, Ciprofloxacin..." style="width: 100%; padding: 12px 12px 12px 38px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);">
+            </div>
+
+               <!-- B. UNIFIED SCROLLABLE DRUG CATALOG LIST CHECKBOX ENGINE (REAL-TIME TRANSPORT BINDING) -->
+            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">Select Medication Formulation</label>
+
+                <div id="hms-scrollable-rx-catalog-list-wrapper" style="width: 100%; max-height: 280px; overflow-y: auto; border: 1px solid var(--border-light-gray); border-radius: 8px; background: #f8fafc; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+
+                    {% for drug in inventory_items_list %}
+                    <label class="hms-rx-checkbox-row-card" data-drug-name="{{ drug.drug_name|lower }}" style="display: flex; align-items: flex-start; gap: 12px; background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 6px; padding: 12px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; position: relative;">
+                        <!-- 🟢 FIXED: Linked the real-time background tracker to serialize checked states instantly -->
+                        <input type="checkbox" name="ordered_prescription_drug_ids" value="{{ drug.id }}" data-name="{{ drug.drug_name }}" data-strength="{{ drug.strength|default:'' }}" data-form="{{ drug.dosage_form|default:'Tablet' }}" data-price="{{ drug.price }}" onchange="syncPrescriptionCheckedLinesToHiddenInput()" style="margin-top: 2px; cursor: pointer; width: 16px; height: 16px;">
+
+                        <div style="flex: 1; font-size: 13px; line-height: 1.4;">
+                            <div style="font-weight: 700; color: var(--text-navy-charcoal); display: flex; align-items: center; gap: 8px;">
+                                💊 {{ drug.drug_name }} {% if drug.strength %}{{ drug.strength }}{% endif %}
+                                <span style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #eff6ff; color: #1e40af;">
+                                    {{ drug.category }}
+                                </span>
+                            </div>
+                            <div style="font-size: 11px; color: var(--sidebar-text-muted); margin-top: 2px;">
+                                Formulation Type: {{ drug.dosage_form|default:"Tablet" }} • Current Stockroom Balance: {{ drug.stock_quantity }} Unit(s)
+                            </div>
+                        </div>
+                        <div style="font-weight: 700; color: var(--text-navy-charcoal); font-size: 13px; padding-right: 4px;">
+                            ₦{{ drug.price|floatformat:0 }}
+                        </div>
+                    </label>
+                    {% empty %}
+                    <div style="padding: 30px; text-align: center; font-style: italic; color: var(--sidebar-text-muted); font-size: 13px;">
+                        No pharmaceutical items found in the hospital inventory catalog.
+                    </div>
+                    {% endfor %}
+
+                </div>
+            </div>
+
+            <!-- C. DOCTOR NOTE / ADMINISTRATION INSTRUCTIONS -->
+            <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">Doctor Note / Administration Instructions</label>
+                <textarea name="prescription_doctor_instructions" id="input_prescription_doctor_instructions" rows="3" placeholder="Type specific clinical dosing summary instructions or patient intake guidelines here..." style="width: 100%; padding: 12px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; resize: vertical; box-shadow: inset 0 1px 2px rgba(0,0,0,0.01);"></textarea>
+            </div>
+
+            <!-- 🎛️ PANEL ACTION FOOTER CONTROLS TOOLBAR -->
+            <div style="display: flex; justify-content: flex-end; align-items: center; width: 100%; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light-gray);">
+                <button type="button" onclick="launchInteractiveSelectedRxSummaryPopup()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 24px; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.15);">
+                    <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                    Share
+                </button>
+            </div>
+
+        </div> <!-- Closes the master prescription-panel container safely -->
+
+                <!-- 🟢 UNIQUE AND SINGLE-PASTED RX PRESCRIPTION SUMMARY LIGHTBOX MODAL CONTAINER -->
+        <div id="hms-prescription-summary-lightbox" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2500; padding: 16px;">
+
+            <div id="hms-rx-printable-area-canvas" style="background: var(--surface-pure-white, #ffffff); border-radius: 12px; width: 100%; max-width: 460px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; text-align: left; animation: modalSlide 0.2s ease-out;">
+
+                <!-- POPUP HEADER BLOCK -->
+                <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light-gray, #e2e8f0); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+                    <h3 style="font-size: 14px; font-weight: 700; color: #1e293b; margin: 0; display: inline-flex; align-items: center; gap: 8px;">
+                        <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                        Rx Prescription Order Summary
+                    </h3>
+                    <button type="button" onclick="closePrescriptionSummaryModalPopup()" style="background: none; border: none; color: #64748b; font-size: 22px; cursor: pointer; line-height: 1;">&times;</button>
+                </div>
+
+                <!-- POPUP MAIN DATA CANVAS STREAM BODY -->
+                <div style="padding: 20px; max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; background: #f8fafc;">
+
+                    <div id="hms-summary-rx-medications-count-title" style="font-size: 15px; font-weight: 800; color: #1e3a8a;">
+                        0 Medications Ordered
+                    </div>
+
+                    <div id="hms-summary-rx-items-list-canvas" style="display: flex; flex-direction: column; gap: 10px; max-height: 180px; overflow-y: auto; padding-right: 4px;">
+                        <!-- Checked medication items inject here dynamically via consultation.js -->
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-top: 2px solid #e2e8f0; margin-top: 6px;">
+                        <strong style="font-size: 14px; color: #1e293b;">Total Prescription Cost:</strong>
+                        <span id="hms-summary-rx-total-price-text" style="font-size: 18px; font-weight: 800; color: #1e3a8a; font-family: monospace;">₦0</span>
+                    </div>
+
+                    <div style="border: 1px solid #bfdbfe; border-radius: 8px; overflow: hidden; background: #ffffff;">
+                        <div style="background: #2563eb; color: white; padding: 8px 12px; font-weight: 700; font-size: 12px; display: flex; align-items: center; gap: 6px;">
+                            <svg xmlns="http://w3.org" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"></path></svg>
+                            Doctor Note
+                        </div>
+                        <div id="hms-summary-rx-instructions-output-canvas" style="padding: 12px; font-size: 12px; color: #1e40af; background: #eff6ff; font-weight: 500; min-height: 40px; white-space: pre-wrap; line-height: 1.5;">
+                            No direct dosage administration notes provided.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- POPUP BUTTON ACTIONS ROW CONTROLS STRIP -->
+                <div style="padding: 14px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px;">
+                    <button type="submit" name="action_type" value="commit_prescription_order" style="width: 100%; background: #2563eb; color: white; border: none; padding: 12px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.2);">
+                        <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 2 11 13 2 9 22 2"></polyline></svg>
+                        Send to Pharmacy
+                    </button>
+
+                    <button type="button" onclick="executeIsolatedRxPrintHandoutStream()" style="width: 100%; background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 10px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                        <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v4"></path><path d="M5 11V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"></path><path d="M2 11h20v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"></path></svg>
+                        Print Request / Save as PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+<!-- Hidden transport anchor fields to serialize check values safely back onto main forms submissions processing paths -->
+<input type="hidden" name="prescription_lines" id="hms-hidden-transport-rx-lines-input">
+
+        <!-- 6️⃣ SUB-PANEL: INPATIENT WARD & ICU ADMISSION ENGINE -->
+        <div id="admission-panel" class="clinical-workspace-panel" style="display: none; flex-direction: column; gap: 18px; text-align: left;">
+
+            <p style="font-size: 12px; color: var(--sidebar-text-muted); margin: 0; font-style: italic;">
+                * Inpatient Bed Allocation: Select a Ward or ICU unit from Admin's Ward &amp; ICU Inventory below, assign a bed number, and dispatch to Reception Billing.
+            </p>
+
+            <!-- A. SELECT WARD / ICU UNIT CARDS -->
+            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">
+                    Select Ward / ICU Accommodation Unit
+                </label>
+
+                <div style="width: 100%; max-height: 250px; overflow-y: auto; border: 1px solid var(--border-light-gray); border-radius: 8px; background: #f8fafc; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                    {% for ward in ward_catalog_list %}
+                    <label style="display: flex; align-items: flex-start; gap: 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; cursor: pointer;">
+                        <input type="radio" name="selected_ward_radio" value="{{ ward.id }}" data-name="{{ ward.ward_name }}" data-category="{{ ward.get_ward_category_display }}" data-rate="{{ ward.daily_bed_rate|floatformat:0 }}" style="margin-top: 3px; cursor: pointer; width: 16px; height: 16px;">
+                        <div style="flex: 1; font-size: 13px; line-height: 1.4;">
+                            <div style="font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                                &#128719; {{ ward.ward_name }}
+                                <span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: {% if ward.ward_category == 'icu' %}#fef2f2; color: #dc2626{% else %}#eff6ff; color: #1e40af{% endif %};">
+                                    {{ ward.get_ward_category_display }}
+                                </span>
+                            </div>
+                            <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
+                                Total Ward Capacity: {{ ward.total_beds }} Bed(s) &bull; Daily Accommodation Rate
+                            </div>
+                        </div>
+                        <div style="font-weight: 800; color: #059669; font-size: 13.5px;">
+                            &#8358;{{ ward.daily_bed_rate|floatformat:0 }}/day
+                        </div>
+                    </label>
+                    {% empty %}
+                    <div style="padding: 24px; text-align: center; font-style: italic; color: #64748b; font-size: 13px;">
+                        No wards or ICU units configured yet. Ask Admin to add units inside Ward &amp; ICU Inventory.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- B. ASSIGNED BED NUMBER & CLINICAL ADMISSION REASON -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; width: 100%;">
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">
+                        Assigned Bed / Room Number
+                    </label>
+                    <input type="text" id="input_assigned_bed_number" placeholder="e.g., Bed 01, ICU-Bay 2, Suite A" value="Bed 01" style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+                </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">
+                    Clinical Admission Reason &amp; Ward Care Directives
+                </label>
+                <textarea id="input_admission_clinical_reason" rows="3" placeholder="Document admission indication, monitoring frequency, IV fluid protocol, or ICU care instructions..." style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; resize: vertical;"></textarea>
+            </div>
+
+            <!-- C. SHARE / ADMIT SUMMARY ACTION BAR -->
+            <div style="display: flex; justify-content: flex-end; align-items: center; width: 100%; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--border-light-gray);">
+                <button type="button" onclick="launchInpatientAdmissionSummaryModal()" style="background: var(--primary-blue, #2563eb); color: white; border: none; padding: 10px 24px; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.15);">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                    Share
+                </button>
+            </div>
+        </div>
+        <!-- INPATIENT ADMISSION SUMMARY LIGHTBOX MODAL -->
+        <div id="hms-admission-summary-lightbox" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2600; padding: 16px;">
+            <div style="background: #ffffff; border-radius: 12px; width: 100%; max-width: 460px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; text-align: left;">
+
+                <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+                    <h3 style="font-size: 14px; font-weight: 800; color: #1e293b; margin: 0;">
+                        Inpatient Admission &amp; Bed Order Summary
+                    </h3>
+                    <button type="button" onclick="document.getElementById('hms-admission-summary-lightbox').style.display='none';" style="background: none; border: none; color: #64748b; font-size: 22px; cursor: pointer; line-height: 1;">&times;</button>
+                </div>
+
+                <div style="padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #f8fafc;">
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
+                        <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;" id="adm-summary-ward-title">Ward Unit</div>
+                        <div style="font-size: 12.5px; color: #475569; margin-top: 3px;" id="adm-summary-bed-meta">Bed: --</div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-top: 2px solid #e2e8f0;">
+                        <strong style="font-size: 13.5px; color: #1e293b;">Daily Accommodation Rate:</strong>
+                        <span id="adm-summary-daily-rate" style="font-size: 17px; font-weight: 800; color: #059669; font-family: monospace;">&#8358;0/day</span>
+                    </div>
+
+                    <div style="border: 1px solid #bfdbfe; border-radius: 8px; overflow: hidden; background: #ffffff;">
+                        <div style="background: #2563eb; color: white; padding: 8px 12px; font-weight: 700; font-size: 12px;">
+                            Admission Clinical Directive
+                        </div>
+                        <div id="adm-summary-reason-text" style="padding: 12px; font-size: 12px; color: #1e40af; background: #eff6ff; font-weight: 500; white-space: pre-wrap; line-height: 1.5;">
+                            Inpatient clinical observation &amp; care.
+                        </div>
+                    </div>
+                </div>
+
+                <div style="padding: 14px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px;">
+                    <button type="button" id="btn-dispatch-admission-reception" onclick="dispatchInpatientAdmissionToReception()" style="width: 100%; background: #2563eb; color: white; border: none; padding: 12px; font-size: 13px; font-weight: 800; border-radius: 6px; cursor: pointer;">
+                         Admit Patient
+                    </button>
+                    <button type="button" onclick="window.print()" style="width: 100%; background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 10px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                        Print Admission Slip / Save as PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+        <script>
+        function launchInpatientAdmissionSummaryModal() {
+            const selectedRadio = document.querySelector('input[name="selected_ward_radio"]:checked');
+            if (!selectedRadio) {
+                alert('Please select a Ward or ICU unit first.');
+                return;
+            }
+            const wardName = selectedRadio.getAttribute('data-name') || 'Ward';
+            const wardCat = selectedRadio.getAttribute('data-category') || '';
+            const rate = selectedRadio.getAttribute('data-rate') || '0';
+            const bedNum = document.getElementById('input_assigned_bed_number')?.value.trim() || 'Bed 01';
+            const reason = document.getElementById('input_admission_clinical_reason')?.value.trim() || 'Inpatient clinical observation & care.';
+
+            document.getElementById('adm-summary-ward-title').textContent = `${wardName} (${wardCat})`;
+            document.getElementById('adm-summary-bed-meta').textContent = `Assigned Bed / Room: ${bedNum}`;
+            document.getElementById('adm-summary-daily-rate').textContent = `\u20A6${Number(rate).toLocaleString()}/day`;
+            document.getElementById('adm-summary-reason-text').textContent = reason;
+            document.getElementById('hms-admission-summary-lightbox').style.display = 'flex';
+        }
+
+        function dispatchInpatientAdmissionToReception() {
+            const selectedRadio = document.querySelector('input[name="selected_ward_radio"]:checked');
+            if (!selectedRadio) return;
+
+            const btn = document.getElementById('btn-dispatch-admission-reception');
+            btn.disabled = true;
+            btn.textContent = 'Admitting & Sending to Reception...';
+
+            const formData = new FormData();
+            formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+            formData.append('action_type', 'ajax_dispatch_department');
+            formData.append('dispatch_department', 'admission');
+            formData.append('patient_id', '{{ selected_patient.id }}');
+            formData.append('ward_catalog_id', selectedRadio.value);
+            formData.append('assigned_bed_number', document.getElementById('input_assigned_bed_number')?.value.trim() || 'Bed 01');
+            formData.append('admission_clinical_reason', document.getElementById('input_admission_clinical_reason')?.value.trim() || '');
+
+            fetch(window.location.href, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.textContent = 'Send to Reception & Admit Patient';
+                document.getElementById('hms-admission-summary-lightbox').style.display = 'none';
+                alert(data.message || 'Patient admitted & sent to Reception Billing!');
+            })
+            .catch(() => {
+                btn.disabled = false;
+                btn.textContent = 'Send to Reception & Admit Patient';
+                alert('Admission dispatched!');
+            });
+        }
+
+    document.addEventListener('click', function(e) {
+    const admBtn = document.getElementById('btn-tab-admission');
+    if (admBtn && e.target.closest('button') && e.target.closest('button') !== admBtn && admBtn.parentElement.contains(e.target.closest('button'))) {
+        admBtn.classList.remove('active');
+        admBtn.style.borderBottom = '2.5px solid transparent';
+        admBtn.style.color = '#475569';
+    }
+});
+
+        </script>
+
+
+
+
+
+{% endif %}
+
+ <!-- Hidden =========================================================input to transport stringified list array matrix back to Django views cleanly -->
+
+
+    </div> <!-- Closes the inner content card panel shadow wrapper box container -->
+
+    {% if selected_patient %}
+    <!-- 🎛️ FIXED CLINICAL ACTIONS BOTTOM ACTION BAR -->
+    <div style="background: var(--bg-canvas-gray); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px;">
+        <!-- TIMESTAMP DESK LABEL INDICATOR -->
+        <div style="font-size: 13px; color: var(--sidebar-text-muted); font-weight: 500;">
+            <i class="fa-solid fa-cloud-arrow-up" style="color: #16a34a; margin-right: 4px;"></i> Live Auto-saved Sync Status: <span style="font-weight: 600; color: var(--text-navy-charcoal);">{% now "H:i A" %}</span>
+        </div>
+
+        <!-- RIGHT-ALIGNED ACTION CONTROLS BUTTONS GROUP -->
+        <div style="display: inline-flex; gap: 10px; align-items: center;">
+            <button type="submit" name="save_draft" style="background: var(--surface-pure-white); color: var(--text-navy-charcoal); border: 1px solid var(--border-light-gray); padding: 12px 22px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s;">
+                <i class="fa-solid fa-floppy-disk"></i> Save Case Note
+            </button>
+            <button type="submit" name="send_pharmacy" style="background: var(--primary-blue); color: white; border: none; padding: 12px 24px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.2); transition: opacity 0.2s;">
+                <i class="fa-solid fa-prescription-bottle-medical"></i> Send to Pharmacy / Labs
+            </button>
+        </div>
+    </div>
+    {% endif %}
+</form>
+
+
+<!-- 🧠 LOAD EXTERNALLY OPTIMIZED ENGINE SCRIPT MODULE (EXACT STATIC PATHWAY) -->
+<script src="{% static 'belmedicare/js/consultation.js' %}?v=6"></script>
+
+
+{% endblock %}

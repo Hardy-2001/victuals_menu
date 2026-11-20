@@ -1,0 +1,335 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Radiography &amp; Scan Results | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Radiography &amp; Scan Results{% endblock %}
+
+{% block content %}
+<div style="padding: 18px; width: 100%; max-width: 1120px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+    <!-- TOP NAVIGATION & FILTER HEADER -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <a href="{% if current_session_role == 'nurse' %}{% url 'nurse_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'radiography' %}{% url 'radiography_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'admin' %}{% url 'belmedicare_index_view' slug=hospital_config.slug_name %}{% else %}{% url 'doctor_dashboard_view' slug=hospital_config.slug_name %}{% endif %}" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 13px; font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap;">
+                &larr; Dashboard
+            </a>
+
+
+            <div>
+                <h2 style="margin: 0 0 2px 0; font-size: 18px; font-weight: 800; color: #0f172a;">
+                    Radiography &amp; Scan Results
+                </h2>
+                <p style="margin: 0; font-size: 12.5px; color: #64748b;">
+                    Click any imaging session card below to view full radiologist report &amp; print
+                </p>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+            <input type="text" id="doc-rad-search-input" onkeyup="filterDoctorRadCards()" placeholder="Search patient, ID or scan..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13px; color: #0f172a; outline: none; min-width: 195px;">
+            <button type="button" id="pill-rad-all" onclick="setDoctorRadDateFilter('all', this)" class="doc-rad-filter-pill" style="background: #0284c7; color: #ffffff; border: 1px solid #0284c7; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer;">All ({{ unread_rad_count }})</button>
+            <button type="button" id="pill-rad-today" onclick="setDoctorRadDateFilter('today', this)" class="doc-rad-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Today ({{ todays_rad_count }})</button>
+            <button type="button" id="pill-rad-history" onclick="setDoctorRadDateFilter('history', this)" class="doc-rad-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">History ({{ history_rad_count }})</button>
+        </div>
+    </div>
+
+    <!-- RADIOGRAPHY SESSION SNAPSHOT CARDS -->
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+        {% for rad in rad_results_list %}
+        <div class="doc-rad-session-card"
+             onclick="openDoctorFullRadReport(this)"
+             data-rad-id="{{ rad.id }}"
+             data-reviewed="{% if rad.is_critical_alert %}true{% else %}false{% endif %}"
+             data-is-today="{% if rad.logged_at|date:'Y-m-d' == today_date|date:'Y-m-d' %}true{% else %}false{% endif %}"
+             data-search="{{ rad.consultation.patient.patient_full_name|lower }} {{ rad.consultation.patient.folder_number|lower }} {{ rad.clean_scan_name|lower }}"
+             data-panel="{{ rad.clean_scan_name }}"
+             data-radiographer="{{ rad.processed_by.staff_full_name|default:'Radiographer' }}"
+             data-date="{{ rad.logged_at|date:'d M Y, h:i A' }}"
+             data-patient="{{ rad.consultation.patient.patient_full_name }} ({{ rad.consultation.patient.folder_number }})"
+             data-patient-name="{{ rad.consultation.patient.patient_full_name }}"
+            data-folder-id="{{ rad.consultation.patient.folder_number }}"
+            data-age-sex="{% if rad.consultation.patient.date_of_birth %}{{ rad.consultation.patient.date_of_birth|timesince|truncatewords:2 }}{% else %}--{% endif %} / {{ rad.consultation.patient.get_gender_display|default:rad.consultation.patient.gender|default:'--' }}"
+
+             style="cursor: pointer; background: #ffffff; border: 1px solid #bae6fd; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);">
+
+            <!-- Soft Sky-Blue Header Strip -->
+            <div style="background: #f0f9ff; padding: 14px 18px; border-bottom: 1px solid #e0f2fe; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #0284c7; flex-shrink: 0;"></div>
+                    <div>
+                        <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;">
+                            Radiography Session &mdash; {{ rad.processed_by.staff_full_name|default:"Radiographer" }}
+                        </div>
+                        <div style="font-size: 12.5px; color: #475569; margin-top: 2px;">
+                            Scan Ordered: <strong>{{ rad.clean_scan_name }}</strong> &bull; <span style="color: #0284c7; font-weight: 700;">{{ rad.consultation.patient.patient_full_name }} ({{ rad.consultation.patient.folder_number }})</span>
+                        </div>
+                    </div>
+                </div>
+                <span style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; color: #334155;">
+                    {{ rad.logged_at|date:"d M Y, h:i A" }}
+                </span>
+            </div>
+
+            <!-- Imaging Result Snapshot -->
+            <div style="padding: 14px 18px;">
+                <div style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+                    IMAGING RESULT SNAPSHOT:
+                </div>
+                <div style="font-size: 13px; color: #1e293b; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    {{ rad.laboratory_findings_copy|linebreaksbr|striptags }}
+                </div>
+                <div class="doc-full-rad-findings" style="display: none;">{{ rad.laboratory_findings_copy }}</div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 36px 20px; text-align: center; color: #64748b;">
+            <div style="font-size: 15px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">No Completed Radiography &amp; Scan Reports Yet</div>
+            <div style="font-size: 13px;">Completed imaging reports submitted by the Radiography Desk will appear here automatically.</div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+<!-- FULL PRINTABLE RADIOGRAPHY & IMAGING REPORT LIGHTBOX -->
+<div id="doctor-single-rad-report-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #ffffff; border-radius: 16px; max-width: 780px; width: 100%; overflow: hidden; box-shadow: 0 25px 55px rgba(15, 23, 42, 0.3);">
+
+        <div style="padding: 16px 22px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+            <div>
+                <h3 id="doc-rad-modal-title" style="margin: 0 0 3px 0; font-size: 16.5px; font-weight: 800; color: #0f172a;">Official Radiology Diagnostic Report</h3>
+                <div id="doc-rad-modal-meta" style="font-size: 12px; color: #64748b;">Processed By: Radiographer</div>
+            </div>
+            <button type="button" onclick="document.getElementById('doctor-single-rad-report-modal').style.display='none';" style="background: none; border: none; font-size: 20px; color: #64748b; cursor: pointer;">&times;</button>
+        </div>
+
+        <div id="doc-rad-report-preview-canvas" style="padding: 20px 22px; background: #ffffff; max-height: 68vh; overflow-y: auto;"></div>
+
+        <div style="padding: 14px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="printDoctorSingleRadReport()" style="background: #1e3a8a; color: #ffffff; border: none; border-radius: 9px; padding: 10px 18px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                Print Radiology Report / Save PDF
+            </button>
+            <button type="button" onclick="document.getElementById('doctor-single-rad-report-modal').style.display='none';" style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+<script>
+let activeDocRadDateFilter = 'all';
+
+function setDoctorRadDateFilter(filterKey, btnEl) {
+    activeDocRadDateFilter = filterKey;
+    document.querySelectorAll('.doc-rad-filter-pill').forEach(p => {
+        p.style.background = '#f8fafc';
+        p.style.color = '#334155';
+        p.style.borderColor = '#cbd5e1';
+    });
+    if (btnEl) {
+        btnEl.style.background = '#0284c7';
+        btnEl.style.color = '#ffffff';
+        btnEl.style.borderColor = '#0284c7';
+    }
+    filterDoctorRadCards();
+}
+
+function filterDoctorRadCards() {
+    const searchEl = document.getElementById('doc-rad-search-input');
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    document.querySelectorAll('.doc-rad-session-card').forEach(card => {
+        const isToday = card.getAttribute('data-is-today') === 'true';
+        const isReviewed = card.getAttribute('data-reviewed') === 'true';
+        const text = card.getAttribute('data-search') || '';
+
+        let matchesTab = false;
+        if (activeDocRadDateFilter === 'history') {
+            matchesTab = isReviewed;
+        } else if (activeDocRadDateFilter === 'today') {
+            matchesTab = !isReviewed && isToday;
+        } else {
+            matchesTab = !isReviewed;
+        }
+
+        const matchesSearch = !q || text.includes(q);
+        card.style.display = (matchesTab && matchesSearch) ? 'block' : 'none';
+    });
+}
+
+function buildDoctorRadiologyReportHTML(cardEl) {
+    const patientName = cardEl.getAttribute('data-patient-name') || cardEl.getAttribute('data-patient') || 'Patient';
+    const folderId = cardEl.getAttribute('data-folder-id') || 'N/A';
+    const ageSex = cardEl.getAttribute('data-age-sex') || '--';
+    const radiographer = cardEl.getAttribute('data-radiographer') || 'Radiographer';
+    const dt = cardEl.getAttribute('data-date') || '';
+    const defaultExam = cardEl.getAttribute('data-panel') || 'Diagnostic Scan';
+    const findingsEl = cardEl.querySelector('.doc-full-rad-findings');
+    const rawAll = findingsEl ? findingsEl.textContent : '';
+
+    const scanChunks = rawAll.split('===SCAN_BREAK===').map(s => s.trim()).filter(Boolean);
+    if (scanChunks.length === 0) scanChunks.push(rawAll);
+
+    return scanChunks.map((chunk, chunkIdx) => {
+        let modality = 'Digital Radiography (DR)';
+        let examTitle = defaultExam;
+        let indication = 'Diagnostic imaging evaluation.';
+        let technique = 'Standard diagnostic imaging acquisition protocol.';
+        let impression = 'No acute abnormality identified.';
+        const findingBullets = [];
+        let inFindingsSection = false;
+
+        const lines = chunk.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines.at(i).trim();
+            if (!line) continue;
+
+            if (line.startsWith('[Modality]:')) {
+                modality = line.replace('[Modality]:', '').trim();
+                inFindingsSection = false;
+            } else if (line.startsWith('[Examination]:')) {
+                examTitle = line.replace('[Examination]:', '').trim() || defaultExam;
+                inFindingsSection = false;
+            } else if (line.startsWith('[Clinical Indication]:')) {
+                indication = line.replace('[Clinical Indication]:', '').trim();
+                inFindingsSection = false;
+            } else if (line.startsWith('[Technique]:')) {
+                technique = line.replace('[Technique]:', '').trim();
+                inFindingsSection = false;
+            } else if (line.startsWith('[Findings]:')) {
+                inFindingsSection = true;
+            } else if (line.startsWith('[Impression]:') || line.startsWith('[Radiographer Impression]:')) {
+                impression = line.replace(/^\[[^\]]+\]:\s*/, '').trim();
+                if (i + 1 < lines.length) {
+                    const extraImp = lines.slice(i + 1).map(x => x.trim()).filter(Boolean).join('\n');
+                    if (extraImp) impression += '\n' + extraImp;
+                }
+                break;
+            } else if (inFindingsSection || line.startsWith('•') || line.startsWith('-')) {
+                const clean = line.replace(/^[•\-*]\s*/, '').trim();
+                const colonIdx = clean.indexOf(':');
+                if (colonIdx > 0 && colonIdx < 45) {
+                    findingBullets.push(`<li style="margin-bottom:6px;"><strong>${clean.slice(0, colonIdx + 1)}</strong>${clean.slice(colonIdx + 1)}</li>`);
+                } else {
+                    findingBullets.push(`<li style="margin-bottom:6px;">${clean}</li>`);
+                }
+            }
+        }
+
+        const impressionHTML = impression.split('\n').map(l => l.trim()).filter(Boolean).map((l, idx) => {
+            const numbered = /^\d+\./.test(l) ? l : `${idx + 1}. ${l}`;
+            return `<div style="margin-bottom:4px;font-weight:600;color:#0f172a;">${numbered}</div>`;
+        }).join('');
+
+        const dividerStyle = chunkIdx > 0 ? 'margin-top:28px;padding-top:24px;border-top:2px dashed #94a3b8;' : '';
+
+        return `
+            <div class="rad-report-page" style="${dividerStyle}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;">
+                    <div>
+                        <div style="font-size:19px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;">{{ hospital_config.hero_title|escapejs }}</div>
+                        <div style="font-size:11.5px;color:#475569;margin-top:2px;">Department of Radiology &amp; Medical Imaging &bull; Official Diagnostic Report</div>
+                    </div>
+                    <div style="font-size:14px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;">RADIOLOGY REPORT</div>
+                </div>
+
+                <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
+                    <tr>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;width:17%;">Patient Name:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;width:33%;"><strong>${patientName}</strong></td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;width:17%;">Patient ID:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;width:33%;"><strong>${folderId}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Age / Sex:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;">${ageSex}</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Date of Exam:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;">${dt}</td>
+                    </tr>
+                    <tr>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Examination:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;"><strong>${examTitle}</strong></td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Date of Report:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;">${dt}</td>
+                    </tr>
+                    <tr>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Processed By:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;">${radiographer}</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Modality:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;">${modality}</td>
+                    </tr>
+                </table>
+
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">CLINICAL INDICATION</div>
+                <p style="font-size:12.5px;color:#1e293b;margin:0 0 10px 0;line-height:1.5;">${indication}</p>
+
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">TECHNIQUE</div>
+                <p style="font-size:12.5px;color:#1e293b;margin:0 0 10px 0;line-height:1.5;">${technique}</p>
+
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">FINDINGS</div>
+                <ul style="margin:4px 0 12px 18px;padding:0;font-size:12.5px;color:#1e293b;line-height:1.55;">
+                    ${findingBullets.join('') || '<li>Normal study.</li>'}
+                </ul>
+
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">IMPRESSION</div>
+                <div style="border-left:3.5px solid #1e3a8a;background:#f8fafc;padding:10px 14px;margin-top:6px;font-size:12.5px;line-height:1.5;">${impressionHTML}</div>
+
+                <div style="margin-top:24px;border-top:1px solid #cbd5e1;padding-top:10px;font-size:12px;color:#1e293b;">
+                    <strong>Electronically Signed By:</strong> ${radiographer}<br/>
+                    <strong>Report Status:</strong> Final
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function openDoctorFullRadReport(cardEl) {
+    const radId = cardEl.getAttribute('data-rad-id');
+    const wasReviewed = cardEl.getAttribute('data-reviewed') === 'true';
+    const panel = cardEl.getAttribute('data-panel') || 'Imaging Scan';
+    const radiographer = cardEl.getAttribute('data-radiographer') || 'Radiographer';
+    const dt = cardEl.getAttribute('data-date') || '';
+
+    document.getElementById('doc-rad-modal-title').textContent = `Official Radiology Diagnostic Report \u2014 ${panel}`;
+    document.getElementById('doc-rad-modal-meta').textContent = `Processed By: ${radiographer} \u2022 ${dt}`;
+    document.getElementById('doc-rad-report-preview-canvas').innerHTML = buildDoctorRadiologyReportHTML(cardEl);
+    document.getElementById('doctor-single-rad-report-modal').style.display = 'flex';
+
+    if (!wasReviewed && radId) {
+        cardEl.setAttribute('data-reviewed', 'true');
+        fetch(`${window.location.pathname}?mark_reviewed=${radId}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+
+        const allPill = document.getElementById('pill-rad-all');
+        const histPill = document.getElementById('pill-rad-history');
+        if (allPill) {
+            const matchAll = allPill.textContent.match(/\d+/);
+            const curAll = matchAll ? parseInt(matchAll.at(0), 10) : 0;
+            allPill.textContent = `All (${Math.max(0, curAll - 1)})`;
+        }
+        if (histPill) {
+            const matchHist = histPill.textContent.match(/\d+/);
+            const curHist = matchHist ? parseInt(matchHist.at(0), 10) : 0;
+            histPill.textContent = `History (${curHist + 1})`;
+        }
+        filterDoctorRadCards();
+    }
+}
+
+function printDoctorSingleRadReport() {
+    const title = document.getElementById('doc-rad-modal-title').textContent;
+    const reportBodyHTML = document.getElementById('doc-rad-report-preview-canvas').innerHTML;
+
+    const pWin = window.open('', '_blank', 'width=880,height=780');
+    pWin.document.write(`<html><head><title>${title}</title><style>
+        @page { size: A4; margin: 15mm; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; line-height: 1.5; }
+        .rad-report-page { page-break-after: always; border-top: none !important; margin-top: 0 !important; padding-top: 0 !important; }
+        .rad-report-page:last-child { page-break-after: auto; }
+    </style></head><body>${reportBodyHTML}</body></html>`);
+    pWin.document.close();
+    pWin.focus();
+    setTimeout(() => pWin.print(), 300);
+}
+
+document.addEventListener('DOMContentLoaded', filterDoctorRadCards);
+</script>
+{% endblock %}

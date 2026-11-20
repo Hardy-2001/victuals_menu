@@ -1,0 +1,4527 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.utils import timezone
+from django.db.models import Sum
+from datetime import timedelta
+
+from django.apps import apps
+from .models import (
+    BelmedicareHospitalTenant,
+    BelmedicareHospitalProfile,
+    WebPortalCredential,
+    ClinicalStaffProfile,
+    PatientEMRProfile,
+    DoctorAppointmentManifest,
+    DoctorConsultationSuite,
+    LaboratoryRadiologyManifest,
+    InpatientWardAdmission,
+    PharmacyDispensaryInventory,
+    PatientBillingInvoice,
+    NursingStationIntake,   # 🌟 Verified dynamic nurse data schemas included safely
+    SecurityLogTerminal,
+    DiagnosticTestCatalogMaster,
+    DrugStockCatalogMaster,
+    RadiographyCatalogMaster,
+    WardBedCatalogMaster,
+    HospitalShiftBroadcast,
+    PatientPortalAccount,
+    PatientHomeVitalLog,
+    DoctorAIHealthAlert,
+    DoctorPatientInstructionNote,
+
+
+)
+
+
+
+# =========================================================================
+# 🔒 SHARED HELPER LAYER: AUTOMATICALLY COMPILES LIVE HMS COUNTER METRICS
+# =========================================================================
+def get_hospital_dashboard_context(request, slug=None):
+    """🔒 HELPER: Dynamically calculates metrics to match the reference dashboard view metrics"""
+    tenant_slug = slug if slug else 'belmedicare'
+
+    # 🟢 IDENTITY MATCHING FIX: Prioritizes pulling the active record layer containing text entries
+    active_tenant = get_object_or_404(BelmedicareHospitalTenant, slug_name=tenant_slug)
+
+    # Safely checks for records containing your corporate string configs using the REAL model field 'hero_title'
+    hospital_config = BelmedicareHospitalProfile.objects.filter(tenant_identity=active_tenant).exclude(
+        hero_title="").first()
+    if not hospital_config:
+        hospital_config = get_object_or_404(BelmedicareHospitalProfile, tenant_identity=active_tenant)
+
+    # 🕒 Core datetime definitions
+    today = timezone.localtime(timezone.now()).date()
+
+    # 📊 COUNTERS MODULE: Calculate numbers to populate dashboard matrix counters dynamically
+    total_patients_count = PatientEMRProfile.objects.filter(profile=hospital_config).count()
+    appointments_today_count = DoctorAppointmentManifest.objects.filter(profile=hospital_config,
+                                                                        appointment_date=today).count()
+    completed_reports_count = DoctorConsultationSuite.objects.filter(profile=hospital_config).count()
+
+    # 💰 REVENUE CALCULATOR: Add up cleared receipts for today's transactions
+    revenue_aggregate = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_state='paid',
+        created_date__date=today
+    ).aggregate(total_revenue=Sum('bill_total_amount'))['total_revenue'] or 0.00
+
+    # 🚨 CRITICAL ALERTS COUNTER METRICS
+    critical_lab_count = LaboratoryRadiologyManifest.objects.filter(profile=hospital_config, is_critical_alert=True,
+                                                                    operational_state='completed').count()
+    critical_inpatient_count = InpatientWardAdmission.objects.filter(profile=hospital_config, is_actively_occupied=True,
+                                                                     ward_type_category='icu').count()
+    low_stock_medications = PharmacyDispensaryInventory.objects.filter(profile=hospital_config,
+                                                                       is_dispensed_cleared=False).count()
+
+    # 🟢 ACTIVE USER RESOLVER: Looks up the linked Clinical Staff card using the logged-in portal session username
+    logged_in_username = request.session.get('portal_auth_user')
+    current_staff_card = None
+
+    if logged_in_username:
+        try:
+            user_credential = WebPortalCredential.objects.get(profile=hospital_config,
+                                                              portal_username=logged_in_username)
+            current_staff_card = ClinicalStaffProfile.objects.filter(portal_account=user_credential).first()
+        except WebPortalCredential.DoesNotExist:
+            pass
+
+    # 🟢 ACTIVE SESSION ROLE RESOLVER: Pulls the role string directly to guide layout restrictions
+    current_session_role = request.session.get('portal_auth_role', 'admin')
+
+
+    # 📢 UNIVERSAL SHIFT BROADCAST HANDLER & LIVE FEED LOADER
+    if request.method == 'POST' and request.POST.get('comms_action') == 'send_broadcast':
+        msg_body = (request.POST.get('broadcast_message_body') or '').strip()
+        target_ch = (request.POST.get('broadcast_target_channel') or 'all').strip()
+        if msg_body:
+            sender_display = (
+                current_staff_card.staff_full_name
+                if current_staff_card and current_staff_card.staff_full_name
+                else (logged_in_username or 'Hospital Staff')
+            )
+            role_display = (
+                current_staff_card.get_staff_functional_role_display()
+                if current_staff_card
+                else current_session_role.replace('_', ' ').title()
+            )
+            HospitalShiftBroadcast.objects.create(
+                profile=hospital_config,
+                sender_name=sender_display,
+                sender_role=role_display,
+                target_channel=target_ch,
+                message_body=msg_body
+            )
+
+    if request.method == 'POST' and request.POST.get('patient_direct_msg_action') == 'send_to_patient':
+        from django.db.models import Q
+        query_val = (request.POST.get('patient_lookup') or '').strip()
+        msg_body = (request.POST.get('patient_message_text') or '').strip()
+        if query_val and msg_body:
+            target_patient = PatientEMRProfile.objects.filter(
+                profile__tenant_identity=active_tenant
+            ).filter(
+                Q(folder_number__iexact=query_val) | Q(patient_full_name__icontains=query_val)
+            ).first()
+            if target_patient:
+                DoctorPatientInstructionNote.objects.create(
+                    profile=target_patient.profile,
+                    patient=target_patient,
+                    doctor=current_staff_card,
+                    message_text=msg_body
+                )
+                stale_ids = list(
+                    DoctorPatientInstructionNote.objects.filter(
+                        patient=target_patient
+                    ).order_by('-created_at').values_list('id', flat=True)[10:]
+                )
+                if stale_ids:
+                    DoctorPatientInstructionNote.objects.filter(id__in=stale_ids).delete()
+
+    # Auto-delete shift broadcasts older than 7 days (1 week)
+    seven_days_ago = timezone.now() - timedelta(days=7)
+    HospitalShiftBroadcast.objects.filter(
+        profile=hospital_config,
+        sent_at__lt=seven_days_ago
+    ).delete()
+
+    if current_session_role == 'admin':
+        weekly_broadcasts = list(HospitalShiftBroadcast.objects.filter(
+            profile=hospital_config,
+            sent_at__gte=seven_days_ago
+        ))
+    else:
+        weekly_broadcasts = list(HospitalShiftBroadcast.objects.filter(
+            profile=hospital_config,
+            sent_at__gte=seven_days_ago,
+            target_channel__in=['all', current_session_role]
+        ))
+
+    incoming_broadcasts = weekly_broadcasts[:5]
+
+    current_staff_cred = WebPortalCredential.objects.filter(
+        profile=hospital_config,
+        portal_username=request.session.get('portal_auth_user')
+    ).first()
+
+    return {
+        'active_tenant': active_tenant,
+        'hospital_config': hospital_config,
+        'current_staff_card': current_staff_card,
+        'current_session_role': current_session_role,
+        # 🧠 CRITICAL PASS: Makes role gating strings fully queryable inside HTML files!
+
+        # Dashboard Counter Metrics
+        'total_patients': total_patients_count,
+        'appointments_today': appointments_today_count,
+        'reports_generated': completed_reports_count,
+        'todays_revenue': f"{revenue_aggregate:,.2f}",
+
+        # Critical Incident Banner Alert Counters
+        'critical_labs': critical_lab_count,
+        'critical_inpatients': critical_inpatient_count,
+        'low_stock_count': low_stock_medications,
+
+        'incoming_broadcasts': incoming_broadcasts,
+        'weekly_broadcasts': weekly_broadcasts,
+        'current_staff_cred': current_staff_cred,
+
+    }
+
+
+# =========================================================================
+# 🏥 MASTER CLINICAL MANAGEMENT COCKPIT (MAIN DASHBOARD VIEW)
+# =========================================================================
+def belmedicare_index_view(request, slug=None):
+    """🏡 Renders your master layout dashboard cockpit with advanced quad-tab summary data feeds"""
+    if not slug:
+        slug = 'belmedicare'
+
+    # 🛑 FIREWALL PASSTHROUGH GATE: Validate custom isolated web sessions
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    # 🛡️ SECURITY DECK LOCK: Instantly reroutes security personnel away from clinical screens!
+    if request.session.get('portal_auth_role') == 'security':
+        return redirect('security_log_view', slug=slug)
+
+    # 🩺 NURSING STATION LOCK: Instantly reroutes nursing staff straight to their clinical dashboard!
+    if request.session.get('portal_auth_role') == 'nurse':
+        return redirect('nurse_dashboard_view', slug=slug)
+
+    # 🧪 NEW: LABORATORY DESK FIREWALL SWITCH: Instantly reroutes lab scientists straight to their tailored cockpit portal!
+    if request.session.get('portal_auth_role') == 'laboratory':
+        return redirect('lab_dashboard_view', slug=slug)
+    # 💊 NEW: PHARMACY DESK FIREWALL SWITCH: Instantly reroutes pharmacists straight to their tailored cockpit portal!
+    if request.session.get('portal_auth_role') == 'pharmacy':
+        return redirect('pharmacy_dashboard_view', slug=slug)
+
+    # 🛎️ RECEPTION DESK FIREWALL SWITCH: Reroutes reception staff straight to their cockpit portal
+    if request.session.get('portal_auth_role') == 'front_desk':
+        return redirect('reception_dashboard_view', slug=slug)
+
+    if request.session.get('portal_auth_role') == 'radiography':
+        return redirect('radiography_dashboard_view', slug=slug)
+
+    if request.session.get('portal_auth_role') == 'doctor':
+        return redirect('doctor_dashboard_view', slug=slug)
+
+    # 🟢 Continue standard authorized calculation streams for Admins
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    now_local = timezone.localtime(timezone.now())
+    today_date = now_local.date()
+
+    # Diagnostic Results & Low-Stock Pharmacy Counts
+    completed_manifest = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='completed'
+    )
+    completed_scans_count = completed_manifest.filter(test_investigation_name__startswith='[RAD]').count()
+    completed_labs_count = completed_manifest.exclude(test_investigation_name__startswith='[RAD]').count()
+    low_stock_drugs_count = DrugStockCatalogMaster.objects.filter(
+        profile=hospital_config,
+        stock_quantity__lt=10
+    ).count()
+
+    # Monthly Cleared Hospital Revenue
+    monthly_rev_sum = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_state='paid',
+        created_date__year=now_local.year,
+        created_date__month=now_local.month
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    # Security Desk Fuel & Facility Spend (Today + This Month)
+    security_qs = SecurityLogTerminal.objects.filter(profile=hospital_config)
+    security_today_spend = security_qs.filter(
+        recorded_at__date=today_date
+    ).aggregate(total=Sum('log_expense_amount'))['total'] or 0.00
+
+    security_monthly_spend = security_qs.filter(
+        recorded_at__year=now_local.year,
+        recorded_at__month=now_local.month
+    ).aggregate(total=Sum('log_expense_amount'))['total'] or 0.00
+
+    context.update({
+        'completed_labs_count': completed_labs_count,
+        'completed_scans_count': completed_scans_count,
+        'low_stock_drugs_count': low_stock_drugs_count,
+        'monthly_revenue': f"{monthly_rev_sum:,.0f}",
+        'security_today_spend': f"{security_today_spend:,.0f}",
+        'security_monthly_spend': f"{security_monthly_spend:,.0f}",
+        'bed_occupancy_total': InpatientWardAdmission.objects.filter(
+            profile=hospital_config,
+            is_actively_occupied=True
+        ).count(),
+        'doctors_list': ClinicalStaffProfile.objects.filter(
+            profile=hospital_config,
+            staff_functional_role='doctor'
+        ),
+        'all_staff_list': ClinicalStaffProfile.objects.filter(profile=hospital_config),
+    })
+
+    return render(request, 'belmedicare/index.html', context)
+
+
+# =========================================================================
+# 🧪 NEW: DEDICATED LABORATORY ACCOUNT HUB MAIN COCKPIT VIEW CONTROLLER
+# =========================================================================
+def lab_dashboard_view(request, slug=None):
+    """📊 LABORATORY COCKPIT VIEW: Compiles strictly Laboratory pathology metrics and real revenue"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'laboratory':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    now_local = timezone.localtime(timezone.now())
+    today_date = now_local.date()
+
+    # Strictly Laboratory orders (exclude [RAD] Radiography scans)
+    lab_manifest = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config
+    ).exclude(test_investigation_name__startswith='[RAD]')
+
+    daily_lab_manifest = lab_manifest.filter(logged_at__date=today_date)
+    daily_orders_count = daily_lab_manifest.count()
+    pending_count = lab_manifest.filter(operational_state__in=['pending', 'processing']).count()
+    ready_count = daily_lab_manifest.filter(operational_state='completed').count()
+
+    monthly_lab_manifest = lab_manifest.filter(
+        logged_at__year=now_local.year,
+        logged_at__month=now_local.month
+    )
+    monthly_orders_count = monthly_lab_manifest.count()
+
+    # Real Laboratory Billed Revenue from PatientBillingInvoice
+    lab_invoices = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_description__startswith='Lab:'
+    )
+    daily_income_sum = lab_invoices.filter(
+        created_date__date=today_date
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    monthly_cost_sum = lab_invoices.filter(
+        created_date__year=now_local.year,
+        created_date__month=now_local.month
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    context.update({
+        'daily_orders_count': daily_orders_count,
+        'pending_tests_count': pending_count,
+        'ready_results_count': ready_count,
+        'daily_income_total': f"{daily_income_sum:,.0f}",
+        'monthly_orders_count': monthly_orders_count,
+        'monthly_total_cost': f"{monthly_cost_sum:,.0f}",
+    })
+
+    return render(request, 'belmedicare/lab_dashboard.html', context)
+
+
+
+# =========================================================================
+# 💊 DEDICATED PHARMACY ACCOUNT HUB MAIN COCKPIT VIEW CONTROLLER
+# =========================================================================
+def pharmacy_dashboard_view(request, slug=None):
+    """📊 PHARMACY COCKPIT VIEW: Daily/monthly pharmacy revenue, dispensing queue & low-stock alerts"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'pharmacy':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    now_local = timezone.localtime(timezone.now())
+    today_date = now_local.date()
+
+    # 1. Daily Prescriptions & Pending Dispensing Queue
+    daily_items = PharmacyDispensaryInventory.objects.filter(
+        profile=hospital_config,
+        issued_at__date=today_date
+    )
+    unique_daily_drugs = set(
+        (x.consultation_id, (x.medication_brand_name or "").split()[0].lower())
+        for x in daily_items if x.medication_brand_name
+    )
+    daily_prescriptions_count = len(unique_daily_drugs)
+
+    pending_items = PharmacyDispensaryInventory.objects.filter(
+        profile=hospital_config,
+        is_dispensed_cleared=False
+    )
+    unique_pending_drugs = set(
+        (x.consultation_id, (x.medication_brand_name or "").split()[0].lower())
+        for x in pending_items if x.medication_brand_name
+    )
+    pending_dispensing_count = len(unique_pending_drugs)
+
+    # 2. Exact Daily Sales & Monthly Income from Pharmacy Invoices
+    pharm_invoices = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_description__startswith='Pharmacy:'
+    )
+    daily_sales_sum = pharm_invoices.filter(
+        created_date__date=today_date
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    monthly_income_sum = pharm_invoices.filter(
+        created_date__year=now_local.year,
+        created_date__month=now_local.month
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    # 3. Low Stock Drugs List (< 10 units) for Interactive Red Alert Modal
+    low_stock_drugs_list = list(
+        DrugStockCatalogMaster.objects.filter(
+            profile=hospital_config,
+            stock_quantity__lt=10
+        ).order_by('stock_quantity', 'drug_name')
+    )
+
+    context.update({
+        'daily_prescriptions_count': daily_prescriptions_count,
+        'pending_dispensing_count': pending_dispensing_count,
+        'daily_pharmacy_sales': f"{daily_sales_sum:,.0f}",
+        'monthly_pharmacy_income': f"{monthly_income_sum:,.0f}",
+        'low_stock_drugs_count': len(low_stock_drugs_list),
+        'low_stock_drugs_list': low_stock_drugs_list,
+    })
+
+    return render(request, 'belmedicare/pharmacy_dashboard.html', context)
+
+
+def reception_dashboard_view(request, slug=None):
+    """📊 RECEPTION COCKPIT VIEW: Tracks patient profiles, daily collections, and pending nursing vitals queue"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'front_desk':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    today_date = timezone.localtime(timezone.now()).date()
+
+    # 1. Total Patient Profiles
+    total_registered_patients = PatientEMRProfile.objects.filter(profile=hospital_config).count()
+
+    # 2. Amount Collected Today (Cleared cashier receipts today)
+    todays_collected_sum = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_state='paid',
+        created_date__date=today_date
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    # 3. Waiting for Vitals (Newly registered patients awaiting nursing triage vitals)
+    patients_with_vitals = NursingStationIntake.objects.filter(
+        profile=hospital_config
+    ).values_list('patient_id', flat=True).distinct()
+
+    waiting_for_vitals_count = PatientEMRProfile.objects.filter(
+        profile=hospital_config
+    ).exclude(id__in=patients_with_vitals).count()
+
+    # Quick lists for overview & message center
+    recent_patients = PatientEMRProfile.objects.filter(profile=hospital_config).order_by('-id')[:6]
+    incoming_broadcasts = []
+
+    context.update({
+        'total_registered_patients': total_registered_patients,
+        'todays_collected_total': f"{todays_collected_sum:,.0f}",
+        'waiting_for_vitals_count': waiting_for_vitals_count,
+        'recent_patients': recent_patients,
+        'incoming_broadcasts': incoming_broadcasts,
+    })
+
+    return render(request, 'belmedicare/reception_dashboard.html', context)
+
+# =========================================================================
+# 🩺 DEDICATED MEDICAL DOCTOR COCKPIT DASHBOARD VIEW CONTROLLER
+# =========================================================================
+def doctor_dashboard_view(request, slug=None):
+    """📊 DOCTOR COCKPIT VIEW: Dedicated clinical workspace metrics, today's appointments & broadcast feed"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'doctor':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    current_doctor = context.get('current_staff_card')
+    today_date = timezone.localtime(timezone.now()).date()
+
+    todays_appts_qs = DoctorAppointmentManifest.objects.filter(
+        profile=hospital_config,
+        appointment_date=today_date
+    ).exclude(appointment_status='cancelled').select_related('patient', 'assigned_clinician').order_by('time_slot_hour')
+
+    if current_doctor:
+        todays_appts_qs = todays_appts_qs.filter(assigned_clinician=current_doctor)
+
+    my_appointments_today_count = todays_appts_qs.count()
+
+    my_consults_qs = DoctorConsultationSuite.objects.filter(profile=hospital_config)
+    if current_doctor:
+        my_consults_qs = my_consults_qs.filter(doctor=current_doctor)
+    my_consultations_count = my_consults_qs.count()
+
+    pending_diagnostics_count = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state__in=['pending', 'processing']
+    ).count()
+
+    active_inpatients_count = InpatientWardAdmission.objects.filter(
+        profile=hospital_config,
+        is_actively_occupied=True
+    ).count()
+
+    # 5. Unreviewed Completed Laboratory-Only Results (Strictly Excluding [RAD] Radiography Scans)
+    completed_lab_sessions = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='completed',
+        is_critical_alert=False
+    ).exclude(
+        test_investigation_name__startswith='[RAD]'
+    ).select_related('consultation__patient', 'processed_by').order_by('-logged_at')[:20]
+
+    completed_labs_count = completed_lab_sessions.count()
+
+    # 6. Unreviewed Completed Radiography & Scan Results ([RAD] prefix)
+    completed_rads_count = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='completed',
+        is_critical_alert=False,
+        test_investigation_name__startswith='[RAD]'
+    ).count()
+
+    # 🤖 GROQ AI EARLY-WARNING ALERTS FOR THIS DOCTOR
+    ack_alert_id = request.GET.get('ack_ai_alert')
+    if ack_alert_id and ack_alert_id.isdigit():
+        DoctorAIHealthAlert.objects.filter(
+            id=int(ack_alert_id), profile=hospital_config
+        ).update(is_acknowledged=True)
+        return redirect('doctor_dashboard_view', slug=slug)
+
+    from urllib.parse import quote
+    ai_alerts_qs = DoctorAIHealthAlert.objects.filter(
+        profile=hospital_config,
+        is_acknowledged=False
+    ).select_related('patient', 'doctor').order_by('-created_at')
+
+    if current_doctor:
+        ai_alerts_qs = ai_alerts_qs.filter(doctor=current_doctor)
+
+    ai_alerts_list = list(ai_alerts_qs[:10])
+    doc_wa_digits = _normalize_ng_whatsapp_phone(current_doctor.staff_phone if current_doctor else "")
+    for al in ai_alerts_list:
+        pt_wa_digits = _normalize_ng_whatsapp_phone(al.patient.patient_phone)
+        msg_for_patient = quote(
+            f"Hello {al.patient.patient_full_name}, this is Dr. {current_doctor.staff_full_name if current_doctor else 'your Doctor'} "
+            f"from {hospital_config.hero_title}. I reviewed your recent home health readings and would like to check in with you."
+        )
+        msg_for_doctor_self = quote(
+            f"🚨 {hospital_config.hero_title} AI Alert — {al.patient.patient_full_name} ({al.patient.folder_number}): {al.ai_summary_text}"
+        )
+
+        al.patient_whatsapp_url = f"https://wa.me{pt_wa_digits}?text={msg_for_patient}" if pt_wa_digits else ""
+        al.doctor_whatsapp_url = f"https://wa.me{doc_wa_digits}?text={msg_for_doctor_self}" if doc_wa_digits else ""
+
+    context.update({
+        'my_appointments_today': todays_appts_qs,
+        'my_appointments_today_count': my_appointments_today_count,
+        'my_consultations_count': my_consultations_count,
+        'pending_diagnostics_count': pending_diagnostics_count,
+        'active_inpatients_count': active_inpatients_count,
+        'completed_lab_sessions': completed_lab_sessions,
+        'completed_labs_count': completed_labs_count,
+        'completed_rads_count': completed_rads_count,
+        'incoming_broadcasts': [],
+        'ai_alerts_list': ai_alerts_list,
+        'ai_alerts_count': len(ai_alerts_list),
+
+    })
+
+    return render(request, 'belmedicare/doctor_dashboard.html', context)
+
+
+# =========================================================================
+# 🧪 DEDICATED DOCTOR & PATIENT LABORATORY DIAGNOSTIC RESULTS PAGE VIEW
+# =========================================================================
+def doctor_lab_results_view(request, slug=None):
+    """🧪 Full-screen Laboratory Diagnostic Results viewer & printer for Medical Doctors"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'nurse', 'laboratory', 'admin'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    today_date = timezone.localtime(timezone.now()).date()
+
+    mark_id = request.GET.get('mark_reviewed')
+    if mark_id and mark_id.isdigit():
+        LaboratoryRadiologyManifest.objects.filter(
+            id=int(mark_id), profile=hospital_config
+        ).update(is_critical_alert=True)
+        from django.http import JsonResponse
+        return JsonResponse({'status': 'ok'})
+
+    lab_results_qs = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='completed'
+    ).exclude(
+        test_investigation_name__startswith='[RAD]'
+    ).select_related('consultation__patient', 'processed_by').order_by('-logged_at')
+
+    unread_qs = lab_results_qs.filter(is_critical_alert=False)
+    history_qs = lab_results_qs.filter(is_critical_alert=True)
+
+    context.update({
+        'lab_results_list': lab_results_qs,
+        'unread_lab_count': unread_qs.count(),
+        'todays_lab_count': unread_qs.filter(logged_at__date=today_date).count(),
+        'history_lab_count': history_qs.count(),
+        'today_date': today_date,
+    })
+
+    return render(request, 'belmedicare/doctor_lab_results.html', context)
+
+
+def doctor_radiography_results_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'nurse',
+                                                                                                    'radiography',
+                                                                                                    'admin'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    today_date = timezone.localtime(timezone.now()).date()
+
+    mark_id = request.GET.get('mark_reviewed')
+    if mark_id and mark_id.isdigit():
+        LaboratoryRadiologyManifest.objects.filter(
+            id=int(mark_id), profile=hospital_config
+        ).update(is_critical_alert=True)
+        from django.http import JsonResponse
+        return JsonResponse({'status': 'ok'})
+
+    rad_results_qs = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='completed',
+        test_investigation_name__startswith='[RAD]'
+    ).select_related('consultation__patient', 'processed_by').order_by('-logged_at')
+
+    for item in rad_results_qs:
+        item.clean_scan_name = item.test_investigation_name.replace('[RAD]', '').strip()
+
+    unread_qs = rad_results_qs.filter(is_critical_alert=False)
+    history_qs = rad_results_qs.filter(is_critical_alert=True)
+
+    context.update({
+        'rad_results_list': rad_results_qs,
+        'unread_rad_count': unread_qs.count(),
+        'todays_rad_count': unread_qs.filter(logged_at__date=today_date).count(),
+        'history_rad_count': history_qs.count(),
+        'today_date': today_date,
+    })
+
+    return render(request, 'belmedicare/doctor_radiography_results.html', context)
+
+def doctor_pending_diagnostics_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'doctor':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    pending_qs = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='pending'
+    ).select_related('consultation__patient', 'consultation__doctor').order_by('-logged_at')
+
+    pending_list = []
+    lab_pending_count = 0
+    rad_pending_count = 0
+
+    for item in pending_qs:
+        raw_name = item.test_investigation_name or ''
+        is_rad = raw_name.startswith('[RAD]')
+        item.department_label = 'Radiography & Imaging' if is_rad else 'Laboratory Pathology'
+        item.clean_order_name = raw_name.replace('[RAD]', '').strip()
+        item.is_radiography = is_rad
+        if is_rad:
+            rad_pending_count += 1
+        else:
+            lab_pending_count += 1
+        pending_list.append(item)
+
+    context.update({
+        'pending_diagnostics_list': pending_list,
+        'pending_total_count': len(pending_list),
+        'lab_pending_count': lab_pending_count,
+        'rad_pending_count': rad_pending_count,
+    })
+    return render(request, 'belmedicare/doctor_pending_diagnostics.html', context)
+
+def doctor_inpatients_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'nurse',
+                                                                                                    'admin'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    now_dt = timezone.now()
+
+    def resolve_admission_rate(adm_item):
+        rate = float(adm_item.daily_rate_snapshot or 0)
+        if rate <= 0 and adm_item.ward_catalog:
+            rate = float(adm_item.ward_catalog.daily_bed_rate or 0)
+        if rate <= 0:
+            cat_match = WardBedCatalogMaster.objects.filter(
+                profile=hospital_config, ward_category=adm_item.ward_type_category
+            ).first()
+            if cat_match:
+                rate = float(cat_match.daily_bed_rate or 0)
+        return rate
+
+    if request.method == 'POST' and request.POST.get('action_type') == 'discharge_inpatient':
+        adm_id = request.POST.get('admission_id')
+        adm_obj = InpatientWardAdmission.objects.filter(
+            id=adm_id, profile=hospital_config, is_actively_occupied=True
+        ).select_related('patient', 'ward_catalog').first()
+
+        if adm_obj:
+            adm_obj.is_actively_occupied = False
+            adm_obj.discharged_at = now_dt
+            adm_obj.save(update_fields=['is_actively_occupied', 'discharged_at'])
+
+            delta = now_dt - adm_obj.admitted_at
+            days_stayed = max(1, delta.days + (1 if delta.seconds > 3600 else 0))
+            daily_rate = resolve_admission_rate(adm_obj)
+            total_stay_bill = days_stayed * daily_rate
+            ward_title = adm_obj.ward_catalog.ward_name if adm_obj.ward_catalog else adm_obj.get_ward_type_category_display()
+
+            if adm_obj.patient:
+                PatientBillingInvoice.objects.create(
+                    profile=hospital_config,
+                    patient=adm_obj.patient,
+                    invoice_description=(
+                        f"Ward & emergency services: {ward_title} ({adm_obj.get_ward_type_category_display()}) "
+                        f"• Bed {adm_obj.assigned_bed_number} • {days_stayed} Day(s) @ ₦{daily_rate:,.0f}/day - ₦{total_stay_bill:,.0f}"
+                    ),
+                    bill_total_amount=total_stay_bill,
+                    invoice_state='unpaid'
+                )
+        return redirect('doctor_inpatients_view', slug=slug)
+
+    all_admissions = InpatientWardAdmission.objects.filter(
+        profile=hospital_config
+    ).select_related('patient', 'ward_catalog', 'admitting_clinician').order_by('-admitted_at')
+
+    active_list = []
+    history_list = []
+    icu_count = 0
+
+    for adm in all_admissions:
+        end_dt = adm.discharged_at if (not adm.is_actively_occupied and adm.discharged_at) else now_dt
+        delta = end_dt - adm.admitted_at
+        days_stayed = max(1, delta.days + (1 if delta.seconds > 3600 else 0))
+        daily_rate = resolve_admission_rate(adm)
+        adm.days_stayed = days_stayed
+        adm.daily_rate_num = daily_rate
+        adm.accrued_total = days_stayed * daily_rate
+        adm.ward_display_name = adm.ward_catalog.ward_name if adm.ward_catalog else adm.get_ward_type_category_display()
+
+        triage = NursingStationIntake.objects.filter(
+            profile=hospital_config, patient=adm.patient
+        ).order_by('-recorded_at').first()
+        adm.latest_bp = triage.blood_pressure if (triage and triage.blood_pressure) else "--/--"
+        adm.latest_temp = f"{triage.body_temperature_celsius}°C" if (triage and triage.body_temperature_celsius) else "--"
+
+        if adm.is_actively_occupied:
+            active_list.append(adm)
+            if adm.ward_type_category == 'icu':
+                icu_count += 1
+        else:
+            history_list.append(adm)
+
+    context.update({
+        'active_admissions_list': active_list,
+        'discharged_admissions_list': history_list[:30],
+        'active_total_count': len(active_list),
+        'icu_active_count': icu_count,
+        'discharged_count': len(history_list),
+        'default_tab': request.GET.get('tab', 'all'),
+    })
+    return render(request, 'belmedicare/doctor_inpatients.html', context)
+
+# =========================================================================
+# 🔒 CENTRAL PORTAL SECURITY GATEWAY (ISOLATED ROLE ROUTING CONTROLLER)
+# =========================================================================
+def belmedicare_login_portal_view(request, slug=None):
+    """🔒 CENTRAL ENTRY GATEWAY: Authenticates Staff credentials & Patient Home-Monitoring Portal logins"""
+    if not slug:
+        slug = 'belmedicare'
+
+    active_tenant = get_object_or_404(BelmedicareHospitalTenant, slug_name=slug)
+    hospital_config = BelmedicareHospitalProfile.objects.filter(
+        tenant_identity=active_tenant
+    ).exclude(hero_title="").first() or get_object_or_404(BelmedicareHospitalProfile, tenant_identity=active_tenant)
+
+    error_message = None
+    patient_error_message = None
+
+    if request.method == 'POST':
+        login_mode = request.POST.get('login_mode', 'staff')
+
+        if login_mode == 'patient_portal':
+            patient_id_input = request.POST.get('patient_identifier', '').strip()
+            patient_pwd_input = request.POST.get('patient_password', '').strip()
+
+            patient_acct = PatientPortalAccount.objects.filter(
+                profile=hospital_config,
+                login_identifier__iexact=patient_id_input,
+                portal_password=patient_pwd_input,
+                is_active=True
+            ).select_related('patient').first()
+
+            if patient_acct:
+                request.session.pop('portal_auth_user', None)
+                request.session.pop('portal_auth_role', None)
+                request.session['patient_portal_id'] = patient_acct.id
+                request.session['patient_portal_slug'] = slug
+                return redirect('patient_portal_dashboard_view', slug=slug)
+
+            else:
+                patient_error_message = "Invalid Patient ID / Phone Number or Password. Please check with Reception."
+        else:
+            username_input = request.POST.get('username', '').strip()
+            password_input = request.POST.get('password', '').strip()
+            selected_role = request.POST.get('selected_functional_role', 'admin').lower()
+
+            try:
+                credential = WebPortalCredential.objects.get(
+                    profile=hospital_config,
+                    portal_username=username_input,
+                    portal_password=password_input,
+                    portal_functional_role=selected_role
+                )
+                request.session.pop('patient_portal_id', None)
+                request.session['portal_auth_user'] = credential.portal_username
+                request.session['portal_auth_role'] = credential.portal_functional_role
+
+                if hasattr(credential, 'employee_details') and credential.employee_details:
+                    staff_card = credential.employee_details
+                    staff_card.is_on_duty = True
+                    staff_card.save()
+
+                return redirect('belmedicare_index_view', slug=slug)
+
+            except WebPortalCredential.DoesNotExist:
+                error_message = "Access Denied: Invalid credentials or role selection mismatch for the selected target card layer."
+
+    context = {
+        'hospital_config': hospital_config,
+        'error_message': error_message,
+        'patient_error_message': patient_error_message,
+    }
+    return render(request, 'belmedicare/login.html', context)
+
+
+def patient_detail_view(request, slug=None, patient_id=None):
+    """🗂️ PATIENT DETAILED EHR SHEET PORTAL VIEWER: Compiles full operational histories safely."""
+    if not slug: slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    # Fetch targeted patient medical record safely
+    patient = get_object_or_404(PatientEMRProfile, id=patient_id, profile=hospital_config)
+
+    # Runtime dynamic calculation to establish precise patient age index
+    if patient.date_of_birth:
+        patient_age = timezone.now().year - patient.date_of_birth.year
+    else:
+        patient_age = "--"
+
+    # Fetch latest tracked triage vital metrics directly from your station records
+    latest_triage = NursingStationIntake.objects.filter(
+        patient=patient,
+        profile=hospital_config
+    ).order_by('-recorded_at').first()
+
+    # Query running active inpatient bed allocation histories
+    active_admission = InpatientWardAdmission.objects.filter(
+        patient=patient,
+        profile=hospital_config,
+        is_actively_occupied=True
+    ).order_by('-admitted_at').first()
+
+    # 🌟 FIXED: Swapped out 'created_at' for your actual model column 'consulted_at'
+    consultation_history = DoctorConsultationSuite.objects.filter(
+        patient=patient,
+        profile=hospital_config
+    ).order_by('-consulted_at')
+
+    for note in consultation_history:
+        if note.ordered_investigations and "Radiography & Imaging" in note.ordered_investigations:
+            lab_part, rad_part = note.ordered_investigations.split("Radiography & Imaging", 1)
+            note.ordered_investigations = lab_part.strip() or "No diagnostic investigations requested during this session."
+            note.systemic_review_notes = "Radiography & Imaging" + rad_part
+
+    # 🧪 NEW: Fetch all completed Laboratory Session results for this patient
+    lab_results_history = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        consultation__patient=patient,
+        operational_state='completed'
+    ).order_by('-logged_at')
+
+    context.update({
+        'patient': patient,
+        'patient_age': patient_age,
+        'latest_triage': latest_triage,
+        'active_admission': active_admission,
+        'consultation_history': consultation_history,
+        'lab_results_history': lab_results_history,
+    })
+
+    return render(request, 'belmedicare/patient_detail.html', context)
+
+def patient_directory_view(request, slug=None):
+    if not slug: slug = 'belmedicare'
+    # 🛑 FIREWALL PASSTHROUGH GATE: Validate custom isolated web sessions
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'front_desk', 'doctor', 'nurse'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    # 📥 1. PROCESS INLINE REGISTRATION FORM SUBMISSIONS (POST CHANNELS)
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        # PATHWAY A: COMPLETE ADMINISTRATIVE DOSSIER REGISTER (ONBOARDING)
+        if action_type == 'onboard_patient':
+            # --- 👤 IDENTITY & CORE DEMOGRAPHICS (OPTIONAL FALLBACKS) ---
+            full_name = request.POST.get('patient_full_name', '').strip()
+            gender = request.POST.get('gender') or None
+            marital_status = request.POST.get('marital_status') or None
+            occupation = request.POST.get('occupation', '').strip() or None
+            religion = request.POST.get('religion', '').strip() or None
+            account_type = request.POST.get('account_type', 'private')
+            hmo_provider_name = request.POST.get('hmo_provider_name', '').strip() or None
+
+            # --- 📅 DOB HANDLING & DYNAMIC AGE STRING FALLBACK ---
+            dob_input = request.POST.get('date_of_birth') or None
+            if not dob_input:
+                age_input = request.POST.get('patient_age', '0')
+                try:
+                    age_years = int(age_input) if age_input else 0
+                except ValueError:
+                    age_years = 0
+                calculated_birth_year = timezone.now().year - age_years
+                computed_dob = f"{calculated_birth_year}-01-01"
+            else:
+                computed_dob = dob_input
+
+            # --- 📞 LOCATIONALS & CONTACT CHANNELS ---
+            phone = request.POST.get('patient_phone', '').strip() or None
+            email = request.POST.get('patient_email', '').strip() or None
+            address = request.POST.get('residential_address', '').strip() or None
+            state_origin = request.POST.get('state_of_origin', '').strip() or None
+            lga = request.POST.get('lga', '').strip() or None
+
+            # --- 👪 NEXT OF KIN RELATIONAL MATRIX ---
+            nok_name = request.POST.get('nok_name', '').strip() or None
+            nok_relationship = request.POST.get('nok_relationship', '').strip() or None
+            nok_phone = request.POST.get('nok_phone', '').strip() or None
+            nok_address = request.POST.get('nok_address', '').strip() or None
+
+            # --- 🩺 PERMANENT CLINICAL BASES ---
+            blood_group = request.POST.get('blood_group') or None
+            genotype = request.POST.get('genotype') or None
+            known_allergies = request.POST.get('known_allergies', '').strip() or "None Recorded"
+
+            # --- 🛠️ AUTO-GENERATE HIGH-LEVEL PATIENT IDENTIFICATION TOKENS (LAG/2026/001) ---
+            current_year = timezone.now().year
+            total_count = PatientEMRProfile.objects.filter(profile=hospital_config).count()
+            folder_number = f"LAG/{current_year}/{(total_count + 1):03d}"
+
+            # --- 💾 EXECUTE MODEL SAVE OPERATION ---
+            PatientEMRProfile.objects.create(
+                profile=hospital_config,
+                folder_number=folder_number,
+                patient_full_name=full_name,
+                account_type=account_type,
+                hmo_provider_name=hmo_provider_name,
+                gender=gender,
+                date_of_birth=computed_dob,
+                marital_status=marital_status,
+                occupation=occupation,
+                religion=religion,
+                patient_phone=phone,
+                patient_email=email,
+                residential_address=address,
+                state_of_origin=state_origin,
+                lga=lga,
+                nok_name=nok_name,
+                nok_relationship=nok_relationship,
+                nok_phone=nok_phone,
+                nok_address=nok_address,
+                blood_group=blood_group,
+                genotype=genotype,
+                known_allergies=known_allergies
+            )
+            return redirect('patient_directory_view', slug=slug)
+        # PATHWAY B: UPDATE EXISTING PATIENT PROFILES & TRIAGE DATA
+        elif action_type == 'update_patient':
+            patient_id = request.POST.get('patient_id')
+            patient = PatientEMRProfile.objects.filter(id=patient_id, profile=hospital_config).first()
+
+            if patient:
+                # Extract input variables
+                edit_name = request.POST.get('edit_patient_full_name', '').strip()
+                edit_phone = request.POST.get('edit_patient_phone', '').strip()
+                edit_gender = request.POST.get('edit_gender')
+                edit_blood_group = request.POST.get('edit_blood_group')
+                edit_genotype = request.POST.get('edit_genotype')
+                edit_marital = request.POST.get('edit_marital_status')
+                edit_occupation = request.POST.get('edit_occupation', '').strip() or None
+                edit_religion = request.POST.get('edit_religion', '').strip() or None
+                edit_address = request.POST.get('edit_residential_address', '').strip() or None
+                edit_state = request.POST.get('edit_state_of_origin', '').strip() or None
+                edit_lga = request.POST.get('edit_lga', '').strip() or None
+
+                # Next of Kin Updates
+                patient.nok_name = request.POST.get('edit_nok_name', '').strip() or None
+                patient.nok_relationship = request.POST.get('edit_nok_relationship', '').strip() or None
+                patient.nok_phone = request.POST.get('edit_nok_phone', '').strip() or None
+                patient.nok_address = request.POST.get('edit_nok_address', '').strip() or None
+
+                # Update core patient fields safely
+                if edit_name: patient.patient_full_name = edit_name
+                if edit_phone: patient.patient_phone = edit_phone
+                patient.gender = edit_gender
+                patient.blood_group = edit_blood_group if edit_blood_group != 'N/A' else None
+                patient.genotype = edit_genotype if edit_genotype != 'N/A' else None
+                patient.marital_status = edit_marital
+                patient.occupation = edit_occupation
+                patient.religion = edit_religion
+                patient.residential_address = edit_address
+                patient.state_of_origin = edit_state
+                patient.lga = edit_lga
+
+                # Extract and patch triage data metrics seamlessly if they are modified
+                edit_weight = request.POST.get('edit_weight', '').strip()
+                edit_height = request.POST.get('edit_height', '').strip()
+                edit_blood_pressure = request.POST.get('edit_blood_pressure', '').strip()
+
+                triage_record = NursingStationIntake.objects.filter(patient=patient, profile=hospital_config).order_by(
+                    '-recorded_at').first()
+                if triage_record:
+                    triage_record.weight = edit_weight if edit_weight else None
+                    triage_record.height = edit_height if edit_height else None
+                    triage_record.blood_pressure = edit_blood_pressure if edit_blood_pressure else None
+                    triage_record.save()
+                else:
+                    if edit_weight or edit_height or edit_blood_pressure:
+                        NursingStationIntake.objects.create(
+                            profile=hospital_config,
+                            patient=patient,
+                            logged_by=context.get('current_staff_card'),
+                            weight=edit_weight if edit_weight else None,
+                            height=edit_height if edit_height else None,
+                            blood_pressure=edit_blood_pressure if edit_blood_pressure else None
+                        )
+
+                patient.save()
+            return redirect('patient_directory_view', slug=slug)
+
+        # PATHWAY C: DISCHARGE PATIENT FROM BED MATRIX
+        elif action_type == 'discharge_patient':
+            admission_id = request.POST.get('admission_id')
+            if admission_id:
+                admission_record = InpatientWardAdmission.objects.filter(id=admission_id,
+                                                                         profile=hospital_config).first()
+                if admission_record:
+                    admission_record.is_actively_occupied = False
+                    admission_record.discharged_at = timezone.now()
+                    admission_record.save()
+            return redirect('patient_directory_view', slug=slug)
+
+    # 🔍 2. SEARCH QUERY FILTERING & LEDGER POPULATION (GET CHANNELS)
+    query = request.GET.get('q', '').strip()
+    if query:
+        base_registry = PatientEMRProfile.objects.filter(
+            profile=hospital_config,
+            patient_full_name__icontains=query
+        ) | PatientEMRProfile.objects.filter(
+            profile=hospital_config,
+            folder_number__icontains=query
+        )
+    else:
+        base_registry = PatientEMRProfile.objects.filter(profile=hospital_config)
+
+    # ⏳ 3. LIVE STAY DURATION TRACKER ENGINE & AGE RESOLVER
+    now = timezone.now()
+    for patient in base_registry:
+        active_adm = InpatientWardAdmission.objects.filter(
+            patient=patient,
+            profile=hospital_config,
+            is_actively_occupied=True
+        ).order_by('-admitted_at').first()
+
+        if active_adm:
+            delta = now - active_adm.admitted_at
+            active_adm.days_elapsed = max(1, delta.days)
+            patient.active_admission = active_adm
+            patient.active_admission.ward_name = active_adm.get_ward_type_category_display()
+            patient.active_admission.bed_number = active_adm.assigned_bed_number
+        else:
+            patient.active_admission = None
+
+        # Calculate current age dynamically on the fly based on birth year
+        if patient.date_of_birth:
+            patient.patient_age = now.year - patient.date_of_birth.year
+        else:
+            patient.patient_age = "--"
+
+    context['patients_registry'] = base_registry
+    return render(request, 'belmedicare/patients.html', context)
+
+def clinical_vitals_view(request, slug=None):
+    if not slug: slug = 'belmedicare'
+    # 🛑 FIREWALL PASSTHROUGH GATE: Validate custom isolated web sessions
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    # 📥 1. PROCESS INLINE TRIAGE LOG SUBMISSIONS (POST CHANNELS)
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        if action_type == 'capture_vitals_session':
+            patient_id = request.POST.get('patient_id')
+            patient = PatientEMRProfile.objects.filter(id=patient_id, profile=hospital_config).first()
+
+            if patient:
+                # Extract variables safely from form text inputs
+                weight = request.POST.get('weight', '').strip() or None
+                height = request.POST.get('height', '').strip() or None
+                blood_pressure = request.POST.get('blood_pressure', '').strip() or None
+                temp_input = request.POST.get('body_temperature', '').strip() or None
+                pulse_input = request.POST.get('pulse_rate', '').strip() or None
+                resp_input = request.POST.get('respiratory_rate', '').strip() or None
+                spo2_input = request.POST.get('spo2', '').strip() or None
+
+                # Normalize raw text into optional nullable integers
+                try: temperature = float(temp_input) if temp_input else None
+                except ValueError: temperature = None
+
+                try: pulse_rate = int(pulse_input) if pulse_input else None
+                except ValueError: pulse_rate = None
+
+                try: resp_rate = int(resp_input) if resp_input else None
+                except ValueError: resp_rate = None
+
+                try: spo2 = int(spo2_input) if spo2_input else None
+                except ValueError: spo2 = None
+
+                # 💾 WRITE TO RE-MIGRATED VITALS TABLE
+                NursingStationIntake.objects.create(
+                    profile=hospital_config,
+                    patient=patient,
+                    logged_by=context.get('current_staff_card'),
+                    weight=weight,
+                    height=height,
+                    blood_pressure=blood_pressure,
+                    body_temperature_celsius=temperature,
+                    pulse_rate_bpm=pulse_rate,
+                    respiratory_rate_cpm=resp_rate,
+                    spo2=spo2  # 🟢 Safely targets the newly created migration column field!
+                )
+            return redirect('clinical_vitals_view', slug=slug)
+
+    # 🔍 2. PROCESS SEARCH QUERY FILTERS (GET CHANNELS)
+    query = request.GET.get('q', '').strip()
+    if query:
+        base_registry = PatientEMRProfile.objects.filter(
+            profile=hospital_config,
+            patient_full_name__icontains=query
+        ) | PatientEMRProfile.objects.filter(
+            profile=hospital_config,
+            folder_number__icontains=query
+        )
+    else:
+        base_registry = PatientEMRProfile.objects.filter(profile=hospital_config)
+
+    # ⏳ 3. LIVE TRIAGE HISTORY TELEMETRY MAPPER ENGINE
+    now = timezone.now()
+    for patient in base_registry:
+        latest_log = NursingStationIntake.objects.filter(
+            patient=patient,
+            profile=hospital_config
+        ).order_by('-recorded_at').first()
+
+        if latest_log:
+            patient.latest_blood_pressure = latest_log.blood_pressure or "None/None"
+            patient.latest_temperature = latest_log.body_temperature_celsius or "None"
+            patient.latest_pulse = latest_log.pulse_rate_bpm or "None"
+            patient.latest_weight = latest_log.weight or "None"
+
+            # 🟢 EXTRACTING REMAINING CORES FOR POPUP PERSISTENCE:
+            patient.latest_height = latest_log.height or "None"
+            patient.latest_resp = latest_log.respiratory_rate_cpm or "None"
+            patient.latest_spo2 = latest_log.spo2 or "None"
+
+            patient.latest_recorded_date = latest_log.recorded_at
+            patient.latest_logged_by = latest_log.logged_by.staff_full_name if latest_log.logged_by else "System"
+        else:
+            patient.latest_blood_pressure = "None/None"
+            patient.latest_temperature = "None"
+            patient.latest_pulse = "None"
+            patient.latest_weight = "None"
+
+            # 🟢 FALLBACKS FOR EMPTY FOLDERS:
+            patient.latest_height = "None"
+            patient.latest_resp = "None"
+            patient.latest_spo2 = "None"
+
+            patient.latest_recorded_date = None
+            patient.latest_logged_by = "--"
+
+        if patient.date_of_birth:
+            patient.patient_age = now.year - patient.date_of_birth.year
+        else:
+            patient.patient_age = "--"
+
+    context['patients_registry'] = base_registry
+    return render(request, 'belmedicare/vitals.html', context)
+
+def doctor_consultation_view(request, slug=None):
+    if not slug: slug = 'belmedicare'
+    # 🛑 FIREWALL PASSTHROUGH GATE: Validate custom isolated web sessions
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    selected_patient = None
+    latest_triage = None
+
+    # 🔍 1. PATIENT LOOKUP HUB (GET SEARCH PATHWAY)
+    query = request.GET.get('q', '').strip()
+    if query:
+        # Resolve patient by Folder ID or Name matches within this tenant structure
+        selected_patient = PatientEMRProfile.objects.filter(
+            profile=hospital_config,
+            folder_number__iexact=query
+        ).first() or PatientEMRProfile.objects.filter(
+            profile=hospital_config,
+            patient_full_name__icontains=query
+        ).first()
+
+        if selected_patient:
+            # Dynamically calculate age on the fly
+            if selected_patient.date_of_birth:
+                selected_patient.patient_age = timezone.now().year - selected_patient.date_of_birth.year
+            else:
+                selected_patient.patient_age = "--"
+
+            # Pull the single latest triage record logged at the Vitals Station
+            latest_triage = NursingStationIntake.objects.filter(
+                patient=selected_patient,
+                profile=hospital_config
+            ).order_by('-recorded_at').first()
+
+
+    # 📥 PROCESS CLINICAL WORKSPACE MULTI-TAB ENGINE SUBMISSIONS (POST CHANNELS)
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+        patient_id = request.POST.get('patient_id')
+        patient_record = PatientEMRProfile.objects.filter(id=patient_id, profile=hospital_config).first()
+
+        # 🟢 PATHWAY A: INDEPENDENT SUB-TAB AJAX DISPATCH (Lab Only / Radiography Only / Pharmacy Only)
+        if action_type == 'ajax_dispatch_department' and patient_record:
+            dept = request.POST.get('dispatch_department', '').strip()
+            current_doctor = context.get('current_staff_card') or ClinicalStaffProfile.objects.filter(
+                profile=hospital_config, staff_functional_role='doctor'
+            ).first()
+
+            session_key = f"active_consult_id_{patient_record.id}"
+            draft_id = request.session.get(session_key)
+            consult_obj = DoctorConsultationSuite.objects.filter(
+                id=draft_id, profile=hospital_config, patient=patient_record
+            ).first() if draft_id else None
+
+            if not consult_obj:
+                vitals_to_link = latest_triage
+                if latest_triage and DoctorConsultationSuite.objects.filter(vitals_intake=latest_triage).exists():
+                    vitals_to_link = None
+                consult_obj = DoctorConsultationSuite.objects.create(
+                    profile=hospital_config,
+                    patient=patient_record,
+                    doctor=current_doctor,
+                    vitals_intake=vitals_to_link,
+                    chief_complaints_text="In-progress clinical consultation",
+                    history_of_present_illness="In-progress clinical consultation",
+                    past_medical_history="See profile extended history card indices summary",
+                    clinical_examination_notes="Consultation in progress...",
+                    icd10_diagnosis_heading="In-Progress Clinical Review",
+                    diagnostic_management_notes="Awaiting final case note commit.",
+                    ordered_investigations="",
+                    treatment_plan_summary=f"Authorized by Dr. {current_doctor.staff_full_name if current_doctor else 'Consultant'}",
+                    prescription_order_lines=""
+                )
+                request.session[session_key] = consult_obj.id
+
+            if dept == 'lab':
+                checked_test_ids = request.POST.getlist('ordered_investigation_ids')
+                urgency_level = request.POST.get('investigation_urgency_status', 'Normal').strip()
+                investigation_notes = request.POST.get('investigation_doctor_notes', '').strip()
+                matched_tests = DiagnosticTestCatalogMaster.objects.filter(id__in=checked_test_ids)
+                for test_item in matched_tests:
+                    LaboratoryRadiologyManifest.objects.create(
+                        profile=hospital_config,
+                        consultation=consult_obj,
+                        test_investigation_name=test_item.test_name,
+                        priority_tier=urgency_level.lower() if urgency_level else 'normal',
+                        operational_state='pending',
+                        is_critical_alert=False
+                    )
+                if matched_tests:
+                    summary = f"Urgency Protocol: {urgency_level}\nOrdered Panels:\n" + "\n".join(
+                        [f"• {t.test_name} ({t.test_category}) - ₦{t.base_price}" for t in matched_tests]
+                    )
+                    if investigation_notes:
+                        summary += f"\n\n[Clinical Indication Note]: {investigation_notes}"
+                    consult_obj.ordered_investigations = summary
+                    consult_obj.save(update_fields=['ordered_investigations'])
+                return JsonResponse({'status': 'success', 'message': f'{matched_tests.count()} Lab test(s) sent to Laboratory Desk!'})
+            elif dept == 'radiography':
+                selected_rad_ids = request.POST.getlist('ordered_radiography_ids[]')
+                rad_urgency = request.POST.get('radiography_urgency_tier', 'normal')
+                rad_clinical_note = request.POST.get('radiography_clinical_indication', '').strip()
+                sent_count = 0
+                for r_id in selected_rad_ids:
+                    rad_obj = RadiographyCatalogMaster.objects.filter(id=r_id, profile=hospital_config).first()
+                    if rad_obj:
+                        LaboratoryRadiologyManifest.objects.create(
+                            profile=hospital_config,
+                            consultation=consult_obj,
+                            test_investigation_name=f"[RAD] {rad_obj.scan_name}",
+                            priority_tier=rad_urgency.lower() if rad_urgency else 'normal',
+                            operational_state='pending',
+                            laboratory_findings_copy=rad_clinical_note,
+                            is_critical_alert=False
+                        )
+                        sent_count += 1
+                return JsonResponse({'status': 'success', 'message': f'{sent_count} scan(s) sent to Radiography Desk!'})
+
+
+            elif dept == 'pharmacy':
+
+                raw_rx_lines = request.POST.get('prescription_lines', '').strip()
+
+                prescription_doctor_notes = request.POST.get('prescription_doctor_instructions', '').strip()
+
+                sent_count = 0
+
+                for line in raw_rx_lines.splitlines():
+
+                    clean_line = line.strip().lstrip('•-* ').strip()
+
+                    if not clean_line or clean_line.startswith('['):
+                        continue
+
+                    drug_title = clean_line.split(' - ')[0].split('(')[0].strip()
+
+                    if drug_title:
+                        PharmacyDispensaryInventory.objects.create(
+
+                            profile=hospital_config,
+
+                            consultation=consult_obj,
+
+                            medication_brand_name=drug_title,
+
+                            dosage_frequency_copy=clean_line,
+
+                            quantity_to_dispense=1,
+
+                            is_dispensed_cleared=False
+
+                        )
+
+                        sent_count += 1
+
+                full_rx = raw_rx_lines
+
+                if prescription_doctor_notes:
+                    full_rx += f"\n[Administration Notes]:\n{prescription_doctor_notes}"
+
+                if full_rx:
+                    consult_obj.prescription_order_lines = full_rx
+
+                    consult_obj.save(update_fields=['prescription_order_lines'])
+
+                return JsonResponse(
+                    {'status': 'success', 'message': f'{sent_count} prescription(s) sent to Pharmacy Desk!'})
+
+            elif dept == 'admission':
+                ward_id = request.POST.get('ward_catalog_id')
+                bed_num = request.POST.get('assigned_bed_number', '').strip() or "Bed 01"
+                adm_reason = request.POST.get('admission_clinical_reason', '').strip() or "Inpatient clinical observation & care"
+                ward_obj = WardBedCatalogMaster.objects.filter(id=ward_id, profile=hospital_config).first()
+
+                if ward_obj:
+                    InpatientWardAdmission.objects.create(
+                        profile=hospital_config,
+                        patient=patient_record,
+                        admitting_clinician=current_doctor,
+                        ward_type_category=ward_obj.ward_category,
+                        ward_catalog=ward_obj,
+                        assigned_bed_number=bed_num,
+                        daily_rate_snapshot=ward_obj.daily_bed_rate,
+                        clinical_admission_reason=adm_reason,
+                        is_actively_occupied=True
+                    )
+
+                    adm_line = f"\n[Inpatient Admission]: {ward_obj.ward_name} ({ward_obj.get_ward_category_display()}) • Bed: {bed_num} • Rate: ₦{ward_obj.daily_bed_rate:,.0f}/day\nReason: {adm_reason}"
+                    consult_obj.diagnostic_management_notes = (consult_obj.diagnostic_management_notes or "") + adm_line
+                    consult_obj.save(update_fields=['diagnostic_management_notes'])
+
+                    return JsonResponse({
+                        'status': 'success',
+                        'message': f'Patient admitted to {ward_obj.ward_name} ({bed_num})!'
+                    })
+
+                return JsonResponse({'status': 'error', 'message': 'Please select a valid Ward or ICU unit.'}, status=400)
+
+            return JsonResponse({'status': 'error', 'message': 'Invalid department dispatch.'}, status=400)
+
+        # 🟢 PATHWAY B: FINAL SAVE CASE NOTE (Commits Full Clinical Notes & Clears Workspace)
+        if action_type == 'commit_consultation_sheet' or 'save_draft' in request.POST:
+            if patient_record:
+                # 1. Extract Clinical History
+                hist_pc = request.POST.get('history_presenting_complaint_chief', '').strip()
+                hist_hpc = request.POST.get('history_of_presenting_complaint', '').strip()
+                hist_pmh = request.POST.get('history_past_medical', '').strip()
+                hist_psh = request.POST.get('history_past_surgical', '').strip()
+                hist_drug = request.POST.get('history_drug_allergies', '').strip()
+                hist_social = request.POST.get('history_family_social', '').strip()
+
+                history_blocks = []
+                if hist_pc:
+                    history_blocks.append(f"Presenting Complaint: {hist_pc}")
+                if hist_hpc:
+                    history_blocks.append(f"History of Presenting Complaint: {hist_hpc}")
+                if hist_pmh:
+                    history_blocks.append(f"Past Medical History: {hist_pmh}")
+                if hist_psh:
+                    history_blocks.append(f"Past Surgical History: {hist_psh}")
+                if hist_drug:
+                    history_blocks.append(f"Drug History / Allergies: {hist_drug}")
+                if hist_social:
+                    history_blocks.append(f"Family / Social History: {hist_social}")
+                for key, value in request.POST.items():
+                    if key.startswith('custom_hist_') and value.strip():
+                        field_label = key.replace('custom_hist_custom_field_', '').replace('_', ' ').title()
+                        history_blocks.append(f"{field_label}: {value.strip()}")
+                compiled_clinical_history = "\n".join(history_blocks) if history_blocks else "No additional presenting history recorded."
+
+                # 2. Extract Systemic Examination
+                exam_findings_list = []
+                for field_key, label in [
+                    ('exam_general', 'General'), ('exam_heent', 'HEENT'), ('exam_chest', 'Chest / Respiratory'),
+                    ('exam_cvs', 'CVS / Cardiovascular'), ('exam_abdomen', 'Abdomen'),
+                    ('exam_neuro', 'Neurological'), ('exam_skin', 'Skin / Dermatological'),
+                    ('exam_musculoskeletal', 'Musculoskeletal')
+                ]:
+                    val = request.POST.get(field_key, '').strip()
+                    if val:
+                        exam_findings_list.append(f"{label}: {val}")
+                for key, value in request.POST.items():
+                    if key.startswith('custom_exam_') and value.strip():
+                        field_label = key.replace('custom_exam_custom_field_', '').replace('_', ' ').title()
+                        exam_findings_list.append(f"{field_label}: {value.strip()}")
+                compiled_examination_notes = "\n".join(exam_findings_list) if exam_findings_list else "General Examination unremarkable."
+
+                # 3. Extract Diagnosis
+                diag_title = request.POST.get('primary_diagnosis_title', '').strip()
+                diag_type = request.POST.get('diagnosis_type_status', 'confirmed').strip()
+                diag_severity = request.POST.get('diagnosis_severity_level', 'Moderate').strip()
+                diag_differentials = request.POST.get('differential_diagnoses_list', '').strip()
+                diag_reasoning = request.POST.get('diagnostic_clinical_reasoning_notes', '').strip()
+                diag_plan = request.POST.get('diagnostic_assessment_plan_summary', '').strip()
+                comorbidities_list = [v.strip() for k, v in request.POST.items() if k.startswith('secondary_diagnosis_') and v.strip()]
+
+                compiled_diagnosis_title = f"{diag_title or 'Routine Review'} ({diag_type.upper()} - {diag_severity})"
+                diag_components = []
+                if diag_reasoning:
+                    diag_components.append(f"[Reasoning]: {diag_reasoning}")
+                if diag_differentials:
+                    diag_components.append(f"[Differentials]:\n{diag_differentials}")
+                if diag_plan:
+                    diag_components.append(f"[Plan]:\n{diag_plan}")
+                if comorbidities_list:
+                    diag_components.append("[Co-existing Comorbidities]:\n• " + "\n• ".join(comorbidities_list))
+                compiled_management_directives = "\n\n".join(diag_components) if diag_components else "Routine outpatient clinical care protocols instituted."
+
+                # 4. Extract Lab Tests & Radiography Scans Separately
+                checked_test_ids = request.POST.getlist('ordered_investigation_ids')
+                urgency_level = request.POST.get('investigation_urgency_status', 'Normal').strip()
+                investigation_notes = request.POST.get('investigation_doctor_notes', '').strip()
+                matched_tests = DiagnosticTestCatalogMaster.objects.filter(
+                    id__in=checked_test_ids) if checked_test_ids else []
+
+                selected_rad_ids = request.POST.getlist('ordered_radiography_ids[]')
+                rad_urgency = request.POST.get('radiography_urgency_tier', 'normal')
+                rad_clinical_note = request.POST.get('radiography_clinical_indication', '').strip()
+                matched_rads = RadiographyCatalogMaster.objects.filter(id__in=selected_rad_ids,
+                                                                       profile=hospital_config) if selected_rad_ids else []
+
+                compiled_investigations_text = ""
+                if matched_tests:
+                    compiled_investigations_text = f"Laboratory Panels ({urgency_level}):\n" + "\n".join(
+                        [f"• {t.test_name} ({t.test_category}) - ₦{t.base_price}" for t in matched_tests]
+                    )
+                    if investigation_notes:
+                        compiled_investigations_text += f"\n[Lab Clinical Note]: {investigation_notes}"
+
+                compiled_radiography_text = ""
+                if matched_rads:
+                    compiled_radiography_text = f"Radiography & Imaging ({rad_urgency.upper()}):\n" + "\n".join(
+                        [f"• {r.scan_name} - ₦{r.scan_price}" for r in matched_rads]
+                    )
+                    if rad_clinical_note:
+                        compiled_radiography_text += f"\n[Clinical Indication]: {rad_clinical_note}"
+
+                # 5. Extract Prescriptions
+                checked_drug_ids = request.POST.getlist('ordered_prescription_drug_ids')
+                matched_drugs = DrugStockCatalogMaster.objects.filter(id__in=checked_drug_ids,
+                                                                      profile=hospital_config) if checked_drug_ids else []
+                rx_lines_list = []
+                for d in matched_drugs:
+                    rx_lines_list.append(
+                        f"• {d.drug_name} {d.strength or ''} ({d.dosage_form or 'Tablet'}) - ₦{d.price}".replace("  ",
+                                                                                                                 " "))
+                raw_rx_hidden = request.POST.get('prescription_lines', '').strip()
+                if not rx_lines_list and raw_rx_hidden:
+                    rx_lines_list = [ln.strip() for ln in raw_rx_hidden.splitlines() if ln.strip()]
+                rx_notes = request.POST.get('prescription_doctor_instructions', '').strip()
+                compiled_rx_text = "\n".join(rx_lines_list)
+                if compiled_rx_text and rx_notes:
+                    compiled_rx_text += f"\n[Administration Notes]: {rx_notes}"
+
+                current_doctor = context.get('current_staff_card') or ClinicalStaffProfile.objects.filter(
+                    profile=hospital_config, staff_functional_role='doctor'
+                ).first()
+
+                session_key = f"active_consult_id_{patient_record.id}"
+                draft_id = request.session.pop(session_key, None)
+                consult_obj = DoctorConsultationSuite.objects.filter(
+                    id=draft_id, profile=hospital_config, patient=patient_record
+                ).first() if draft_id else None
+
+                if consult_obj:
+                    consult_obj.doctor = current_doctor
+                    consult_obj.chief_complaints_text = hist_pc or "Outpatient clinical review"
+                    consult_obj.history_of_present_illness = compiled_clinical_history
+                    consult_obj.clinical_examination_notes = compiled_examination_notes
+                    consult_obj.icd10_diagnosis_heading = compiled_diagnosis_title
+                    consult_obj.diagnostic_management_notes = compiled_management_directives
+                    if compiled_investigations_text:
+                        consult_obj.ordered_investigations = compiled_investigations_text
+                    if compiled_radiography_text:
+                        consult_obj.systemic_review_notes = compiled_radiography_text
+                    if compiled_rx_text:
+                        consult_obj.prescription_order_lines = compiled_rx_text
+                    consult_obj.treatment_plan_summary = f"Medication regimen authorized by Dr. {current_doctor.staff_full_name if current_doctor else 'Consultant'}"
+                    consult_obj.save()
+                else:
+                    vitals_to_link = latest_triage
+                    if latest_triage and DoctorConsultationSuite.objects.filter(vitals_intake=latest_triage).exists():
+                        vitals_to_link = None
+                    consult_obj = DoctorConsultationSuite.objects.create(
+                        profile=hospital_config,
+                        patient=patient_record,
+                        doctor=current_doctor,
+                        vitals_intake=vitals_to_link,
+                        chief_complaints_text=hist_pc or "Outpatient clinical review",
+                        history_of_present_illness=compiled_clinical_history,
+                        past_medical_history=hist_pmh or "See clinical history notes",
+                        clinical_examination_notes=compiled_examination_notes,
+                        systemic_review_notes=compiled_radiography_text or "No radiography or imaging scans requested during this session.",
+                        icd10_diagnosis_heading=compiled_diagnosis_title,
+                        diagnostic_management_notes=compiled_management_directives,
+                        ordered_investigations=compiled_investigations_text or "No diagnostic investigations requested during this session.",
+                        treatment_plan_summary=f"Medication regimen authorized by Dr. {current_doctor.staff_full_name if current_doctor else 'Consultant'}",
+                        prescription_order_lines=compiled_rx_text or "No medications prescribed during this session."
+                    )
+
+                for test_item in matched_tests:
+                    if not LaboratoryRadiologyManifest.objects.filter(consultation=consult_obj,
+                                                                      test_investigation_name=test_item.test_name).exists():
+                        LaboratoryRadiologyManifest.objects.create(
+                            profile=hospital_config,
+                            consultation=consult_obj,
+                            test_investigation_name=test_item.test_name,
+                            priority_tier=urgency_level.lower() if urgency_level else 'normal',
+                            operational_state='pending',
+                            is_critical_alert=False
+                        )
+
+                for rad_obj in matched_rads:
+                    rad_tag = f"[RAD] {rad_obj.scan_name}"
+                    if not LaboratoryRadiologyManifest.objects.filter(consultation=consult_obj,
+                                                                      test_investigation_name=rad_tag).exists():
+                        LaboratoryRadiologyManifest.objects.create(
+                            profile=hospital_config,
+                            consultation=consult_obj,
+                            test_investigation_name=rad_tag,
+                            priority_tier=rad_urgency.lower() if rad_urgency else 'normal',
+                            operational_state='pending',
+                            laboratory_findings_copy=rad_clinical_note,
+                            is_critical_alert=False
+                        )
+
+                for d in matched_drugs:
+                    d_title = f"{d.drug_name} {d.strength or ''}".strip()
+                    if not PharmacyDispensaryInventory.objects.filter(consultation=consult_obj,
+                                                                      medication_brand_name=d_title).exists():
+                        PharmacyDispensaryInventory.objects.create(
+                            profile=hospital_config,
+                            consultation=consult_obj,
+                            medication_brand_name=d_title,
+                            dosage_frequency_copy=f"{d_title} ({d.dosage_form or 'Tablet'})",
+                            quantity_to_dispense=1,
+                            is_dispensed_cleared=False
+                        )
+
+            return redirect('doctor_consultation_view', slug=slug)
+
+    # ⏳ 3. LIVE CASE HISTORY LEDGER POPULATION
+    context['consultation_sheets'] = DoctorConsultationSuite.objects.filter(
+        profile=hospital_config
+    ).order_by('-consulted_at')
+
+    # Fetches active drug formulations for the Prescription dropdown selector
+    context['inventory_items_list'] = DrugStockCatalogMaster.objects.filter(profile=hospital_config)
+
+    # 🟢 CRITICAL SELECTION HOOK: Fetch and pass live laboratory test list catalog
+    context['available_lab_tests'] = DiagnosticTestCatalogMaster.objects.filter(profile=hospital_config)
+
+    context['radiography_catalog_list'] = RadiographyCatalogMaster.objects.filter(profile=hospital_config).order_by(
+        'scan_name')
+
+    context['ward_catalog_list'] = WardBedCatalogMaster.objects.filter(
+        profile=hospital_config, is_active=True
+    ).order_by('ward_category', 'ward_name')
+
+    # Map real-time telemetry variables to the template rendering context
+    context['selected_patient'] = selected_patient
+    context['latest_triage'] = latest_triage
+
+    return render(request, 'belmedicare/consultations.html', context)
+
+def laboratory_radiology_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        # 1. Dismiss / Remove Grouped Pending Lab Order Card via [×] Button
+        if action_type == 'dismiss_lab_order':
+            raw_ids = request.POST.get('dismiss_order_ids') or request.POST.get('dismiss_order_id', '')
+            id_list = [int(x) for x in raw_ids.split(',') if x.strip().isdigit()]
+            if id_list:
+                LaboratoryRadiologyManifest.objects.filter(
+                    id__in=id_list,
+                    profile=hospital_config,
+                    operational_state='pending'
+                ).delete()
+            return redirect('laboratory_radiology_view', slug=slug)
+
+        # 2. Save Captured Results as a Completed Record & Send Itemized Bill to Reception
+        elif action_type == 'save_laboratory_records':
+            raw_selected_ids = request.POST.get('selected_order_ids') or request.POST.get('selected_order_id', '')
+            id_list = [int(x) for x in raw_selected_ids.split(',') if x.strip().isdigit()]
+            selected_patient_id = request.POST.get('selected_patient_id')
+            test_ids = request.POST.getlist('captured_test_catalog_ids[]')
+            result_metrics = request.POST.getlist('captured_test_result_metrics[]')
+            result_units = request.POST.getlist('captured_test_units[]')
+            result_ranges = request.POST.getlist('captured_test_ranges[]')
+            result_statuses = request.POST.getlist('captured_test_statuses[]')
+            scientist_note = request.POST.get('scientist_clinical_narrative_notes', '').strip()
+            sample_collected = request.POST.get('sample_collected_flag') == 'on'
+
+            while len(result_units) < len(test_ids):
+                result_units.append('')
+            while len(result_ranges) < len(test_ids):
+                result_ranges.append('')
+            while len(result_statuses) < len(test_ids):
+                result_statuses.append('Normal')
+
+            compiled_lines = []
+            billed_test_items = []
+            total_lab_bill = 0.00
+            primary_test_name = "Laboratory Panel"
+
+            for idx, (t_id, res_val, unit_val, range_val, status_val) in enumerate(
+                    zip(test_ids, result_metrics, result_units, result_ranges, result_statuses)
+            ):
+                if t_id and res_val.strip():
+                    catalog_obj = DiagnosticTestCatalogMaster.objects.filter(id=t_id).first()
+                    t_name = catalog_obj.test_name if catalog_obj else "Diagnostic Test"
+                    t_cat = catalog_obj.get_test_category_display() if catalog_obj else "Pathology"
+                    t_price = float(catalog_obj.base_price) if (
+                            catalog_obj and getattr(catalog_obj, 'base_price', None)
+                    ) else 0.00
+
+                    if idx == 0:
+                        primary_test_name = t_name
+
+                    clean_unit = unit_val.strip() or "—"
+                    clean_range = range_val.strip() or (
+                        catalog_obj.normal_reference_range if catalog_obj and catalog_obj.normal_reference_range else "—")
+                    clean_status = status_val.strip() or "Normal"
+
+                    compiled_lines.append(
+                        f"• [{t_cat}] {t_name}: {res_val.strip()} {clean_unit} | Ref: {clean_range} | Status: {clean_status}"
+                    )
+                    billed_test_items.append(f"{t_name} - ₦{t_price:,.0f}")
+                    total_lab_bill += t_price
+
+            if sample_collected:
+                compiled_lines.append("• Sample Status: Collected & Verified")
+            if scientist_note:
+                compiled_lines.append(f"\n[Pathologist / Scientist Remarks]: {scientist_note}")
+
+            final_findings_text = "\n".join(compiled_lines) or "Laboratory test processed."
+
+            source_orders = LaboratoryRadiologyManifest.objects.filter(
+                id__in=id_list,
+                profile=hospital_config
+            ) if id_list else LaboratoryRadiologyManifest.objects.none()
+            first_source = source_orders.first()
+            target_consultation = first_source.consultation if first_source else None
+            priority_val = first_source.priority_tier if first_source else 'normal'
+
+            if not target_consultation and selected_patient_id:
+                target_consultation = DoctorConsultationSuite.objects.filter(
+                    profile=hospital_config,
+                    patient_id=selected_patient_id
+                ).order_by('-consulted_at').first()
+
+            if target_consultation and billed_test_items:
+                LaboratoryRadiologyManifest.objects.create(
+                    profile=hospital_config,
+                    consultation=target_consultation,
+                    test_investigation_name=primary_test_name,
+                    priority_tier=priority_val,
+                    operational_state='completed',
+                    laboratory_findings_copy=final_findings_text,
+                    processed_by=context.get('current_staff_card'),
+                    is_critical_alert=False
+                )
+
+                if target_consultation.patient:
+                    lab_summary_line = "Lab: " + " • ".join(billed_test_items)
+                    PatientBillingInvoice.objects.create(
+                        profile=hospital_config,
+                        patient=target_consultation.patient,
+                        invoice_description=lab_summary_line,
+                        bill_total_amount=total_lab_bill,
+                        invoice_state='unpaid'
+                    )
+
+                source_orders.filter(operational_state='pending').delete()
+
+            return redirect('laboratory_radiology_view', slug=slug)
+
+    # Fetch test inventory and ONLY active pending Lab orders (strictly excluding [RAD] scans)
+    pending_lab_qs = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='pending'
+    ).exclude(
+        test_investigation_name__startswith='[RAD]'
+    ).select_related('consultation__patient').order_by('-logged_at')
+
+    grouped_map = {}
+    for item in pending_lab_qs:
+        group_key = item.consultation_id or f"single_{item.id}"
+        if group_key not in grouped_map:
+            grouped_map[group_key] = {
+                'order_ids': [],
+                'first_order': item,
+                'patient': item.consultation.patient if item.consultation else None,
+                'priority_tier': item.priority_tier,
+                'logged_at': item.logged_at,
+                'test_names': [],
+            }
+        grouped_map[group_key]['order_ids'].append(str(item.id))
+        grouped_map[group_key]['test_names'].append(item.test_investigation_name)
+
+    grouped_lab_orders = []
+    for g in grouped_map.values():
+        g['order_ids_csv'] = ",".join(g['order_ids'])
+        g['test_names_pipe'] = "|".join(g['test_names'])
+        g['test_count'] = len(g['test_names'])
+        grouped_lab_orders.append(g)
+
+    context['available_lab_tests'] = DiagnosticTestCatalogMaster.objects.filter(profile=hospital_config)
+    context['grouped_lab_orders'] = grouped_lab_orders
+    context['laboratory_orders_list'] = pending_lab_qs
+
+    return render(request, 'belmedicare/laboratory.html', context)
+
+
+# =========================================================================
+# 🩻 DEDICATED RADIOGRAPHY ACCOUNT HUB & IMAGING WORKBENCH
+# =========================================================================
+def radiography_dashboard_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'radiography':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    now_local = timezone.localtime(timezone.now())
+    today_date = now_local.date()
+
+    rad_all = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        test_investigation_name__startswith='[RAD]'
+    )
+    daily_rad = rad_all.filter(logged_at__date=today_date)
+    monthly_rad = rad_all.filter(logged_at__year=now_local.year, logged_at__month=now_local.month)
+
+    daily_orders_count = daily_rad.count()
+    pending_scans = rad_all.filter(operational_state__in=['pending', 'processing']).count()
+    results_ready_count = daily_rad.filter(operational_state='completed').count()
+    monthly_orders_count = monthly_rad.count()
+
+    # Exact Radiography Billed Revenue from PatientBillingInvoice
+    rad_invoices = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_description__startswith='Radiography:'
+    )
+    daily_rad_income = rad_invoices.filter(
+        created_date__date=today_date
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    monthly_rad_income = rad_invoices.filter(
+        created_date__year=now_local.year,
+        created_date__month=now_local.month
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    context.update({
+        'daily_orders_count': daily_orders_count,
+        'pending_scans_count': pending_scans,
+        'results_ready_count': results_ready_count,
+        'monthly_orders_count': monthly_orders_count,
+        'daily_rad_income': f"{daily_rad_income:,.0f}",
+        'monthly_rad_income': f"{monthly_rad_income:,.0f}",
+    })
+    return render(request, 'belmedicare/radiography_dashboard.html', context)
+
+def radiography_workbench_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        if action_type == 'dismiss_rad_group':
+            order_ids_csv = request.POST.get('dismiss_order_ids', '')
+            id_list = [int(x) for x in order_ids_csv.split(',') if x.strip().isdigit()]
+            if id_list:
+                LaboratoryRadiologyManifest.objects.filter(
+                    id__in=id_list, profile=hospital_config, operational_state='pending'
+                ).delete()
+            return redirect('radiography_workbench_view', slug=slug)
+
+
+
+
+        elif action_type == 'save_radiography_records':
+
+            selected_order_ids_csv = request.POST.get('selected_order_ids', '')
+
+            id_list = [int(x) for x in selected_order_ids_csv.split(',') if x.strip().isdigit()]
+
+            scan_ids = request.POST.getlist('captured_scan_catalog_ids[]')
+
+            scan_modalities = request.POST.getlist('captured_scan_modalities[]')
+
+            scan_indications = request.POST.getlist('captured_scan_indications[]')
+
+            scan_techniques = request.POST.getlist('captured_scan_techniques[]')
+
+            scan_findings = request.POST.getlist('captured_scan_findings[]')
+
+            scan_impressions = request.POST.getlist('captured_scan_impressions[]')
+
+            while len(scan_modalities) < len(scan_ids):
+                scan_modalities.append('Digital Radiography (DR)')
+
+            while len(scan_indications) < len(scan_ids):
+                scan_indications.append('')
+
+            while len(scan_techniques) < len(scan_ids):
+                scan_techniques.append('')
+
+            while len(scan_impressions) < len(scan_ids):
+                scan_impressions.append('')
+
+            source_orders = LaboratoryRadiologyManifest.objects.filter(
+
+                id__in=id_list, profile=hospital_config
+
+            ) if id_list else LaboratoryRadiologyManifest.objects.none()
+
+            first_source = source_orders.first()
+
+            target_consultation = first_source.consultation if first_source else None
+
+            scan_blocks = []
+
+            exam_titles = []
+
+            billed_scan_items = []
+
+            total_rad_bill = 0.00
+
+            if target_consultation:
+
+                for idx, (s_id, mod_val, ind_val, tech_val, find_val, imp_val) in enumerate(
+
+                        zip(scan_ids, scan_modalities, scan_indications, scan_techniques, scan_findings,
+                            scan_impressions)
+
+                ):
+
+                    if not s_id:
+                        continue
+
+                    cat_obj = RadiographyCatalogMaster.objects.filter(id=s_id).first()
+
+                    s_name = cat_obj.scan_name if cat_obj else "Imaging Scan"
+
+                    s_price = float(cat_obj.scan_price) if cat_obj else 0.00
+
+                    clean_mod = mod_val.strip() or "Digital Radiography (DR)"
+
+                    clean_ind = ind_val.strip() or "Diagnostic imaging evaluation."
+
+                    clean_tech = tech_val.strip() or "Standard diagnostic imaging acquisition protocol."
+
+                    clean_imp = imp_val.strip() or "No acute abnormality identified."
+
+                    finding_bullets = []
+
+                    for fl in (find_val.strip() or "Normal study.").splitlines():
+
+                        fl_clean = fl.strip().lstrip('•-* ').strip()
+
+                        if fl_clean:
+                            finding_bullets.append(f"• {fl_clean}")
+
+                    block_txt = (
+
+                            f"[Modality]: {clean_mod}\n"
+
+                            f"[Examination]: {s_name}\n"
+
+                            f"[Clinical Indication]: {clean_ind}\n"
+
+                            f"[Technique]: {clean_tech}\n"
+
+                            f"[Findings]:\n" + (
+                                "\n".join(finding_bullets) if finding_bullets else "• Normal study.") + "\n"
+
+                                                                                                        f"[Impression]: {clean_imp}"
+
+                    )
+
+                    scan_blocks.append(block_txt)
+
+                    exam_titles.append(s_name)
+
+                    billed_scan_items.append(f"{s_name} - ₦{s_price:,.0f}")
+
+                    total_rad_bill += s_price
+
+                if scan_blocks:
+
+                    combined_title = "[RAD] " + ", ".join(exam_titles)
+
+                    LaboratoryRadiologyManifest.objects.create(
+
+                        profile=hospital_config,
+
+                        consultation=target_consultation,
+
+                        test_investigation_name=combined_title,
+
+                        priority_tier=first_source.priority_tier if first_source else 'normal',
+
+                        operational_state='completed',
+
+                        laboratory_findings_copy="\n===SCAN_BREAK===\n".join(scan_blocks),
+
+                        processed_by=context.get('current_staff_card'),
+
+                        is_critical_alert=False
+
+                    )
+
+                    if target_consultation.patient:
+                        PatientBillingInvoice.objects.create(
+
+                            profile=hospital_config,
+
+                            patient=target_consultation.patient,
+
+                            invoice_description="Radiography: " + " • ".join(billed_scan_items),
+
+                            bill_total_amount=total_rad_bill,
+
+                            invoice_state='unpaid'
+
+                        )
+
+                    source_orders.filter(operational_state='pending').delete()
+
+            return redirect('radiography_workbench_view', slug=slug)
+
+    pending_rad_qs = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='pending',
+        test_investigation_name__startswith='[RAD]'
+    ).select_related('consultation__patient', 'consultation__doctor').order_by('-logged_at')
+
+    today = timezone.localtime(timezone.now()).date()
+    grouped_map = {}
+    for item in pending_rad_qs:
+        group_key = item.consultation_id or f"single_{item.id}"
+        clean_scan = item.test_investigation_name.replace('[RAD]', '').strip()
+        if group_key not in grouped_map:
+            pat = item.consultation.patient if item.consultation else None
+            age_str = "N/A"
+            if pat and pat.date_of_birth:
+                years = today.year - pat.date_of_birth.year - (
+                            (today.month, today.day) < (pat.date_of_birth.month, pat.date_of_birth.day))
+                age_str = f"{years} yrs"
+            grouped_map[group_key] = {
+                'order_ids': [],
+                'patient': pat,
+                'patient_age': age_str,
+                'doctor': item.consultation.doctor if item.consultation else None,
+                'priority_tier': item.priority_tier,
+                'clinical_note': item.laboratory_findings_copy or '',
+                'scan_names': [],
+            }
+
+        grouped_map[group_key]['order_ids'].append(str(item.id))
+        grouped_map[group_key]['scan_names'].append(clean_scan)
+        if not grouped_map[group_key]['clinical_note'] and item.laboratory_findings_copy:
+            grouped_map[group_key]['clinical_note'] = item.laboratory_findings_copy
+
+    grouped_rad_orders = []
+    for g in grouped_map.values():
+        g['order_ids_csv'] = ",".join(g['order_ids'])
+        g['scan_names_pipe'] = "|".join(g['scan_names'])
+        g['scan_count'] = len(g['scan_names'])
+        grouped_rad_orders.append(g)
+
+    context['available_rad_scans'] = RadiographyCatalogMaster.objects.filter(profile=hospital_config).order_by('scan_name')
+    context['grouped_rad_orders'] = grouped_rad_orders
+    return render(request, 'belmedicare/radiography.html', context)
+
+# =========================================================================
+# =========================================================================
+# 💊 PHARMACY DISPENSARY & AUTO-BILLING WORKBENCH VIEW (ZERO DUPLICATION)
+# =========================================================================
+def pharmacy_inventory_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        # 1. Dismiss / Remove ONLY Un-Dispensed Queue Card via [×] Button
+        if action_type == 'dismiss_pharmacy_order':
+            dismiss_consult_id = request.POST.get('dismiss_consultation_id')
+            dismiss_order_id = request.POST.get('dismiss_order_id')
+            if dismiss_consult_id:
+                PharmacyDispensaryInventory.objects.filter(
+                    consultation_id=dismiss_consult_id,
+                    profile=hospital_config,
+                    is_dispensed_cleared=False
+                ).delete()
+            elif dismiss_order_id:
+                PharmacyDispensaryInventory.objects.filter(
+                    id=dismiss_order_id,
+                    profile=hospital_config,
+                    is_dispensed_cleared=False
+                ).delete()
+            return redirect('pharmacy_inventory_view', slug=slug)
+
+        # 2. Dispense All Drugs in Card, Deduct Stock & Send Bill Card to Reception
+        elif action_type == 'dispense_and_deduct_stock':
+            selected_consult_id = request.POST.get('selected_consultation_id')
+            selected_patient_id = request.POST.get('selected_patient_id')
+            catalog_ids = request.POST.getlist('dispense_drug_catalog_ids[]')
+            drug_names = request.POST.getlist('dispense_drug_names[]')
+            quantities = request.POST.getlist('dispense_quantities[]')
+
+            pharmacist_staff = context.get('current_staff_card')
+            target_consultation = None
+
+            if selected_consult_id:
+                target_consultation = DoctorConsultationSuite.objects.filter(
+                    id=selected_consult_id,
+                    profile=hospital_config
+                ).first()
+
+            if not target_consultation and selected_patient_id:
+                target_consultation = DoctorConsultationSuite.objects.filter(
+                    profile=hospital_config,
+                    patient_id=selected_patient_id
+                ).order_by('-consulted_at').first()
+
+            # Pad catalog_ids safely if shorter than drug_names
+            while len(catalog_ids) < len(drug_names):
+                catalog_ids.append('')
+
+            billed_pharmacy_items = []
+            total_pharmacy_bill = 0.00
+
+            # Update existing rows in place & deduct stock cleanly without creating duplicates
+            for cat_id, d_name, qty_str in zip(catalog_ids, drug_names, quantities):
+                clean_name = (d_name or '').replace(' None', '').replace('None', '').strip()
+
+                if not clean_name:
+                    continue
+
+                try:
+                    qty_num = max(1, int(qty_str))
+                except (ValueError, TypeError):
+                    qty_num = 1
+
+                base_name = clean_name.split()[0]
+
+                # Check if an un-dispensed row already exists for this drug in this consultation
+                existing_rows = PharmacyDispensaryInventory.objects.filter(
+                    profile=hospital_config,
+                    consultation=target_consultation,
+                    medication_brand_name__icontains=base_name,
+                    is_dispensed_cleared=False
+                ) if target_consultation else PharmacyDispensaryInventory.objects.none()
+
+                if existing_rows.exists():
+                    existing_rows.update(
+                        quantity_to_dispense=qty_num,
+                        is_dispensed_cleared=True,
+                        pharmacist_on_duty=pharmacist_staff
+                    )
+                elif cat_id and target_consultation:
+                    # Only create a new row if the pharmacist explicitly added a brand-new Walk-In OTC drug
+                    PharmacyDispensaryInventory.objects.create(
+                        profile=hospital_config,
+                        consultation=target_consultation,
+                        medication_brand_name=clean_name,
+                        dosage_frequency_copy="Walk-In OTC Dispensed",
+                        quantity_to_dispense=qty_num,
+                        is_dispensed_cleared=True,
+                        pharmacist_on_duty=pharmacist_staff
+                    )
+
+                # Deduct dispensed quantity from DrugStockCatalogMaster & calculate real price
+                drug_stock_obj = None
+                if cat_id:
+                    drug_stock_obj = DrugStockCatalogMaster.objects.filter(id=cat_id, profile=hospital_config).first()
+                if not drug_stock_obj and base_name:
+                    drug_stock_obj = DrugStockCatalogMaster.objects.filter(
+                        profile=hospital_config,
+                        drug_name__icontains=base_name
+                    ).first()
+
+                unit_price = 0.00
+                if drug_stock_obj:
+                    unit_price = float(drug_stock_obj.price) if getattr(drug_stock_obj, 'price', None) else 0.00
+                    drug_stock_obj.stock_quantity = max(0, drug_stock_obj.stock_quantity - qty_num)
+                    drug_stock_obj.save()
+
+                line_subtotal = unit_price * qty_num
+                total_pharmacy_bill += line_subtotal
+                billed_pharmacy_items.append(f"{clean_name} x{qty_num} - ₦{line_subtotal:,.0f}")
+
+            # Ensure all remaining items in this consultation are marked cleared
+            if selected_consult_id:
+                PharmacyDispensaryInventory.objects.filter(
+                    consultation_id=selected_consult_id,
+                    profile=hospital_config,
+                    is_dispensed_cleared=False
+                ).update(is_dispensed_cleared=True, pharmacist_on_duty=pharmacist_staff)
+
+            # Dispatch confirmed Pharmacy Bill Card straight to Reception's Bill Queue
+            if target_consultation and target_consultation.patient and billed_pharmacy_items:
+                pharm_summary_line = "Pharmacy: " + " • ".join(billed_pharmacy_items)
+                PatientBillingInvoice.objects.create(
+                    profile=hospital_config,
+                    patient=target_consultation.patient,
+                    invoice_description=pharm_summary_line,
+                    bill_total_amount=total_pharmacy_bill,
+                    invoice_state='unpaid'
+                )
+
+            return redirect('pharmacy_inventory_view', slug=slug)
+
+    # 🟢 GROUP ONLY UN-DISPENSED PRESCRIPTION ITEMS INTO ONE CARD PER CONSULTATION VISIT
+    import json
+    orders_qs = PharmacyDispensaryInventory.objects.filter(
+        profile=hospital_config,
+        is_dispensed_cleared=False
+    ).order_by('-issued_at')
+    grouped_map = {}
+
+    for order in orders_qs:
+        group_key = f"consult_{order.consultation_id}" if order.consultation_id else f"single_{order.id}"
+
+        base_drug_title = order.medication_brand_name.split()[0] if order.medication_brand_name else ""
+        matched_stock = DrugStockCatalogMaster.objects.filter(
+            profile=hospital_config,
+            drug_name__icontains=base_drug_title
+        ).first() if base_drug_title else None
+
+        unit_price = int(matched_stock.price) if matched_stock else 0
+        stock_qty = matched_stock.stock_quantity if matched_stock else 0
+
+        item_payload = {
+            'order_id': order.id,
+            'drug_name': order.medication_brand_name,
+            'unit_price': unit_price,
+            'qty': order.quantity_to_dispense,
+            'stock': stock_qty,
+        }
+
+        if group_key not in grouped_map:
+            grouped_map[group_key] = {
+                'consultation_id': order.consultation_id or '',
+                'first_order_id': order.id,
+                'patient': order.consultation.patient if order.consultation else None,
+                'doctor': order.consultation.doctor if order.consultation else None,
+                'is_dispensed_cleared': order.is_dispensed_cleared,
+                'items': [item_payload],
+            }
+        else:
+            grouped_map[group_key]['items'].append(item_payload)
+
+    grouped_cards = []
+    for g in grouped_map.values():
+        g['items_json'] = json.dumps(g['items'])
+        g['drug_count'] = len(g['items'])
+        grouped_cards.append(g)
+
+    today_date = timezone.now().date()
+    dispensed_today_qs = PharmacyDispensaryInventory.objects.filter(
+        profile=hospital_config,
+        is_dispensed_cleared=True,
+        issued_at__date=today_date
+    )
+    dispensed_today_orders = len(set(
+        (x.consultation_id, (x.medication_brand_name or "").split()[0].lower())
+        for x in dispensed_today_qs if x.medication_brand_name
+    ))
+
+    context['pharmacy_orders_list'] = grouped_cards
+    context['available_drugs_catalog'] = DrugStockCatalogMaster.objects.filter(profile=hospital_config).order_by('drug_name')
+    context['pending_queue_count'] = len(grouped_cards)
+    context['dispensed_today_count'] = dispensed_today_orders
+
+    return render(request, 'belmedicare/pharmacy.html', context)
+
+
+
+# =========================================================================
+# 🩻 ADMIN RADIOGRAPHY & IMAGING MENU REGISTRY
+# =========================================================================
+def radiography_catalog_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        if action_type == 'add_radiography_scan':
+            scan_name = request.POST.get('scan_name', '').strip()
+            modality_type = request.POST.get('modality_type', 'xray')
+            scan_price_raw = request.POST.get('scan_price', '0')
+            try:
+                scan_price = float(scan_price_raw)
+            except ValueError:
+                scan_price = 0.00
+
+            if scan_name:
+                RadiographyCatalogMaster.objects.create(
+                    profile=hospital_config,
+                    scan_name=scan_name,
+                    modality_type=modality_type,
+                    scan_price=scan_price
+                )
+            return redirect('radiography_catalog_view', slug=slug)
+
+        elif action_type == 'delete_radiography_scan':
+            scan_id = request.POST.get('scan_id')
+            if scan_id:
+                RadiographyCatalogMaster.objects.filter(id=scan_id, profile=hospital_config).delete()
+            return redirect('radiography_catalog_view', slug=slug)
+
+    scans_qs = RadiographyCatalogMaster.objects.filter(profile=hospital_config).order_by('scan_name')
+    total_scans = scans_qs.count()
+    xray_count = scans_qs.filter(modality_type='xray').count()
+    ultrasound_count = scans_qs.filter(modality_type='ultrasound').count()
+    total_catalog_value = sum(float(s.scan_price) for s in scans_qs)
+
+    context['radiography_scans_list'] = scans_qs
+    context['total_scans_count'] = total_scans
+    context['xray_scans_count'] = xray_count
+    context['ultrasound_scans_count'] = ultrasound_count
+    context['total_scans_value'] = total_catalog_value
+
+    return render(request, 'belmedicare/radiography_catalog.html', context)
+
+
+def ward_inventory_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        if action_type == 'add_ward':
+            ward_name = request.POST.get('ward_name', '').strip()
+            ward_category = request.POST.get('ward_category', 'general').strip()
+            daily_rate = request.POST.get('daily_bed_rate', '0').strip() or '0'
+            total_beds = request.POST.get('total_beds', '10').strip() or '10'
+            if ward_name:
+                WardBedCatalogMaster.objects.create(
+                    profile=hospital_config,
+                    ward_name=ward_name,
+                    ward_category=ward_category,
+                    daily_bed_rate=daily_rate,
+                    total_beds=int(total_beds),
+                    is_active=True
+                )
+            return redirect('ward_inventory_view', slug=slug)
+
+        elif action_type == 'edit_ward':
+            w_id = request.POST.get('ward_id')
+            ward_obj = WardBedCatalogMaster.objects.filter(id=w_id, profile=hospital_config).first()
+            if ward_obj:
+                ward_obj.ward_name = request.POST.get('ward_name', ward_obj.ward_name).strip()
+                ward_obj.ward_category = request.POST.get('ward_category', ward_obj.ward_category).strip()
+                ward_obj.daily_bed_rate = request.POST.get('daily_bed_rate', ward_obj.daily_bed_rate)
+                ward_obj.total_beds = int(request.POST.get('total_beds', ward_obj.total_beds) or ward_obj.total_beds)
+                ward_obj.save()
+            return redirect('ward_inventory_view', slug=slug)
+
+        elif action_type == 'delete_ward':
+            w_id = request.POST.get('ward_id')
+            WardBedCatalogMaster.objects.filter(id=w_id, profile=hospital_config).delete()
+            return redirect('ward_inventory_view', slug=slug)
+
+    wards_qs = WardBedCatalogMaster.objects.filter(profile=hospital_config).order_by('ward_category', 'ward_name')
+    for w in wards_qs:
+        occupied = InpatientWardAdmission.objects.filter(
+            profile=hospital_config, ward_catalog=w, is_actively_occupied=True
+        ).count()
+        w.occupied_count = occupied
+        w.available_count = max(0, w.total_beds - occupied)
+
+    context['total_bed_capacity'] = sum(w.total_beds for w in wards_qs)
+    context['wards_list'] = wards_qs
+    context['wards_list'] = wards_qs
+    context['ward_categories'] = WardBedCatalogMaster.WARD_CATEGORIES
+    return render(request, 'belmedicare/ward_inventory.html', context)
+
+
+# =========================================================================
+# 💳 CENTRAL BILLING DESK & MULTI-CARD RECEIPT MERGE CONTROLLER
+# =========================================================================
+def billing_ledger_view(request, slug=None):
+    """💳 BILLING & CASHIER COCKPIT: Receives confirmed Lab & Pharmacy bills and merges into receipts"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    # ⚡ HANDLE POST ACTIONS (Add Consultation/Card Fee, Mark Paid, Mark Unpaid)
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        # A. Add Hospital Services (Consultation, Card, Ward, Emergency & Custom Services)
+        if action_type == 'add_front_desk_fee':
+            patient_id = request.POST.get('target_patient_id')
+            patient_obj = PatientEMRProfile.objects.filter(id=patient_id, profile=hospital_config).first()
+
+            service_names = request.POST.getlist('hospital_service_names[]')
+            service_prices = request.POST.getlist('hospital_service_prices[]')
+            service_qtys = request.POST.getlist('hospital_service_qtys[]')
+
+            billed_lines = []
+            total_service_bill = 0.00
+
+            for s_name, s_price_raw, s_qty_raw in zip(service_names, service_prices, service_qtys):
+                clean_name = (s_name or '').strip()
+                if not clean_name:
+                    continue
+                try:
+                    unit_price = float(s_price_raw or 0)
+                except ValueError:
+                    unit_price = 0.00
+                try:
+                    qty = max(1, int(s_qty_raw or 1))
+                except ValueError:
+                    qty = 1
+
+                if unit_price > 0:
+                    line_total = unit_price * qty
+                    total_service_bill += line_total
+                    label_with_qty = f"{clean_name} x{qty}" if qty > 1 else clean_name
+                    billed_lines.append(f"{label_with_qty} - ₦{line_total:,.0f}")
+
+            # Backwards-compatible fallback if single fee fields were submitted
+            if not billed_lines:
+                single_type = request.POST.get('fee_category')
+                try:
+                    single_amt = float(request.POST.get('fee_amount', '0') or 0)
+                except ValueError:
+                    single_amt = 0.00
+                if single_type and single_amt > 0:
+                    billed_lines.append(f"{single_type} - ₦{single_amt:,.0f}")
+                    total_service_bill = single_amt
+
+            if patient_obj and billed_lines and total_service_bill > 0:
+                PatientBillingInvoice.objects.create(
+                    profile=hospital_config,
+                    patient=patient_obj,
+                    invoice_description="Ward & Emergency: " + " • ".join(billed_lines),
+                    bill_total_amount=total_service_bill,
+                    invoice_state='unpaid',
+                    cashier_staff=context.get('current_staff_card')
+                )
+
+            return redirect('billing_ledger_view', slug=slug)
+
+        elif action_type == 'delete_single_billing_invoice':
+            del_id = request.POST.get('delete_invoice_id')
+            if del_id and del_id.isdigit():
+                PatientBillingInvoice.objects.filter(
+                    id=int(del_id),
+                    profile=hospital_config
+                ).delete()
+            return redirect('billing_ledger_view', slug=slug)
+
+
+        # B. Mark Selected Invoice Card(s) as PAID
+        elif action_type == 'mark_invoices_paid':
+            raw_ids = request.POST.get('selected_invoice_ids', '')
+            id_list = [int(x) for x in raw_ids.split(',') if x.strip().isdigit()]
+            if id_list:
+                PatientBillingInvoice.objects.filter(
+                    id__in=id_list,
+                    profile=hospital_config
+                ).update(
+                    invoice_state='paid',
+                    cashier_staff=context.get('current_staff_card')
+                )
+            return redirect('billing_ledger_view', slug=slug)
+
+        # C. Mark Selected Invoice Card(s) as UNPAID
+        elif action_type == 'mark_invoices_unpaid':
+            raw_ids = request.POST.get('selected_invoice_ids', '')
+            id_list = [int(x) for x in raw_ids.split(',') if x.strip().isdigit()]
+            if id_list:
+                PatientBillingInvoice.objects.filter(
+                    id__in=id_list,
+                    profile=hospital_config
+                ).update(invoice_state='unpaid')
+            return redirect('billing_ledger_view', slug=slug)
+
+    # 📦 PREPARE QUEUE CARDS FOR TEMPLATE
+    import json
+    invoices_qs = PatientBillingInvoice.objects.filter(profile=hospital_config).select_related('patient').order_by('-id')
+    bill_cards = []
+
+    for inv in invoices_qs:
+        pt = inv.patient
+        latest_consult = DoctorConsultationSuite.objects.filter(
+            profile=hospital_config,
+            patient=pt
+        ).select_related('doctor').order_by('-consulted_at').first()
+
+        doctor_name = f"Dr. {latest_consult.doctor.staff_full_name}" if (latest_consult and latest_consult.doctor) else "Duty Physician"
+        is_hmo = (pt.account_type or '').lower() == 'hmo'
+        hmo_label = f"HMO \u2022 {pt.hmo_provider_name or 'Insured'}" if is_hmo else "Private"
+
+        desc = (inv.invoice_description or "Clinical Service").replace(" None", "")
+
+        category = "front_desk"
+        if desc.startswith("Lab:"):
+            category = "lab"
+        elif desc.startswith("Pharmacy:"):
+            category = "pharmacy"
+        elif desc.startswith("Radiography:"):
+            category = "radiography"
+
+        card_payload = {
+            'invoice_id': inv.id,
+            'patient_id': pt.id,
+            'patient_name': pt.patient_full_name,
+            'folder_number': pt.folder_number,
+            'age': getattr(pt, 'age', 'N/A'),
+            'gender': getattr(pt, 'gender', 'N/A'),
+            'visit_date': inv.created_date.strftime("%d %b %Y \u2022 %I:%M %p") if inv.created_date else "Today",
+            'is_hmo': is_hmo,
+            'hmo_label': hmo_label,
+            'hmo_provider': pt.hmo_provider_name or "HMO",
+            'doctor_name': doctor_name,
+            'service_description': desc,
+            'category': category,
+            'amount': float(inv.bill_total_amount),
+            'invoice_state': inv.invoice_state,
+        }
+        card_payload['json_data'] = json.dumps(card_payload)
+        bill_cards.append(card_payload)
+
+    context['bill_cards_list'] = bill_cards
+    return render(request, 'belmedicare/billing.html', context)
+
+# =========================================================================
+# 🔒 EXTRA DESK CONTROLLERS FOR THE ADDITIONAL SIDEBAR NAVIGATION VIEWS
+# =========================================================================
+
+def doctor_roster_view(request, slug=None):
+    if not slug: slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    context['doctors_list'] = ClinicalStaffProfile.objects.filter(profile=hospital_config,
+                                                                  staff_functional_role='doctor')
+    return render(request, 'belmedicare/doctor_roster.html', context)
+
+
+def all_staff_view(request, slug=None):
+    if not slug: slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    context['all_staff_list'] = ClinicalStaffProfile.objects.filter(profile=hospital_config)
+    return render(request, 'belmedicare/all_staff.html', context)
+
+
+def appointments_manifest_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        # 1. Book New Appointment
+        if action_type == 'book_appointment':
+            patient_id = request.POST.get('patient_id')
+            doctor_id = request.POST.get('doctor_id')
+            date_str = request.POST.get('appointment_date', '').strip()
+            time_str = request.POST.get('time_slot_hour', '').strip()
+            reason_str = request.POST.get('visit_purpose_notes', '').strip() or "Routine checkup"
+
+            patient_obj = PatientEMRProfile.objects.filter(id=patient_id, profile=hospital_config).first()
+            doctor_obj = ClinicalStaffProfile.objects.filter(
+                id=doctor_id, profile=hospital_config, staff_functional_role='doctor'
+            ).first()
+
+            if patient_obj and doctor_obj and date_str and time_str:
+                from datetime import datetime
+                try:
+                    parsed_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+                except ValueError:
+                    parsed_date = timezone.localtime(timezone.now()).date()
+
+                parsed_time = None
+                for fmt in ("%I:%M %p", "%H:%M"):
+                    try:
+                        parsed_time = datetime.strptime(time_str, fmt).time()
+                        break
+                    except ValueError:
+                        continue
+
+                if parsed_time:
+                    DoctorAppointmentManifest.objects.create(
+                        profile=hospital_config,
+                        patient=patient_obj,
+                        assigned_clinician=doctor_obj,
+                        appointment_date=parsed_date,
+                        time_slot_hour=parsed_time,
+                        appointment_status='scheduled',
+                        visit_purpose_notes=reason_str
+                    )
+            return redirect(f"{request.path}?date={date_str}" if date_str else 'appointments_manifest_view')
+
+        # 2. Check-In Patient on Arrival
+        elif action_type == 'check_in_appointment':
+            app_id = request.POST.get('appointment_id')
+            date_str = request.POST.get('selected_date', '')
+            DoctorAppointmentManifest.objects.filter(
+                id=app_id, profile=hospital_config
+            ).update(appointment_status='checked_in')
+            return redirect(f"{request.path}?date={date_str}" if date_str else 'appointments_manifest_view')
+
+        # 3. Cancel / Remove Appointment
+        elif action_type == 'cancel_appointment':
+            app_id = request.POST.get('appointment_id')
+            date_str = request.POST.get('selected_date', '')
+            DoctorAppointmentManifest.objects.filter(
+                id=app_id, profile=hospital_config
+            ).update(appointment_status='cancelled')
+            return redirect(f"{request.path}?date={date_str}" if date_str else 'appointments_manifest_view')
+    if context.get('current_session_role') == 'doctor':
+        today_date = timezone.localtime(timezone.now()).date()
+        current_doctor = context.get('current_staff_card')
+
+        # Mark appointment as completed (moves to History) when Doctor clicks Start Consultation
+        start_appt_id = request.GET.get('start_appt')
+        if start_appt_id and start_appt_id.isdigit():
+            appt_obj = DoctorAppointmentManifest.objects.filter(
+                id=int(start_appt_id), profile=hospital_config
+            ).select_related('patient').first()
+            if appt_obj:
+                appt_obj.appointment_status = 'completed'
+                appt_obj.save(update_fields=['appointment_status'])
+                from urllib.parse import quote
+                return redirect(f"/belmedicare/{slug}/consultations/?q={quote(appt_obj.patient.folder_number)}")
+
+        doc_appts = DoctorAppointmentManifest.objects.filter(
+            profile=hospital_config,
+            appointment_date__gte=today_date
+        ).exclude(appointment_status='cancelled').select_related('patient', 'assigned_clinician').order_by('appointment_date', 'time_slot_hour')
+
+        if current_doctor:
+            doc_appts = doc_appts.filter(assigned_clinician=current_doctor)
+
+        active_count = 0
+        history_count = 0
+        for app in doc_appts:
+            if app.appointment_status == 'completed':
+                history_count += 1
+            else:
+                active_count += 1
+            triage = NursingStationIntake.objects.filter(
+                profile=hospital_config, patient=app.patient
+            ).order_by('-recorded_at').first()
+            app.latest_bp = triage.blood_pressure if (triage and triage.blood_pressure) else "--/--"
+            app.latest_temp = f"{triage.body_temperature_celsius}°C" if (triage and triage.body_temperature_celsius) else "--"
+            app.latest_weight = f"{triage.weight}kg" if (triage and triage.weight) else "--"
+
+        context['doctor_appointments_list'] = doc_appts
+        context['active_appts_count'] = active_count
+        context['history_appts_count'] = history_count
+        context['today_date'] = today_date
+        return render(request, 'belmedicare/doctor_appointments.html', context)
+
+    import json
+    today_date = timezone.localtime(timezone.now()).date()
+    selected_date_str = request.GET.get('date', '').strip() or today_date.strftime("%Y-%m-%d")
+
+    all_appointments = DoctorAppointmentManifest.objects.filter(
+        profile=hospital_config
+    ).exclude(
+        appointment_status='cancelled'
+    ).select_related('patient', 'assigned_clinician').order_by('appointment_date', 'time_slot_hour')
+
+    # Serialize appointments for live calendar highlights & booked slot detection
+    appointments_json_list = []
+    for app in all_appointments:
+        appointments_json_list.append({
+            'id': app.id,
+            'patient_name': app.patient.patient_full_name,
+            'folder_number': app.patient.folder_number,
+            'doctor_id': app.assigned_clinician.id,
+            'doctor_name': f"Dr. {app.assigned_clinician.staff_full_name}",
+            'date': app.appointment_date.strftime("%Y-%m-%d"),
+            'time_12h': app.time_slot_hour.strftime("%I:%M %p"),
+            'status': app.appointment_status,
+            'reason': app.visit_purpose_notes or "Routine checkup",
+        })
+
+    # Serialize patients with Folder ID + Age + Gender so duplicate names can be disambiguated cleanly
+    patients_qs = PatientEMRProfile.objects.filter(profile=hospital_config).order_by('patient_full_name')
+    patients_json_list = []
+    for pt in patients_qs:
+        age_str = f"{today_date.year - pt.date_of_birth.year} yrs" if pt.date_of_birth else "N/A"
+        patients_json_list.append({
+            'id': pt.id,
+            'name': pt.patient_full_name,
+            'folder': pt.folder_number,
+            'age': age_str,
+            'gender': pt.get_gender_display() if pt.gender else "N/A",
+            'phone': pt.patient_phone or "No phone",
+        })
+
+    context['doctors_list'] = ClinicalStaffProfile.objects.filter(
+        profile=hospital_config, staff_functional_role='doctor'
+    ).order_by('staff_full_name')
+    context['selected_date_str'] = selected_date_str
+    context['appointments_json'] = json.dumps(appointments_json_list)
+    context['patients_json'] = json.dumps(patients_json_list)
+    context['appointments_list'] = all_appointments.filter(appointment_date=selected_date_str)
+
+    return render(request, 'belmedicare/appointments_manifest.html', context)
+
+# =========================================================================
+# 💊 ADMINISTRATIVE PHARMACY HUB: CENTRAL DRUG STOCK INVENTORY CATALOG CONTROL
+# =========================================================================
+def drug_inventory_view(request, slug=None):
+    if not slug: slug = 'belmedicare'
+    # 🛑 FIREWALL PASSTHROUGH GATE: Validate custom isolated web sessions
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    # 📥 1. PROCESS INLINE CATALOG ACTIONS (POST CHANNELS)
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        # PATHWAY A: ADD NEW DRUG RECORD
+        if action_type == 'add_new_drug':
+            drug_name = request.POST.get('drug_name', '').strip()
+            category = request.POST.get('category')
+            dosage_form = request.POST.get('dosage_form', '').strip() or "Tablet"
+            strength = request.POST.get('strength', '').strip() or None
+            price_input = request.POST.get('price', '0.00').strip()
+            stock_input = request.POST.get('stock_quantity', '0').strip()
+            expiry_date = request.POST.get('expiry_date')
+            supplier = request.POST.get('supplier', '').strip() or None
+
+            try:
+                price = float(price_input)
+            except ValueError:
+                price = 0.00
+
+            try:
+                stock_quantity = int(stock_input)
+            except ValueError:
+                stock_quantity = 0
+
+            if drug_name and category and expiry_date:
+                DrugStockCatalogMaster.objects.create(
+                    profile=hospital_config,
+                    drug_name=drug_name,
+                    category=category,
+                    dosage_form=dosage_form,
+                    strength=strength,
+                    price=price,
+                    stock_quantity=stock_quantity,
+                    expiry_date=expiry_date,
+                    supplier=supplier
+                )
+            return redirect('drug_inventory_view', slug=slug)
+
+        # 🟢 PATHWAY B: UPDATE EXISTING DRUG STOCK AND PRICE TIERS (FIXED CRASH)
+        elif action_type == 'update_drug_item':
+            drug_id = request.POST.get('drug_id')
+            edit_price_input = request.POST.get('edit_price', '0.00').strip()
+            edit_stock_input = request.POST.get('edit_stock', '0').strip()
+
+            try:
+                edit_price = float(edit_price_input)
+            except ValueError:
+                edit_price = 0.00
+
+            try:
+                edit_stock = int(edit_stock_input)
+            except ValueError:
+                edit_stock = 0
+
+            # Commit updates directly to the targeted catalog row record
+            DrugStockCatalogMaster.objects.filter(
+                id=drug_id,
+                profile=hospital_config
+            ).update(
+                price=edit_price,
+                stock_quantity=edit_stock
+            )
+            return redirect('drug_inventory_view', slug=slug)
+
+    # 🗑️ 2. DELETION HANDLER SUB-ROUTING PIPELINE
+    delete_id = request.GET.get('delete_id')
+    if delete_id:
+        DrugStockCatalogMaster.objects.filter(id=delete_id, profile=hospital_config).delete()
+        return redirect('drug_inventory_view', slug=slug)
+
+    # 🔍 3. LIVE LEDGER FILTRATION ENGINES (GET SEARCH PATHWAYS)
+    query = request.GET.get('q', '').strip()
+    category_filter = request.GET.get('category', '').strip()
+
+    inventory_items = DrugStockCatalogMaster.objects.filter(profile=hospital_config)
+
+    if query:
+        inventory_items = inventory_items.filter(drug_name__icontains=query)
+    if category_filter:
+        inventory_items = inventory_items.filter(category=category_filter)
+
+    # 📊 4. COMPUTE MODERN ANALYTICS CARDS HIGHLIGHTS METRICS
+    all_drugs_catalog = DrugStockCatalogMaster.objects.filter(profile=hospital_config)
+
+    total_drugs_count = all_drugs_catalog.count()
+    low_stock_count = all_drugs_catalog.filter(stock_quantity__gt=0, stock_quantity__lt=150).count()
+    out_of_stock_count = all_drugs_catalog.filter(stock_quantity=0).count()
+
+    total_valuation = 0.00
+    for drug in all_drugs_catalog:
+        total_valuation += float(drug.price) * int(drug.stock_quantity)
+
+    context['analytics'] = {
+        'total_drugs': total_drugs_count,
+        'low_stock': low_stock_count,
+        'out_of_stock': out_of_stock_count,
+        'total_value': f"{total_valuation:,.2f}"
+    }
+
+    context['inventory_registry'] = inventory_items
+    return render(request, 'belmedicare/drug_inventory.html', context)
+
+
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+
+from django.contrib.auth import logout as django_logout
+
+def staff_profile_view(request, slug=None, staff_id=None):
+    """👤 STAFF PROFILE SETTINGS: View read-only role & edit name, age, sex, phone, and profile picture."""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    portal_username = request.session.get('portal_auth_user')
+    session_role = request.session.get('portal_auth_role', 'admin')
+
+    if staff_id and session_role == 'admin':
+        staff_card = get_object_or_404(ClinicalStaffProfile, id=staff_id, profile=hospital_config)
+        cred_obj = staff_card.portal_account
+    else:
+        cred_obj = WebPortalCredential.objects.filter(
+            profile=hospital_config,
+            portal_username=portal_username
+        ).first()
+
+        staff_card = context.get('current_staff_card')
+        if not staff_card and cred_obj:
+            staff_card, _ = ClinicalStaffProfile.objects.get_or_create(
+                profile=hospital_config,
+                portal_account=cred_obj,
+                defaults={
+                    'staff_full_name': portal_username,
+                    'staff_functional_role': cred_obj.portal_functional_role,
+                    'is_on_duty': True
+                }
+            )
+
+
+    profile_saved = False
+    if request.method == 'POST':
+        new_name = (request.POST.get('staff_full_name') or '').strip()
+        age_raw = (request.POST.get('staff_age') or '').strip()
+        new_sex = (request.POST.get('staff_gender') or '').strip()
+        new_phone = (request.POST.get('staff_phone') or '').strip()
+        uploaded_avatar = request.FILES.get('profile_picture_image')
+
+        if staff_card:
+            if new_name:
+                staff_card.staff_full_name = new_name
+            staff_card.staff_age = int(age_raw) if age_raw.isdigit() else None
+            staff_card.staff_gender = new_sex if new_sex in ('Male', 'Female') else None
+            staff_card.staff_phone = new_phone
+            staff_card.save()
+
+        if cred_obj and uploaded_avatar:
+            cred_obj.profile_picture_image = uploaded_avatar
+            cred_obj.save()
+
+        profile_saved = True
+
+    role_label = (
+        cred_obj.get_portal_functional_role_display()
+        if cred_obj else (staff_card.get_staff_functional_role_display() if staff_card else session_role.replace('_', ' ').title())
+    )
+
+    context.update({
+        'staff_card': staff_card,
+        'cred_obj': cred_obj,
+        'role_label': role_label,
+        'profile_saved': profile_saved,
+    })
+    return render(request, 'belmedicare/staff_profile.html', context)
+
+def admin_patient_portal_accounts_view(request, slug=None):
+    """❤️ ADMIN PATIENT PORTAL ACCOUNTS: Create & manage patient home-monitoring login credentials inside the app."""
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    if not hospital_config.allow_patient_portals:
+        return redirect('admin_dashboard_view', slug=slug)
+    feedback_msg = None
+
+    error_msg = None
+
+    if request.method == 'POST':
+        action = request.POST.get('portal_admin_action', '')
+        if action == 'create_or_update':
+            patient_id = request.POST.get('patient_id')
+            login_id = (request.POST.get('login_identifier') or '').strip()
+            pwd = (request.POST.get('portal_password') or '').strip()
+            doctor_id = request.POST.get('assigned_doctor_id')
+            instructions = (request.POST.get('doctor_home_instructions') or '').strip()
+
+            patient_obj = PatientEMRProfile.objects.filter(id=patient_id, profile=hospital_config).first()
+            doctor_obj = ClinicalStaffProfile.objects.filter(id=doctor_id, profile=hospital_config, staff_functional_role='doctor').first() if doctor_id else None
+
+            if not patient_obj or not login_id or not pwd:
+                error_msg = "Please select a patient, enter a Login ID / Phone Number, and set a password."
+            else:
+                conflict = PatientPortalAccount.objects.filter(
+                    profile=hospital_config,
+                    login_identifier__iexact=login_id
+                ).exclude(patient=patient_obj).exists()
+                if conflict:
+                    error_msg = f"Login ID '{login_id}' is already assigned to another patient."
+                else:
+                    PatientPortalAccount.objects.update_or_create(
+                        patient=patient_obj,
+                        defaults={
+                            'profile': hospital_config,
+                            'login_identifier': login_id,
+                            'portal_password': pwd,
+                            'assigned_doctor': doctor_obj,
+                            'doctor_home_instructions': instructions or "Record your morning and evening readings daily.",
+                            'is_active': True,
+                        }
+                    )
+                    feedback_msg = f"Patient portal account saved for {patient_obj.patient_full_name} (Login: {login_id})."
+
+        elif action == 'toggle_status':
+            acct_id = request.POST.get('account_id')
+            acct_obj = PatientPortalAccount.objects.filter(id=acct_id, profile=hospital_config).first()
+            if acct_obj:
+                acct_obj.is_active = not acct_obj.is_active
+                acct_obj.save()
+                feedback_msg = f"Updated portal access status for {acct_obj.patient.patient_full_name}."
+
+    existing_accounts = PatientPortalAccount.objects.filter(profile=hospital_config).select_related('patient', 'assigned_doctor')
+    patients_without_portal = PatientEMRProfile.objects.filter(profile=hospital_config).exclude(
+        id__in=existing_accounts.values_list('patient_id', flat=True)
+    ).order_by('patient_full_name')
+    all_patients = PatientEMRProfile.objects.filter(profile=hospital_config).order_by('patient_full_name')
+    doctors_list = ClinicalStaffProfile.objects.filter(profile=hospital_config, staff_functional_role='doctor').order_by('staff_full_name')
+
+    context.update({
+        'existing_accounts': existing_accounts,
+        'patients_without_portal': patients_without_portal,
+        'all_patients': all_patients,
+        'doctors_list': doctors_list,
+        'feedback_msg': feedback_msg,
+        'error_msg': error_msg,
+    })
+    return render(request, 'belmedicare/admin_patient_accounts.html', context)
+def _normalize_ng_whatsapp_phone(raw_phone):
+    """Formats Nigerian or international phone numbers into clean WhatsApp digits (e.g. 2349020425819)."""
+    digits = "".join(ch for ch in (raw_phone or "") if ch.isdigit())
+    if not digits:
+        return ""
+    if digits.startswith("0") and len(digits) == 11:
+        return "234" + digits[1:]
+    if len(digits) == 10 and digits[0] in ("7", "8", "9"):
+        return "234" + digits
+    return digits
+
+
+
+def run_groq_patient_vitals_analysis(hospital_config, patient_acct):
+    """🤖 GROQ AI CLINICAL MONITOR: Evaluates all 9 home vitals & alerts assigned Doctor on critical spikes"""
+    if not getattr(hospital_config, 'allow_ai_vitals_monitor', True):
+        return
+    import json
+
+    import urllib.request
+    from django.conf import settings
+
+    api_key = (getattr(hospital_config, 'groq_api_key', None) or '').strip()
+    if not api_key and getattr(hospital_config, 'tenant_identity_id', None):
+        other_prof = BelmedicareHospitalProfile.objects.filter(
+            tenant_identity_id=hospital_config.tenant_identity_id
+        ).exclude(groq_api_key__isnull=True).exclude(groq_api_key="").first()
+        if other_prof:
+            api_key = other_prof.groq_api_key.strip()
+    if not api_key:
+        api_key = (getattr(settings, 'GROQ_API_KEY', '') or '').strip()
+
+    patient = patient_acct.patient
+    logs = list(
+        PatientHomeVitalLog.objects.filter(patient=patient).order_by('-recorded_at')[:10]
+    )
+    if not logs:
+        return
+
+    chronological = list(reversed(logs))
+    history_lines = []
+    for item in chronological:
+        parts = [f"Date: {item.recorded_at.strftime('%Y-%m-%d %H:%M')}"]
+        if item.blood_sugar_mgdl is not None:
+            parts.append(f"Sugar={item.blood_sugar_mgdl} mg/dL")
+        if item.systolic_bp is not None and item.diastolic_bp is not None:
+            parts.append(f"BP={item.systolic_bp}/{item.diastolic_bp} mmHg")
+        if item.pulse_bpm is not None:
+            parts.append(f"Pulse={item.pulse_bpm} bpm")
+        if item.temperature_c is not None:
+            parts.append(f"Temp={item.temperature_c}°C")
+        if item.weight_kg is not None:
+            parts.append(f"Weight={item.weight_kg} kg")
+        if item.oxygen_saturation_pct is not None:
+            parts.append(f"SpO2={item.oxygen_saturation_pct}%")
+        if item.respiratory_rate is not None:
+            parts.append(f"Resp={item.respiratory_rate}/min")
+        if item.pain_level is not None:
+            parts.append(f"Pain={item.pain_level}/10")
+        if item.peak_flow_lmin is not None:
+            parts.append(f"PeakFlow={item.peak_flow_lmin} L/min")
+        if item.patient_note:
+            parts.append(f"Note='{item.patient_note}'")
+        history_lines.append(" | ".join(parts))
+
+    # Resolve latest non-empty reading per vital across logs
+    l_sugar = next((v.blood_sugar_mgdl for v in logs if v.blood_sugar_mgdl is not None), None)
+    l_bp = next((v for v in logs if v.systolic_bp is not None and v.diastolic_bp is not None), None)
+    l_pulse = next((v.pulse_bpm for v in logs if v.pulse_bpm is not None), None)
+    l_temp = next((v.temperature_c for v in logs if v.temperature_c is not None), None)
+    l_weight = next((v.weight_kg for v in logs if v.weight_kg is not None), None)
+    l_spo2 = next((v.oxygen_saturation_pct for v in logs if v.oxygen_saturation_pct is not None), None)
+    l_resp = next((v.respiratory_rate for v in logs if v.respiratory_rate is not None), None)
+    l_pain = next((v.pain_level for v in logs if v.pain_level is not None), None)
+    l_peak = next((v.peak_flow_lmin for v in logs if v.peak_flow_lmin is not None), None)
+
+    summary_items = [
+        {
+            "key": "sugar",
+            "label": "Blood Sugar",
+            "value": f"{l_sugar} mg/dL" if l_sugar is not None else "No data",
+            "status": ("High" if l_sugar >= 180 else ("Low" if l_sugar < 70 else "Normal")) if l_sugar is not None else "No data",
+            "is_abnormal": bool(l_sugar is not None and (l_sugar >= 180 or l_sugar < 70)),
+        },
+        {
+            "key": "bp",
+            "label": "Blood Pressure",
+            "value": f"{l_bp.systolic_bp}/{l_bp.diastolic_bp} mmHg" if l_bp else "No data",
+            "status": ("High" if (l_bp.systolic_bp >= 140 or l_bp.diastolic_bp >= 90) else ("Low" if l_bp.systolic_bp < 90 else "Normal")) if l_bp else "No data",
+            "is_abnormal": bool(l_bp and (l_bp.systolic_bp >= 140 or l_bp.diastolic_bp >= 90 or l_bp.systolic_bp < 90)),
+        },
+        {
+            "key": "pulse",
+            "label": "Heart Rate",
+            "value": f"{l_pulse} bpm" if l_pulse is not None else "No data",
+            "status": ("High" if l_pulse > 100 else ("Low" if l_pulse < 55 else "Normal")) if l_pulse is not None else "No data",
+            "is_abnormal": bool(l_pulse is not None and (l_pulse > 100 or l_pulse < 55)),
+        },
+        {
+            "key": "temp",
+            "label": "Temperature",
+            "value": f"{l_temp} °C" if l_temp is not None else "No data",
+            "status": ("High" if l_temp >= 38.0 else ("Low" if l_temp < 35.5 else "Normal")) if l_temp is not None else "No data",
+            "is_abnormal": bool(l_temp is not None and (l_temp >= 38.0 or l_temp < 35.5)),
+        },
+        {
+            "key": "weight",
+            "label": "Weight",
+            "value": f"{l_weight} kg" if l_weight is not None else "No data",
+            "status": "Stable" if l_weight is not None else "No data",
+            "is_abnormal": False,
+        },
+        {
+            "key": "spo2",
+            "label": "Oxygen Saturation",
+            "value": f"{l_spo2}%" if l_spo2 is not None else "No data",
+            "status": ("Low" if l_spo2 < 94 else "Normal") if l_spo2 is not None else "No data",
+            "is_abnormal": bool(l_spo2 is not None and l_spo2 < 94),
+        },
+        {
+            "key": "resp",
+            "label": "Respiratory Rate",
+            "value": f"{l_resp} /min" if l_resp is not None else "No data",
+            "status": ("Abnormal" if (l_resp > 22 or l_resp < 12) else "Normal") if l_resp is not None else "No data",
+            "is_abnormal": bool(l_resp is not None and (l_resp > 22 or l_resp < 12)),
+        },
+        {
+            "key": "pain",
+            "label": "Pain Level",
+            "value": f"{l_pain} / 10" if l_pain is not None else "No data",
+            "status": ("Severe" if l_pain >= 7 else ("Mild" if l_pain >= 4 else "Normal")) if l_pain is not None else "No data",
+            "is_abnormal": bool(l_pain is not None and l_pain >= 7),
+        },
+        {
+            "key": "peak",
+            "label": "Peak Flow",
+            "value": f"{l_peak} L/min" if l_peak is not None else "No data",
+            "status": ("Low" if l_peak < 300 else "Normal") if l_peak is not None else "No data",
+            "is_abnormal": bool(l_peak is not None and l_peak < 300),
+        },
+    ]
+
+    parsed_ai = None
+    if api_key:
+        prompt = (
+            "You are a clinical remote-monitoring AI assistant for a hospital EMR. "
+            "Review this patient's chronological home vital signs:\n"
+            + "\n".join(history_lines)
+            + "\n\nRespond ONLY with valid JSON (no markdown) using these exact keys:\n"
+            "{\n"
+            '  "alert_needed": true or false,\n'
+            '  "severity_level": "warning or critical",\n'
+            '  "doctor_clinical_summary": "1-2 concise clinical sentences for the Doctor explaining any abnormal spike or steady upward trend across days."\n'
+            "}"
+        )
+        payload = json.dumps({
+            "model": "llama-3.3-70b-versatile",
+            "messages": [
+                {"role": "system", "content": "Output strict JSON only."},
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": 0.2,
+            "max_tokens": 250
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://groq.com",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "BelmedicareHMS/1.0"
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                raw_data = json.loads(resp.read().decode("utf-8"))
+            choices_list = raw_data.get("choices") or []
+            if choices_list:
+                content = choices_list["message"]["content"].strip()
+                if content.startswith("```"):
+                    content = content.strip("`").replace("json", "", 1).strip()
+                parsed_ai = json.loads(content)
+        except Exception as exc:
+            print("GROQ AI WARNING:", exc)
+
+    if not parsed_ai:
+        abnormal_labels = [f"{x['label']} ({x['value']})" for x in summary_items if x["is_abnormal"]]
+        parsed_ai = {
+            "alert_needed": bool(abnormal_labels),
+            "severity_level": "critical" if len(abnormal_labels) >= 2 else "warning",
+            "doctor_clinical_summary": (
+                f"Home monitoring detected abnormal readings: {', '.join(abnormal_labels)}. Clinical review recommended."
+                if abnormal_labels else "Readings within routine home monitoring range."
+            )
+        }
+
+    # Save all 9 vital summaries onto PatientPortalAccount
+    patient_acct.ai_health_summary_json = json.dumps({"items": summary_items})
+    patient_acct.save(update_fields=["ai_health_summary_json"])
+
+    # If abnormal spike or rising trend detected, notify ONLY the Doctor
+    if parsed_ai.get("alert_needed"):
+        target_doc = patient_acct.assigned_doctor or ClinicalStaffProfile.objects.filter(
+            profile=hospital_config, staff_functional_role="doctor"
+        ).first()
+        severity = "critical" if parsed_ai.get("severity_level") == "critical" else "warning"
+        summary_msg = (parsed_ai.get("doctor_clinical_summary") or "Elevated home vital trend detected.").strip()
+
+        DoctorAIHealthAlert.objects.create(
+            profile=hospital_config,
+            patient=patient,
+            doctor=target_doc,
+            severity_level=severity,
+            ai_summary_text=summary_msg,
+            is_acknowledged=False
+        )
+
+
+
+
+
+def patient_portal_dashboard_view(request, slug=None):
+    """❤️ PATIENT HEALTH PORTAL COCKPIT: Home vitals upload, interactive graphs, lab/scan results & appointments."""
+    if not slug:
+        slug = 'belmedicare'
+
+    portal_id = request.session.get('patient_portal_id')
+    staff_role = request.session.get('portal_auth_role')
+    view_patient_id = request.GET.get('view_patient')
+
+    active_tenant = get_object_or_404(BelmedicareHospitalTenant, slug_name=slug)
+    hospital_config = BelmedicareHospitalProfile.objects.filter(
+        tenant_identity=active_tenant
+    ).exclude(hero_title="").first() or get_object_or_404(BelmedicareHospitalProfile, tenant_identity=active_tenant)
+
+    is_doctor_review = False
+    if view_patient_id and view_patient_id.isdigit() and 'portal_auth_user' in request.session and staff_role in (
+            'doctor', 'admin'):
+        target_pt = get_object_or_404(PatientEMRProfile, id=int(view_patient_id), profile=hospital_config)
+        patient_acct = PatientPortalAccount.objects.filter(patient=target_pt, profile=hospital_config).select_related(
+            'patient', 'assigned_doctor').first()
+        if not patient_acct:
+            patient_acct = PatientPortalAccount.objects.create(
+                profile=hospital_config,
+                patient=target_pt,
+                portal_username=target_pt.folder_number.lower().replace('/', '_'),
+                portal_password_hash="doctor_preview"
+            )
+        is_doctor_review = True
+    else:
+        if not portal_id:
+            return redirect('belmedicare_login_portal_view', slug=slug)
+        patient_acct = PatientPortalAccount.objects.filter(
+            id=portal_id,
+            profile=hospital_config,
+            is_active=True
+        ).select_related('patient', 'assigned_doctor').first()
+        if not patient_acct:
+            request.session.pop('patient_portal_id', None)
+            return redirect('belmedicare_login_portal_view', slug=slug)
+
+    patient = patient_acct.patient
+
+    vital_saved_msg = None
+
+    if request.method == 'POST':
+        patient_action = request.POST.get('patient_action', '')
+
+        if patient_action == 'upload_vitals':
+            sugar_raw = (request.POST.get('blood_sugar_mgdl') or '').strip()
+            sys_raw = (request.POST.get('systolic_bp') or '').strip()
+            dia_raw = (request.POST.get('diastolic_bp') or '').strip()
+            temp_raw = (request.POST.get('temperature_c') or '').strip()
+            pulse_raw = (request.POST.get('pulse_bpm') or '').strip()
+            weight_raw = (request.POST.get('weight_kg') or '').strip()
+            spo2_raw = (request.POST.get('oxygen_saturation_pct') or '').strip()
+            resp_raw = (request.POST.get('respiratory_rate') or '').strip()
+            pain_raw = (request.POST.get('pain_level') or '').strip()
+            peak_raw = (request.POST.get('peak_flow_lmin') or '').strip()
+            note_text = (request.POST.get('patient_note') or '').strip()
+
+            def _to_float(val):
+                try:
+                    return float(val) if val else None
+                except ValueError:
+                    return None
+
+            def _to_int(val):
+                try:
+                    return int(float(val)) if val else None
+                except ValueError:
+                    return None
+
+            sugar_val = _to_float(sugar_raw)
+            sys_val = _to_int(sys_raw)
+            dia_val = _to_int(dia_raw)
+            temp_val = _to_float(temp_raw)
+            pulse_val = _to_int(pulse_raw)
+            weight_val = _to_float(weight_raw)
+            spo2_val = _to_int(spo2_raw)
+            resp_val = _to_int(resp_raw)
+            pain_val = _to_int(pain_raw)
+            peak_val = _to_int(peak_raw)
+
+            all_vals = (sugar_val, sys_val, dia_val, temp_val, pulse_val, weight_val, spo2_val, resp_val, pain_val, peak_val)
+            if any(v is not None for v in all_vals):
+                PatientHomeVitalLog.objects.create(
+                    profile=hospital_config,
+                    patient=patient,
+                    blood_sugar_mgdl=sugar_val,
+                    systolic_bp=sys_val,
+                    diastolic_bp=dia_val,
+                    temperature_c=temp_val,
+                    pulse_bpm=pulse_val,
+                    weight_kg=weight_val,
+                    oxygen_saturation_pct=spo2_val,
+                    respiratory_rate=resp_val,
+                    pain_level=pain_val,
+                    peak_flow_lmin=peak_val,
+                    patient_note=note_text
+                )
+                run_groq_patient_vitals_analysis(hospital_config, patient_acct)
+                vital_saved_msg = "Your daily readings have been recorded and added to your health chart."
+
+
+        elif patient_action == 'book_patient_appointment':
+            from datetime import datetime
+            doc_id = request.POST.get('doctor_id')
+            date_str = (request.POST.get('appointment_date') or '').strip()
+            time_str = (request.POST.get('time_slot_hour') or '').strip()
+            reason_str = (request.POST.get('visit_purpose_notes') or '').strip() or "Home-monitoring follow-up"
+
+            doctor_obj = ClinicalStaffProfile.objects.filter(
+                id=doc_id, profile=hospital_config, staff_functional_role='doctor'
+            ).first()
+
+            if doctor_obj and date_str and time_str:
+                try:
+                    parsed_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+                except ValueError:
+                    parsed_date = timezone.localtime(timezone.now()).date()
+
+                parsed_time = None
+                for fmt in ("%I:%M %p", "%H:%M"):
+                    try:
+                        parsed_time = datetime.strptime(time_str, fmt).time()
+                        break
+                    except ValueError:
+                        continue
+
+                if parsed_time:
+                    slot_taken = DoctorAppointmentManifest.objects.filter(
+                        profile=hospital_config,
+                        assigned_clinician=doctor_obj,
+                        appointment_date=parsed_date,
+                        time_slot_hour=parsed_time
+                    ).exclude(appointment_status='cancelled').exists()
+
+                    if slot_taken:
+                        vital_saved_msg = "That time slot is already booked for this doctor. Please choose another hour."
+                    else:
+                        DoctorAppointmentManifest.objects.create(
+                            profile=hospital_config,
+                            patient=patient,
+                            assigned_clinician=doctor_obj,
+                            appointment_date=parsed_date,
+                            time_slot_hour=parsed_time,
+                            appointment_status='scheduled',
+                            visit_purpose_notes=reason_str
+                        )
+                        vital_saved_msg = f"Follow-up appointment booked with Dr. {doctor_obj.staff_full_name} on {parsed_date:%d %b %Y} at {parsed_time:%I:%M %p}."
+
+        elif patient_action == 'cancel_patient_appointment':
+            appt_id = request.POST.get('appointment_id')
+            DoctorAppointmentManifest.objects.filter(
+                id=appt_id, profile=hospital_config, patient=patient
+            ).exclude(appointment_status='completed').update(appointment_status='cancelled')
+            vital_saved_msg = "Appointment cancelled."
+
+    recent_vitals = list(
+        PatientHomeVitalLog.objects.filter(profile=hospital_config, patient=patient).order_by('-recorded_at')[:14]
+    )
+    chronological_vitals = list(reversed(recent_vitals))
+    latest_sugar = next((v.blood_sugar_mgdl for v in recent_vitals if v.blood_sugar_mgdl is not None), None)
+    latest_bp_row = next((v for v in recent_vitals if v.systolic_bp is not None and v.diastolic_bp is not None), None)
+    latest_bp = f"{latest_bp_row.systolic_bp}/{latest_bp_row.diastolic_bp}" if latest_bp_row else None
+    latest_weight = next((v.weight_kg for v in recent_vitals if v.weight_kg is not None), None)
+    latest_temp = next((v.temperature_c for v in recent_vitals if v.temperature_c is not None), None)
+
+
+    chart_labels = [v.recorded_at.strftime("%b %d") for v in chronological_vitals]
+    sugar_series = [v.blood_sugar_mgdl for v in chronological_vitals]
+    sys_series = [v.systolic_bp for v in chronological_vitals]
+    dia_series = [v.diastolic_bp for v in chronological_vitals]
+    temp_series = [v.temperature_c for v in chronological_vitals]
+    pulse_series = [v.pulse_bpm for v in chronological_vitals]
+    weight_series = [v.weight_kg for v in chronological_vitals]
+    spo2_series = [v.oxygen_saturation_pct for v in chronological_vitals]
+    resp_series = [v.respiratory_rate for v in chronological_vitals]
+    pain_series = [v.pain_level for v in chronological_vitals]
+    peak_series = [v.peak_flow_lmin for v in chronological_vitals]
+
+    today_date = timezone.localtime(timezone.now()).date()
+    next_appointment = DoctorAppointmentManifest.objects.filter(
+        profile=hospital_config,
+        patient=patient,
+        appointment_date__gte=today_date
+    ).exclude(appointment_status='cancelled').order_by('appointment_date', 'time_slot_hour').first()
+
+    all_appointments = DoctorAppointmentManifest.objects.filter(
+        profile=hospital_config,
+        patient=patient
+    ).order_by('-appointment_date', '-time_slot_hour')[:15]
+
+    completed_diagnostics = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        consultation__patient=patient,
+        operational_state='completed'
+    ).order_by('-logged_at')
+    lab_results = completed_diagnostics.exclude(test_investigation_name__startswith='[RAD]')
+    scan_results = completed_diagnostics.filter(test_investigation_name__startswith='[RAD]')
+
+    latest_consult = DoctorConsultationSuite.objects.filter(
+        profile=hospital_config,
+        patient=patient
+    ).order_by('-consulted_at').first()
+
+    doctor_notes = DoctorPatientInstructionNote.objects.filter(
+        patient=patient
+    ).select_related('doctor').order_by('-created_at')[:10]
+
+    doctors_list = ClinicalStaffProfile.objects.filter(
+        profile=hospital_config, staff_functional_role='doctor'
+    ).order_by('staff_full_name')
+    today_iso = today_date.strftime("%Y-%m-%d")
+    import json as _json
+    default_summary_items = [
+        {"key": "sugar", "label": "Blood Sugar", "value": f"{latest_sugar} mg/dL" if latest_sugar is not None else "No data", "status": ("High" if latest_sugar >= 180 else ("Low" if latest_sugar < 70 else "Normal")) if latest_sugar is not None else "No data", "is_abnormal": bool(latest_sugar is not None and (latest_sugar >= 180 or latest_sugar < 70))},
+        {"key": "bp", "label": "Blood Pressure", "value": f"{latest_bp} mmHg" if latest_bp else "No data", "status": ("High" if (latest_bp_row.systolic_bp >= 140 or latest_bp_row.diastolic_bp >= 90) else ("Low" if latest_bp_row.systolic_bp < 90 else "Normal")) if latest_bp_row else "No data", "is_abnormal": bool(latest_bp_row and (latest_bp_row.systolic_bp >= 140 or latest_bp_row.diastolic_bp >= 90 or latest_bp_row.systolic_bp < 90))},
+        {"key": "pulse", "label": "Heart Rate", "value": "No data", "status": "No data", "is_abnormal": False},
+        {"key": "temp", "label": "Temperature", "value": f"{latest_temp} °C" if latest_temp is not None else "No data", "status": ("High" if latest_temp >= 38.0 else ("Low" if latest_temp < 35.5 else "Normal")) if latest_temp is not None else "No data", "is_abnormal": bool(latest_temp is not None and (latest_temp >= 38.0 or latest_temp < 35.5))},
+        {"key": "weight", "label": "Weight", "value": f"{latest_weight} kg" if latest_weight is not None else "No data", "status": "Stable" if latest_weight is not None else "No data", "is_abnormal": False},
+        {"key": "spo2", "label": "Oxygen Saturation", "value": "No data", "status": "No data", "is_abnormal": False},
+        {"key": "resp", "label": "Respiratory Rate", "value": "No data", "status": "No data", "is_abnormal": False},
+        {"key": "pain", "label": "Pain Level", "value": "No data", "status": "No data", "is_abnormal": False},
+        {"key": "peak", "label": "Peak Flow", "value": "No data", "status": "No data", "is_abnormal": False},
+    ]
+    ai_summary_items = default_summary_items
+    if patient_acct.ai_health_summary_json:
+        try:
+            loaded = _json.loads(patient_acct.ai_health_summary_json)
+            if isinstance(loaded, dict) and loaded.get("items"):
+                ai_summary_items = loaded["items"]
+        except Exception:
+            pass
+
+    context = {
+        'hospital_config': hospital_config,
+        'patient_acct': patient_acct,
+        'is_doctor_review': is_doctor_review,
+        'patient': patient,
+        'vital_saved_msg': vital_saved_msg,
+        'recent_vitals': recent_vitals,
+        'latest_sugar': latest_sugar,
+        'latest_bp': latest_bp,
+        'latest_weight': latest_weight,
+        'latest_temp': latest_temp,
+        'ai_summary_items': ai_summary_items,
+        'chart_labels': chart_labels,
+        'sugar_series': sugar_series,
+        'sys_series': sys_series,
+        'dia_series': dia_series,
+        'temp_series': temp_series,
+        'pulse_series': pulse_series,
+        'weight_series': weight_series,
+        'spo2_series': spo2_series,
+        'resp_series': resp_series,
+        'pain_series': pain_series,
+        'peak_series': peak_series,
+        'next_appointment': next_appointment,
+        'all_appointments': all_appointments,
+        'lab_results': lab_results,
+        'scan_results': scan_results,
+        'latest_consult': latest_consult,
+        'doctor_notes': doctor_notes,
+        'doctors_list': doctors_list,
+        'today_iso': today_iso,
+    }
+
+    return render(request, 'belmedicare/patient_portal.html', context)
+
+def patient_portal_logout_view(request, slug=None):
+    """🚪 PATIENT PORTAL LOGOUT: Clears isolated patient session safely."""
+    if not slug:
+        slug = 'belmedicare'
+    request.session.pop('patient_portal_id', None)
+    request.session.pop('patient_portal_slug', None)
+    return redirect('belmedicare_login_portal_view', slug=slug)
+
+def belmedicare_logout_view(request, slug=None):
+    """🚪 PORTAL LOGOUT HANDLE: Terminates the multi-tenant session channel securely."""
+    if not slug:
+        slug = 'belmedicare'
+
+    # Flush all custom multi-tenant tracking keys out of the session cookie completely
+    if 'portal_auth_user' in request.session:
+        del request.session['portal_auth_user']
+    if 'portal_auth_role' in request.session:
+        del request.session['portal_auth_role']
+
+    # Completely clear out standard Django auth states if active
+    django_logout(request)
+
+    # Reroute them straight back onto your clean entry login channel
+    return redirect('belmedicare_login_portal_view', slug=slug)
+
+
+def ajax_portal_avatar_upload_view(request, slug=None):
+    """📸 PORTAL ACTION HUB: Safely stores staff-uploaded avatar assets over an active session channel"""
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session or request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Unauthorized request matrix'}, status=403)
+
+    uploaded_file = request.FILES.get('avatar_file_upload')
+    if not uploaded_file:
+        return JsonResponse({'status': 'error', 'message': 'No asset file selected'}, status=400)
+
+    # Resolve active portal credentials matching the logged in user context
+    username = request.session['portal_auth_user']
+    try:
+        credential = WebPortalCredential.objects.get(portal_username=username)
+
+        # Overwrite the image file parameter column natively
+        credential.profile_picture_image = uploaded_file
+        credential.save()
+
+        return JsonResponse({
+            'status': 'success',
+            'message': 'Avatar profile picture synchronized successfully!',
+            'image_url': credential.profile_picture_image.url
+        })
+    except WebPortalCredential.DoesNotExist:
+        return JsonResponse({'status': 'error', 'message': 'Account target layer missing'}, status=404)
+
+
+def security_log_view(request, slug=None):
+    """🛡️ SECURITY LOG TERMINAL VIEW: Allows security personnel to review log strings and input expense tickets"""
+    if not slug: slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    # Process instant form submissions directly on the web desk panel layout
+    if request.method == 'POST':
+        category = request.POST.get('log_category')
+        description = request.POST.get('entry_description', '').strip()
+        amount = request.POST.get('log_expense_amount', '0')
+        meta_data = request.POST.get('log_meta_data', '').strip()  # 🌟 Capturing field data directly
+
+        if description:
+            SecurityLogTerminal.objects.create(
+                profile=hospital_config,
+                log_category=category,
+                entry_description=description,
+                # Reset currency columns automatically if handling pass credentials
+                log_expense_amount=float(amount) if amount and category not in ['visitor', 'handover'] else 0.00,
+                log_meta_data=meta_data  # 🌟 Mapping straight to your new database column
+            )
+            return redirect('security_log_view', slug=slug)
+
+    context['security_logs_list'] = SecurityLogTerminal.objects.filter(profile=hospital_config).order_by('-recorded_at')
+
+    return render(request, 'belmedicare/security_terminal.html', context)
+
+
+def security_dashboard_view(request, slug=None):
+    """📊 SECURITY DECK DASHBOARD VIEW: Processes aggregates and displays security analytics."""
+    if not slug: slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    # Get current month & year parameters for metric calculations
+    from django.utils import timezone
+    from django.db.models import Sum
+    now = timezone.now()
+
+    # ⛽ Calculate Dynamic Total Monthly Fuel Expenses
+    total_fuel = SecurityLogTerminal.objects.filter(
+        profile=hospital_config,
+        log_category='fuel',
+        recorded_at__month=now.month,
+        recorded_at__year=now.year
+    ).aggregate(total=Sum('log_expense_amount'))['total'] or 0.00
+
+    # 🔧 Calculate Dynamic Total Monthly Maintenance Expenses
+    total_maintenance = SecurityLogTerminal.objects.filter(
+        profile=hospital_config,
+        log_category='maintenance',
+        recorded_at__month=now.month,
+        recorded_at__year=now.year
+    ).aggregate(total=Sum('log_expense_amount'))['total'] or 0.00
+
+    # 🚨 Count Active Incidents Logged This Month
+    active_incidents = SecurityLogTerminal.objects.filter(
+        profile=hospital_config,
+        log_category='incident',
+        recorded_at__month=now.month,
+        recorded_at__year=now.year
+    ).count()
+
+    # 🪪 Count Active Visitor Passes Issued This Month
+    active_visitors = SecurityLogTerminal.objects.filter(
+        profile=hospital_config,
+        log_category='visitor',
+        recorded_at__month=now.month,
+        recorded_at__year=now.year
+    ).count()
+
+    # Inject calculations safely straight into your rendering scope
+    context.update({
+        'total_fuel_spent': total_fuel,
+        'total_maintenance_spent': total_maintenance,
+        'active_incidents_count': active_incidents,
+        'active_visitor_passes': active_visitors,
+        # Pull chronological records to populate dashboard tab tables
+        'security_logs_list': SecurityLogTerminal.objects.filter(profile=hospital_config).order_by('-recorded_at')
+    })
+
+    return render(request, 'belmedicare/security_dashboard.html', context)
+
+
+def nurse_dashboard_view(request, slug=None):
+    """📊 NURSE HUB COCKPIT DASHBOARD VIEW: Real-time vitals queue, lab/scan results, admissions & appointments."""
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    today_date = timezone.localtime(timezone.now()).date()
+
+    # 1. Completed Lab Results & Completed Scan Results
+    completed_manifest = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='completed'
+    )
+    completed_scans = completed_manifest.filter(test_investigation_name__startswith='[RAD]').count()
+    critical_labs = completed_manifest.exclude(test_investigation_name__startswith='[RAD]').count()
+
+    # 2. Pending Triage Queue (Patients awaiting nursing vitals — synced with Reception)
+    patients_with_vitals = NursingStationIntake.objects.filter(
+        profile=hospital_config
+    ).values_list('patient_id', flat=True).distinct()
+    pending_triage_count = PatientEMRProfile.objects.filter(
+        profile=hospital_config
+    ).exclude(id__in=patients_with_vitals).count()
+
+    # 3. Active Admitted Inpatients
+    active_inpatients_count = InpatientWardAdmission.objects.filter(
+        profile=hospital_config,
+        is_actively_occupied=True
+    ).count()
+
+    # 4. Total Patients & Appointments Today
+    total_patients = PatientEMRProfile.objects.filter(profile=hospital_config).count()
+    appointments_today = DoctorAppointmentManifest.objects.filter(
+        profile=hospital_config,
+        appointment_date=today_date
+    ).count()
+
+    context.update({
+        'critical_labs': critical_labs,
+        'completed_scans': completed_scans,
+        'pending_triage_count': pending_triage_count,
+        'active_inpatients_count': active_inpatients_count,
+        'total_patients': total_patients,
+        'appointments_today': appointments_today,
+    })
+    return render(request, 'belmedicare/nurse_dashboard.html', context)
+
+# =========================================================================
+# 🧪 ADMINISTRATIVE LABORATORY HUB: CENTRAL TEST INVENTORY CATALOG CONTROL
+# =========================================================================
+def test_inventory_view(request, slug=None):
+    if not slug: slug = 'belmedicare'
+    # 🛑 FIREWALL PASSTHROUGH GATE: Validate custom isolated web sessions
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    # 📥 1. PROCESS INLINE CATALOG ACTIONS (POST CHANNELS)
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+
+        # PATHWAY A: ADD NEW INVESTIGATION METHOD RECORD
+        if action_type == 'add_new_test_procedure':
+            test_name = request.POST.get('test_name', '').strip()
+            test_category = request.POST.get('test_category')
+            sample_type = request.POST.get('sample_type_required', 'Whole Blood')
+            price_input = request.POST.get('base_price', '0.00').strip()
+            reference_range = request.POST.get('normal_reference_range', '').strip() or "1 hour"
+
+            try:
+                base_price = float(price_input)
+            except ValueError:
+                base_price = 0.00
+
+            if test_name and test_category:
+                DiagnosticTestCatalogMaster.objects.create(
+                    profile=hospital_config,
+                    test_name=test_name,
+                    test_category=test_category,
+                    base_price=base_price,
+                    normal_reference_range=reference_range,
+                    sample_type_required=sample_type
+                )
+            return redirect('test_inventory_view', slug=slug)
+
+        # PATHWAY B: UPDATE EXISTING CATALOG ENTRY RECORD PRICES
+        elif action_type == 'update_test_procedure_item':
+            test_id = request.POST.get('test_id')
+            edit_price_input = request.POST.get('edit_base_price', '0.00').strip()
+            edit_reference = request.POST.get('edit_reference', '').strip() or "1 hour"
+
+            try:
+                edit_price = float(edit_price_input)
+            except ValueError:
+                edit_price = 0.00
+
+            DiagnosticTestCatalogMaster.objects.filter(
+                id=test_id,
+                profile=hospital_config
+            ).update(
+                base_price=edit_price,
+                normal_reference_range=edit_reference
+            )
+            return redirect('test_inventory_view', slug=slug)
+
+    # 🗑️ 2. DELETION HANDLER PIPELINE LINK
+    delete_id = request.GET.get('delete_test_id')
+    if delete_id:
+        DiagnosticTestCatalogMaster.objects.filter(id=delete_id, profile=hospital_config).delete()
+        return redirect('test_inventory_view', slug=slug)
+
+    # 🔍 3. LIVE LEDGER FILTRATION ENGINES (GET PATHWAYS)
+    query = request.GET.get('q', '').strip()
+    category_filter = request.GET.get('category', '').strip()
+
+    test_catalog = DiagnosticTestCatalogMaster.objects.filter(profile=hospital_config)
+
+    if query:
+        test_catalog = test_catalog.filter(test_name__icontains=query)
+    if category_filter:
+        test_catalog = test_catalog.filter(test_category=category_filter)
+
+    # 📊 4. COMPUTE MODERN ANALYTICS DASHBOARD TIERS
+    all_tests = DiagnosticTestCatalogMaster.objects.filter(profile=hospital_config)
+    total_tests = all_tests.count()
+
+    lab_count = all_tests.exclude(test_category='Radiology').count()
+    radio_count = all_tests.filter(test_category='Radiology').count()
+
+    lab_percentage = int((lab_count / total_tests) * 100) if total_tests > 0 else 0
+    radio_percentage = int((radio_count / total_tests) * 100) if total_tests > 0 else 0
+
+    total_valuation = 0.00
+    for test in all_tests:
+        total_valuation += float(test.base_price)
+
+    context['analytics'] = {
+        'total_tests': total_tests,
+        'lab_count': lab_count,
+        'lab_percentage': lab_percentage,
+        'radio_count': radio_count,
+        'radio_percentage': radio_percentage,
+        'total_value': f"{total_valuation:,.2f}"
+    }
+
+    context['test_catalog_registry'] = test_catalog
+    return render(request, 'belmedicare/test_inventory.html', context)
+
+def doctor_patient_portals_list_view(request, slug=None):
+    """👥 DOCTOR & ADMIN DIRECTORY: Lists all patients with an active Patient Health Portal account."""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'admin'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    search_q = (request.GET.get('q') or '').strip()
+
+    from django.db.models import Q
+    accounts_qs = PatientPortalAccount.objects.filter(
+        profile=hospital_config,
+        is_active=True
+    ).select_related('patient', 'assigned_doctor').order_by('-created_at')
+
+    if search_q:
+        accounts_qs = accounts_qs.filter(
+            Q(patient__patient_full_name__icontains=search_q) |
+            Q(patient__folder_number__icontains=search_q) |
+            Q(login_identifier__icontains=search_q)
+        )
+
+    context.update({
+        'portal_accounts_list': accounts_qs,
+        'search_q': search_q,
+    })
+    return render(request, 'belmedicare/doctor_patient_portals.html', context)
+
+
+
+def patient_excel_template_download_view(request, slug=None):
+    """📥 DOWNLOAD SAMPLE EXCEL TEMPLATE FOR PATIENT BULK IMPORT (Admin & Reception)"""
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'reception'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    import io
+    import openpyxl
+    from django.http import HttpResponse
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Patients_Template"
+    ws.append(["Name", "Phone", "Age", "Gender", "Genotype", "Blood Group", "HMO", "Address", "Follow Up"])
+    ws.append(["Amina Yusuf", "08031234567", "34", "Female", "AA", "O+", "NHIA", "14 Admiralty Way, Lekki", "Yes"])
+    ws.append(["Chinedu Okafor", "", "41", "Male", "AS", "A+", "", "22 Allen Avenue, Ikeja", "No"])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+
+    response = HttpResponse(
+        buf.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    response["Content-Disposition"] = 'attachment; filename="Belmedicare_Patients_Template.xlsx"'
+    return response
+
+
+def patient_excel_bulk_import_api_view(request, slug=None):
+    """📊 AJAX EXCEL INSPECTOR, COLUMN MAPPER & BULK PATIENT CREATOR (Admin & Reception)"""
+    import datetime
+    import json
+    import openpyxl
+    from django.http import JsonResponse
+
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'reception'):
+        return JsonResponse({"ok": False, "error": "Unauthorized access."}, status=403)
+    if request.method != 'POST':
+        return JsonResponse({"ok": False, "error": "POST method required."}, status=405)
+
+    excel_file = request.FILES.get('excel_file')
+    if not excel_file:
+        return JsonResponse({"ok": False, "error": "Please choose an Excel (.xlsx) file first."})
+
+    try:
+        wb = openpyxl.load_workbook(excel_file, data_only=True)
+        ws = wb.active
+    except Exception as exc:
+        return JsonResponse({"ok": False, "error": f"Unable to read Excel file: {exc}"})
+
+    all_rows = list(ws.iter_rows(values_only=True))
+    if not all_rows:
+        return JsonResponse({"ok": False, "error": "The uploaded Excel sheet is empty."})
+
+    raw_headers = [str(c).strip() if c is not None and str(c).strip() != "" else f"Column_{i + 1}" for i, c in enumerate(all_rows[0])]
+    data_rows = all_rows[1:]
+    mode = (request.POST.get('mode') or 'inspect').strip()
+
+    if mode == 'inspect':
+        guessed_map = {}
+        for idx, h in enumerate(raw_headers):
+            hl = h.lower()
+            if any(k in hl for k in ('folder', 'patient id', 'hosp', 'card')) or hl == 'id':
+                guessed_map[str(idx)] = 'folder_number'
+            elif any(k in hl for k in ('name', 'patient', 'surname')):
+                guessed_map[str(idx)] = 'patient_full_name'
+            elif any(k in hl for k in ('phone', 'mobile', 'tel', 'gsm', 'contact')):
+                guessed_map[str(idx)] = 'patient_phone'
+            elif 'age' in hl:
+                guessed_map[str(idx)] = 'age'
+            elif any(k in hl for k in ('gender', 'sex')):
+                guessed_map[str(idx)] = 'gender'
+            elif 'geno' in hl:
+                guessed_map[str(idx)] = 'genotype'
+            elif 'blood' in hl:
+                guessed_map[str(idx)] = 'blood_group'
+            elif any(k in hl for k in ('hmo', 'insur', 'nhia', 'scheme')):
+                guessed_map[str(idx)] = 'hmo_provider_name'
+            elif any(k in hl for k in ('addr', 'street', 'resid', 'location')):
+                guessed_map[str(idx)] = 'residential_address'
+            elif any(k in hl for k in ('follow', 'portal', 'chronic')):
+                guessed_map[str(idx)] = 'follow_up'
+            else:
+                guessed_map[str(idx)] = ''
+        return JsonResponse({"ok": True, "headers": raw_headers, "guessed_map": guessed_map, "total_data_rows": len(data_rows)})
+    try:
+        col_map = json.loads(request.POST.get('column_map') or '{}')
+    except Exception:
+        col_map = {}
+
+    create_portals_all = request.POST.get('create_portals_all') == '1'
+    active_tenant = get_object_or_404(BelmedicareHospitalTenant, slug_name=slug)
+    hospital_config = BelmedicareHospitalProfile.objects.filter(
+        tenant_identity=active_tenant
+    ).exclude(hero_title="").first() or get_object_or_404(BelmedicareHospitalProfile, tenant_identity=active_tenant)
+
+    if not hospital_config.allow_excel_bulk_import:
+        return JsonResponse({"ok": False, "error": "Bulk Excel Importer requires the Premium Plan."}, status=403)
+
+    existing_phones = set(
+        p.strip() for p in PatientEMRProfile.objects.filter(profile=hospital_config)
+        .exclude(patient_phone__isnull=True).exclude(patient_phone="")
+        .values_list('patient_phone', flat=True)
+    )
+    existing_folders = set(PatientEMRProfile.objects.values_list('folder_number', flat=True))
+
+    seen_phones_in_file = set()
+    ready_records = []
+    missing_phone_count = 0
+    duplicate_phone_count = 0
+    blank_name_count = 0
+
+    today = timezone.localtime(timezone.now()).date()
+    year_str = str(today.year)
+    base_seq = PatientEMRProfile.objects.filter(profile=hospital_config).count() + 1
+    valid_blood = {'A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'}
+    valid_geno = {'AA', 'AS', 'SS', 'SC', 'AC'}
+
+    for row in data_rows:
+        if not row or all(c is None or str(c).strip() == "" for c in row):
+            continue
+
+        extracted = {}
+        for col_idx_str, target_field in col_map.items():
+            if not target_field:
+                continue
+            c_idx = int(col_idx_str)
+            if c_idx < len(row) and row[c_idx] is not None:
+                val_str = str(row[c_idx]).strip()
+                if val_str:
+                    extracted[target_field] = val_str
+
+        full_name = (extracted.get('patient_full_name') or '').strip()
+        if not full_name:
+            blank_name_count += 1
+            continue
+
+        raw_phone = (extracted.get('patient_phone') or '').strip()
+        if raw_phone:
+            digits_only = "".join(ch for ch in raw_phone if ch.isdigit())
+            if len(digits_only) == 10 and digits_only[0] in ('7', '8', '9'):
+                raw_phone = '0' + digits_only
+            if raw_phone in existing_phones or raw_phone in seen_phones_in_file:
+                duplicate_phone_count += 1
+                continue
+            seen_phones_in_file.add(raw_phone)
+        else:
+            missing_phone_count += 1
+
+        custom_folder = (extracted.get('folder_number') or '').strip()
+        if custom_folder and custom_folder not in existing_folders:
+            folder_id = custom_folder
+        else:
+            folder_id = f"LAG/{year_str}/{base_seq:03d}"
+            while folder_id in existing_folders:
+                base_seq += 1
+                folder_id = f"LAG/{year_str}/{base_seq:03d}"
+            base_seq += 1
+        existing_folders.add(folder_id)
+
+        g_raw = (extracted.get('gender') or '').strip().upper()
+        gender_val = 'M' if g_raw.startswith('M') else ('F' if g_raw.startswith('F') else None)
+
+        dob_val = None
+        age_raw = (extracted.get('age') or '').strip()
+        if age_raw:
+            try:
+                age_int = int(float(age_raw))
+                if 0 < age_int < 130:
+                    dob_val = datetime.date(today.year - age_int, 1, 1)
+            except ValueError:
+                pass
+
+        bg_raw = (extracted.get('blood_group') or '').strip().upper()
+        bg_val = bg_raw if bg_raw in valid_blood else None
+
+        geno_raw = (extracted.get('genotype') or '').strip().upper()
+        geno_val = geno_raw if geno_raw in valid_geno else None
+
+        hmo_val = (extracted.get('hmo_provider_name') or '').strip() or None
+        acct_type = 'hmo' if hmo_val else 'private'
+        addr_val = (extracted.get('residential_address') or '').strip() or None
+
+        fu_raw = (extracted.get('follow_up') or '').strip().lower()
+        is_follow_up = create_portals_all or (fu_raw in ('yes', 'y', 'true', '1', 'follow up', 'followup'))
+
+        ready_records.append({
+            "folder_number": folder_id,
+            "patient_full_name": full_name,
+            "patient_phone": raw_phone or None,
+            "gender": gender_val,
+            "date_of_birth": dob_val,
+            "blood_group": bg_val,
+            "genotype": geno_val,
+            "account_type": acct_type,
+            "hmo_provider_name": hmo_val,
+            "residential_address": addr_val,
+            "is_follow_up": is_follow_up,
+        })
+
+    if mode == 'preview':
+        return JsonResponse({
+            "ok": True,
+            "ready_count": len(ready_records),
+            "missing_phone_count": missing_phone_count,
+            "duplicate_phone_count": duplicate_phone_count,
+            "blank_name_count": blank_name_count,
+            "sample_rows": [
+                {"folder": r["folder_number"], "name": r["patient_full_name"], "phone": r["patient_phone"] or "Missing Phone (Allowed)", "gender": r["gender"] or "--"}
+                for r in ready_records[:5]
+            ]
+        })
+    emr_objects = [
+        PatientEMRProfile(
+            profile=hospital_config,
+            folder_number=r["folder_number"],
+            patient_full_name=r["patient_full_name"],
+            patient_phone=r["patient_phone"],
+            gender=r["gender"],
+            date_of_birth=r["date_of_birth"],
+            blood_group=r["blood_group"],
+            genotype=r["genotype"],
+            account_type=r["account_type"],
+            hmo_provider_name=r["hmo_provider_name"],
+            residential_address=r["residential_address"],
+        )
+        for r in ready_records
+    ]
+    PatientEMRProfile.objects.bulk_create(emr_objects, batch_size=500)
+
+    created_patients_by_folder = {
+        p.folder_number: p
+        for p in PatientEMRProfile.objects.filter(
+            profile=hospital_config,
+            folder_number__in=[r["folder_number"] for r in ready_records]
+        )
+    }
+    existing_portal_logins = set(
+        PatientPortalAccount.objects.filter(profile=hospital_config).values_list('login_identifier', flat=True)
+    )
+
+    portal_objects = []
+    created_logins_slip = []
+    for r in ready_records:
+        if r["is_follow_up"] and r["patient_phone"]:
+            login_user = r["patient_phone"]
+            if login_user not in existing_portal_logins:
+                pt_obj = created_patients_by_folder.get(r["folder_number"])
+                if pt_obj:
+                    existing_portal_logins.add(login_user)
+                    portal_objects.append(
+                        PatientPortalAccount(
+                            profile=hospital_config,
+                            patient=pt_obj,
+                            login_identifier=login_user,
+                            portal_password="Belmed123",
+                            is_active=True
+                        )
+                    )
+                    created_logins_slip.append({
+                        "name": r["patient_full_name"],
+                        "folder": r["folder_number"],
+                        "username": login_user,
+                        "password": "Belmed123"
+                    })
+
+    if portal_objects:
+        PatientPortalAccount.objects.bulk_create(portal_objects, batch_size=500)
+
+    return JsonResponse({
+        "ok": True,
+        "imported_count": len(emr_objects),
+        "missing_phone_count": missing_phone_count,
+        "duplicate_phone_count": duplicate_phone_count,
+        "blank_name_count": blank_name_count,
+        "portal_logins": created_logins_slip,
+    })
+
+
+def drug_excel_template_download_view(request, slug=None):
+    """📥 DOWNLOAD SAMPLE EXCEL TEMPLATE FOR PHARMACY DRUGS BULK IMPORT (Admin Only)"""
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    import io
+    import openpyxl
+    from django.http import HttpResponse
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Pharmacy_Drugs_Template"
+    ws.append(["Drug Name", "Category", "Form", "Strength", "Price", "Stock", "Expiry Date", "Supplier"])
+    ws.append(["Amoxicillin", "Antibiotic", "Capsule", "500mg", "1500", "200", "2028-12-31", "Emzor Pharma"])
+    ws.append(["Artemether Lumefantrine", "Antimalarial", "Tablet", "20/120mg", "2200", "150", "2028-06-30", "Swiss Pharma"])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+
+    response = HttpResponse(
+        buf.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    response["Content-Disposition"] = 'attachment; filename="Belmedicare_Drugs_Template.xlsx"'
+    return response
+
+
+def drug_excel_bulk_import_api_view(request, slug=None):
+    """💊 AJAX EXCEL INSPECTOR, COLUMN MAPPER & BULK DRUG CREATOR (Admin Only)"""
+    import datetime
+    import decimal
+    import json
+    import openpyxl
+    from django.http import JsonResponse
+
+    if not slug:
+        slug = 'belmedicare'
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+        return JsonResponse({"ok": False, "error": "Admin access required."}, status=403)
+    if request.method != 'POST':
+        return JsonResponse({"ok": False, "error": "POST method required."}, status=405)
+
+    excel_file = request.FILES.get('excel_file')
+    if not excel_file:
+        return JsonResponse({"ok": False, "error": "Please choose an Excel (.xlsx) file first."})
+
+    try:
+        wb = openpyxl.load_workbook(excel_file, data_only=True)
+        ws = wb.active
+    except Exception as exc:
+        return JsonResponse({"ok": False, "error": f"Unable to read Excel file: {exc}"})
+
+    all_rows = list(ws.iter_rows(values_only=True))
+    if not all_rows:
+        return JsonResponse({"ok": False, "error": "The uploaded Excel sheet is empty."})
+    raw_headers = [str(c).strip() if c is not None and str(c).strip() != "" else f"Column_{i + 1}" for i, c in enumerate(all_rows[0])]
+    data_rows = all_rows[1:]
+
+
+    mode = (request.POST.get('mode') or 'inspect').strip()
+
+    if mode == 'inspect':
+        guessed_map = {}
+        for idx, h in enumerate(raw_headers):
+            hl = h.lower().strip()
+            if hl in ('name', 'drug', 'drug name', 'medication', 'product', 'item') or 'drug' in hl:
+                guessed_map[str(idx)] = 'drug_name'
+            elif 'cat' in hl:
+                guessed_map[str(idx)] = 'category'
+            elif 'form' in hl or 'type' in hl:
+                guessed_map[str(idx)] = 'dosage_form'
+            elif any(k in hl for k in ('strength', 'mg', 'ml', 'dosage')):
+                guessed_map[str(idx)] = 'strength'
+            elif any(k in hl for k in ('price', 'cost', 'rate', 'amount', 'selling')):
+                guessed_map[str(idx)] = 'price'
+            elif any(k in hl for k in ('stock', 'qty', 'quant', 'count', 'unit')):
+                guessed_map[str(idx)] = 'stock_quantity'
+            elif any(k in hl for k in ('exp', 'date')):
+                guessed_map[str(idx)] = 'expiry_date'
+            elif any(k in hl for k in ('supp', 'manuf', 'vendor', 'brand')):
+                guessed_map[str(idx)] = 'supplier'
+            else:
+                guessed_map[str(idx)] = ''
+        return JsonResponse(
+            {"ok": True, "headers": raw_headers, "guessed_map": guessed_map, "total_data_rows": len(data_rows)})
+    try:
+        col_map = json.loads(request.POST.get('column_map') or '{}')
+    except Exception:
+        col_map = {}
+
+    active_tenant = get_object_or_404(BelmedicareHospitalTenant, slug_name=slug)
+    hospital_config = BelmedicareHospitalProfile.objects.filter(
+        tenant_identity=active_tenant
+    ).exclude(hero_title="").first() or get_object_or_404(BelmedicareHospitalProfile, tenant_identity=active_tenant)
+
+    if not hospital_config.allow_excel_bulk_import:
+        return JsonResponse({"ok": False, "error": "Bulk Excel Importer requires the Premium Plan."}, status=403)
+
+    existing_drugs = set(
+
+        d.strip().lower() for d in DrugStockCatalogMaster.objects.filter(profile=hospital_config)
+        .values_list('drug_name', flat=True)
+    )
+    seen_drugs_in_file = set()
+    ready_drugs = []
+    duplicate_drug_count = 0
+    blank_name_count = 0
+
+    for row in data_rows:
+        if not row or all(c is None or str(c).strip() == "" for c in row):
+            continue
+
+        extracted = {}
+        raw_extracted = {}
+        for col_idx_str, target_field in col_map.items():
+            if not target_field:
+                continue
+            c_idx = int(col_idx_str)
+            if c_idx < len(row) and row[c_idx] is not None:
+                raw_extracted[target_field] = row[c_idx]
+                val_str = str(row[c_idx]).strip()
+                if val_str:
+                    extracted[target_field] = val_str
+
+        drug_name = (extracted.get('drug_name') or '').strip()
+        if not drug_name:
+            blank_name_count += 1
+            continue
+
+        d_key = drug_name.lower()
+        if d_key in existing_drugs or d_key in seen_drugs_in_file:
+            duplicate_drug_count += 1
+            continue
+        seen_drugs_in_file.add(d_key)
+
+        cat_val = (extracted.get('category') or 'General').strip()[:50]
+        form_val = (extracted.get('dosage_form') or 'Tablet').strip()[:60]
+        strength_val = (extracted.get('strength') or '').strip()[:50] or None
+        supplier_val = (extracted.get('supplier') or '').strip()[:150] or None
+
+        price_val = decimal.Decimal('0.00')
+        p_raw = (extracted.get('price') or '').replace(',', '').replace('₦', '').strip()
+        if p_raw:
+            try:
+                price_val = decimal.Decimal(str(float(p_raw))).quantize(decimal.Decimal('0.01'))
+            except Exception:
+                pass
+
+        stock_val = 0
+        s_raw = (extracted.get('stock_quantity') or '').replace(',', '').strip()
+        if s_raw:
+            try:
+                stock_val = max(0, int(float(s_raw)))
+            except Exception:
+                pass
+
+        exp_val = None
+        raw_exp_obj = raw_extracted.get('expiry_date')
+        if isinstance(raw_exp_obj, datetime.datetime):
+            exp_val = raw_exp_obj.date()
+        elif isinstance(raw_exp_obj, datetime.date):
+            exp_val = raw_exp_obj
+        else:
+            e_str = (extracted.get('expiry_date') or '').strip().split(' ')[0]
+            if e_str:
+                for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%d-%m-%Y'):
+                    try:
+                        exp_val = datetime.datetime.strptime(e_str, fmt).date()
+                        break
+                    except ValueError:
+                        continue
+
+        ready_drugs.append({
+            "drug_name": drug_name,
+            "category": cat_val,
+            "dosage_form": form_val,
+            "strength": strength_val,
+            "price": price_val,
+            "stock_quantity": stock_val,
+            "expiry_date": exp_val,
+            "supplier": supplier_val,
+        })
+
+    if mode == 'preview':
+
+        return JsonResponse({
+            "ok": True,
+            "ready_count": len(ready_drugs),
+            "duplicate_count": duplicate_drug_count,
+            "blank_name_count": blank_name_count,
+            "sample_rows": [
+                {
+                    "name": d["drug_name"],
+                    "category": d["category"],
+                    "price": f"₦{d['price']}",
+                    "stock": d["stock_quantity"],
+                    "expiry": d["expiry_date"].strftime('%Y-%m-%d') if d["expiry_date"] else "-",
+                }
+                for d in ready_drugs[:5]
+            ]
+        })
+
+    drug_objects = [
+        DrugStockCatalogMaster(
+            profile=hospital_config,
+            drug_name=d["drug_name"],
+            category=d["category"],
+            dosage_form=d["dosage_form"],
+            strength=d["strength"],
+            price=d["price"],
+            stock_quantity=d["stock_quantity"],
+            expiry_date=d["expiry_date"],
+            supplier=d["supplier"],
+        )
+        for d in ready_drugs
+    ]
+    DrugStockCatalogMaster.objects.bulk_create(drug_objects, batch_size=500)
+
+    return JsonResponse({
+        "ok": True,
+        "imported_count": len(drug_objects),
+        "duplicate_count": duplicate_drug_count,
+        "blank_name_count": blank_name_count,
+    })
+
+def admin_staff_accounts_view(request, slug=None):
+    """🛡️ ADMIN STAFF ACCOUNT CREATOR: Creates linked WebPortalCredential + ClinicalStaffProfile in one step"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    staff_msg = None
+    staff_err = None
+
+    if request.method == 'POST':
+        action = (request.POST.get('action') or 'create_staff').strip()
+
+        if action == 'create_staff':
+            full_name = (request.POST.get('staff_full_name') or '').strip()
+            username = (request.POST.get('portal_username') or '').strip()
+            password = (request.POST.get('portal_password') or '').strip()
+            role = (request.POST.get('staff_functional_role') or 'front_desk').strip()
+            phone = (request.POST.get('staff_phone') or '').strip() or None
+            gender = (request.POST.get('staff_gender') or '').strip() or None
+            license_no = (request.POST.get('medical_license_number') or '').strip() or None
+            age_raw = (request.POST.get('staff_age') or '').strip()
+            age_val = int(age_raw) if age_raw.isdigit() else None
+
+            has_lab = request.POST.get('has_laboratory_access') == '1'
+            has_pharm = request.POST.get('has_pharmacy_access') == '1'
+            has_billing = request.POST.get('has_billing_access') == '1'
+            has_rad = request.POST.get('has_radiography_access') == '1'
+            has_appt = request.POST.get('has_appointments_access') == '1'
+            has_wa = request.POST.get('has_whatsapp_broadcast_access') == '1'
+
+            if not full_name or not username or not password:
+                staff_err = "Full Name, Portal Username, and Password are required."
+            elif WebPortalCredential.objects.filter(portal_username__iexact=username).exists():
+                staff_err = f"Username '{username}' is already taken. Please choose another login ID."
+            else:
+                web_cred = WebPortalCredential.objects.create(
+                    profile=hospital_config,
+                    portal_username=username,
+                    portal_password=password,
+                    portal_functional_role=role,
+                    has_laboratory_access=has_lab,
+                    has_pharmacy_access=has_pharm,
+                    has_billing_access=has_billing,
+                    has_radiography_access=has_rad,
+                    has_appointments_access=has_appt,
+                    has_whatsapp_broadcast_access=has_wa,
+
+                )
+                ClinicalStaffProfile.objects.create(
+                    profile=hospital_config,
+                    portal_account=web_cred,
+                    staff_full_name=full_name,
+                    staff_functional_role=role,
+                    staff_phone=phone,
+                    staff_gender=gender,
+                    staff_age=age_val,
+                    medical_license_number=license_no,
+                    is_on_duty=True,
+                )
+                staff_msg = f"Staff account created for {full_name} (Username: {username})."
+
+        elif action == 'toggle_duty':
+            staff_id = request.POST.get('staff_id')
+            if staff_id and staff_id.isdigit():
+                st_obj = ClinicalStaffProfile.objects.filter(id=int(staff_id), profile=hospital_config).first()
+                if st_obj:
+                    st_obj.is_on_duty = not st_obj.is_on_duty
+                    st_obj.save(update_fields=['is_on_duty'])
+                    staff_msg = f"Updated duty status for {st_obj.staff_full_name}."
+
+        elif action == 'delete_staff':
+            staff_id = request.POST.get('staff_id')
+            if staff_id and staff_id.isdigit():
+                st_obj = ClinicalStaffProfile.objects.filter(id=int(staff_id), profile=hospital_config).select_related('portal_account').first()
+                if st_obj:
+                    if st_obj.portal_account and st_obj.portal_account.portal_username == request.session.get('portal_auth_user'):
+                        staff_err = "You cannot delete your own currently logged-in Admin account."
+                    else:
+                        if st_obj.portal_account:
+                            st_obj.portal_account.delete()
+                        st_obj.delete()
+                        staff_msg = "Staff profile and login credential removed."
+
+    staff_list = ClinicalStaffProfile.objects.filter(profile=hospital_config).select_related('portal_account').order_by('staff_functional_role', 'staff_full_name')
+    context.update({
+        'staff_list': staff_list,
+        'staff_msg': staff_msg,
+        'staff_err': staff_err,
+        'role_choices': ClinicalStaffProfile.ROLE_MAPPING,
+    })
+    return render(request, 'belmedicare/admin_staff_accounts.html', context)
+
+
+def whatsapp_broadcast_view(request, slug=None):
+    """📲 ZERO-API-KEY WHATSAPP BROADCAST HUB (Admin, Reception & Permitted Staff)"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    if not hospital_config.allow_whatsapp_broadcast:
+        return redirect('admin_dashboard_view', slug=slug)
+
+    role = request.session.get('portal_auth_role')
+    username = request.session.get('portal_auth_user')
+
+    staff_cred = WebPortalCredential.objects.filter(
+        profile=hospital_config,
+        portal_username=username
+    ).first()
+    has_wa_override = bool(staff_cred and staff_cred.has_whatsapp_broadcast_access)
+
+    if role not in ('admin', 'front_desk') and not has_wa_override:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    # Fetch all hospital patients that have a recorded phone number
+    patients_with_phone = PatientEMRProfile.objects.filter(
+        profile=hospital_config
+    ).exclude(patient_phone__isnull=True).exclude(patient_phone="").order_by('-registered_at')
+
+    portal_patient_ids = set(
+        PatientPortalAccount.objects.filter(profile=hospital_config, is_active=True)
+        .values_list('patient_id', flat=True)
+    )
+
+    recipients = []
+    for pt in patients_with_phone:
+        digits = "".join(ch for ch in (pt.patient_phone or "") if ch.isdigit())
+        if len(digits) < 10:
+            continue
+        if digits.startswith('0') and len(digits) == 11:
+            wa_phone = '234' + digits[1:]
+        elif digits.startswith('234'):
+            wa_phone = digits
+        else:
+            wa_phone = digits
+
+        recipients.append({
+            "id": pt.id,
+            "folder": pt.folder_number,
+            "name": pt.patient_full_name,
+            "display_phone": pt.patient_phone,
+            "wa_phone": wa_phone,
+            "account_type": pt.account_type,
+            "hmo": pt.hmo_provider_name or "Private",
+            "is_followup": pt.id in portal_patient_ids,
+        })
+
+    context.update({
+        'recipients': recipients,
+        'has_wa_override': has_wa_override,
+    })
+    return render(request, 'belmedicare/whatsapp_broadcast.html', context)

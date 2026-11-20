@@ -1,0 +1,130 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | Pharmacy Dispensary Cockpit{% endblock %}
+{% block page_title %}Pharmacy Dashboard{% endblock %}
+
+{% block content %}
+<style>
+.hms-cockpit-stage-fluid-canopy,
+.hms-cockpit-stage-fluid-canopy * {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+.pharm-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    width: 100%;
+}
+@media (max-width: 600px) {
+    .pharm-metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    .app-showcase-hero-banner {
+        padding: 20px 16px !important;
+    }
+    .app-showcase-hero-banner h2 {
+        font-size: 18px !important;
+    }
+}
+</style>
+
+
+<div class="hms-cockpit-stage-fluid-canopy" style="display: flex; flex-direction: column; gap: 24px; padding: 4px 0 24px 0;">
+
+    <!-- 🌟 HERO MASTHEAD BANNER -->
+    <div class="app-showcase-hero-banner" style="background: linear-gradient(to right, rgba(15, 23, 42, 0.85), rgba(30, 58, 138, 0.4)), url('{% if hospital_config.hero_banner_image %}{{ hospital_config.hero_banner_image.url }}{% else %}{% static 'belmedicare/images/lab_banner.jpg' %}{% endif %}') center/cover no-repeat; border-radius: 12px; padding: 28px 32px; color: #ffffff; position: relative; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); min-height: 130px; display: flex; flex-direction: column; justify-content: center; text-align: left;">
+        <div style="position: relative; z-index: 2;">
+            <h2 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">{{ hospital_config.hero_title }}</h2>
+            <p style="margin: 6px 0 0 0; font-size: 13.5px; opacity: 0.9; font-weight: 500; max-width: 600px;">{{ hospital_config.hero_subtitle }}</p>
+        </div>
+    </div>
+
+    <!-- 📊 PHARMACY DISPENSARY METRIC TIERS GRID -->
+    <div class="pharm-metrics-grid">
+
+        <!-- Card 1: Daily Prescriptions -> Opens Pharmacy Dispensary -->
+        <a href="{% url 'pharmacy_inventory_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); text-align: left;">
+            <div style="background: #eff6ff; color: #2563eb; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Daily Prescriptions</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #1e293b; display: block; line-height: 1;">{{ daily_prescriptions_count|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #2563eb; margin-top: 4px; display: block; font-weight: 700;">Ordered today &rarr;</span>
+            </div>
+        </a>
+
+        <!-- Card 2: Pending Dispensing -> Opens Pharmacy Dispensary -->
+        <a href="{% url 'pharmacy_inventory_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); text-align: left;">
+            <div style="background: #fff7ed; color: #ea580c; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Pending Dispensing</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #1e293b; display: block; line-height: 1;">{{ pending_dispensing_count|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #ea580c; margin-top: 4px; display: block; font-weight: 700;">Awaiting pickup &rarr;</span>
+            </div>
+        </a>
+
+
+
+        <!-- Card 5: Low Stock Alerts -> Opens Red Low-Stock Popup Modal -->
+        <div onclick="document.getElementById('pharm-low-stock-modal').style.display='flex';" style="cursor: pointer; background: #ffffff; border: 1.5px solid {% if low_stock_drugs_count > 0 %}#fca5a5{% else %}#cbd5e1{% endif %}; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); text-align: left;">
+            <div style="background: #fef2f2; color: #dc2626; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Low Stock Alerts</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #dc2626; display: block; line-height: 1;">{{ low_stock_drugs_count|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #dc2626; margin-top: 4px; display: block; font-weight: 700;">View low-stock items &rarr;</span>
+            </div>
+        </div>
+
+    </div>
+
+    {% include 'belmedicare/includes/shift_comms_panel.html' %}
+
+</div>
+
+<!-- 🚨 LOW STOCK DRUGS ALERT POPUP MODAL -->
+<div id="pharm-low-stock-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #ffffff; border-radius: 16px; max-width: 540px; width: 100%; overflow: hidden; box-shadow: 0 25px 55px rgba(15, 23, 42, 0.3); text-align: left;">
+        <div style="padding: 16px 22px; border-bottom: 1px solid #fecaca; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fef2f2;">
+            <div>
+                <h3 style="margin: 0 0 2px 0; font-size: 16px; font-weight: 800; color: #991b1b;">Low Stock Drug Alerts (&lt; 10 Units)</h3>
+                <div style="font-size: 12px; color: #b91c1c; font-weight: 600;">Items below 10 units requiring pharmacy restock</div>
+            </div>
+            <button type="button" onclick="document.getElementById('pharm-low-stock-modal').style.display='none';" style="background: none; border: none; font-size: 22px; color: #991b1b; cursor: pointer;">&times;</button>
+        </div>
+
+        <div style="padding: 18px 22px; max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
+            {% for drug in low_stock_drugs_list %}
+            <div style="background: #fef2f2; border: 1px solid #fca5a5; border-left: 4px solid #dc2626; border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <div>
+                    <div style="font-size: 14px; font-weight: 800; color: #991b1b;">{{ drug.drug_name }}</div>
+                    <div style="font-size: 12.5px; font-weight: 700; color: #dc2626; margin-top: 2px;">
+                        {{ drug.drug_name }} is low &mdash; only {{ drug.stock_quantity }} unit{{ drug.stock_quantity|pluralize }} left in stock
+                    </div>
+                </div>
+                <span style="background: #dc2626; color: #ffffff; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; flex-shrink: 0;">
+                    {{ drug.stock_quantity }} left
+                </span>
+            </div>
+            {% empty %}
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 22px 16px; text-align: center; color: #15803d; font-size: 13.5px; font-weight: 700;">
+                All pharmacy drugs are well stocked (10+ units available).
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="padding: 12px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
+            <button type="button" onclick="document.getElementById('pharm-low-stock-modal').style.display='none';" style="background: #1e293b; color: #ffffff; border: none; border-radius: 9px; padding: 9px 18px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,156 @@
+<!-- 📡 UNIVERSAL LIVE SHIFT COMMUNICATIONS PANEL (LATEST 5 FEED + WEEKLY VIEW ALL MODAL + BROADCAST TERMINAL) -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 20px; align-items: stretch; margin-top: 22px;">
+
+    <!-- LEFT CARD: Incoming Messages Feed (Latest 5) -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 22px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); text-align: left; display: flex; flex-direction: column;">
+        <h3 style="font-size: 14px; font-weight: 800; color: #0f172a; text-transform: uppercase; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px; margin: 0 0 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; letter-spacing: 0.4px; flex-wrap: wrap;">
+            <span style="display: flex; align-items: center; gap: 8px;">
+                <span style="width: 28px; height: 28px; border-radius: 8px; background: #eff6ff; color: #2563eb; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                Incoming Messages Feed
+            </span>
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 11px; font-weight: 800; background: #eff6ff; color: #2563eb; padding: 3px 9px; border-radius: 999px;">
+                    Latest {{ incoming_broadcasts|length }}
+                </span>
+                {% if weekly_broadcasts|length > 0 %}
+                <button type="button" onclick="document.getElementById('hms-weekly-broadcasts-modal').style.display='flex';" style="background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer; text-transform: none; letter-spacing: 0;">
+                    View All ({{ weekly_broadcasts|length }})
+                </button>
+                {% endif %}
+            </div>
+        </h3>
+
+        <div style="display: flex; flex-direction: column; gap: 11px; flex: 1;">
+            {% for msg in incoming_broadcasts %}
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3.5px solid {% if msg.target_channel == 'all' %}#2563eb{% else %}#059669{% endif %}; border-radius: 10px; padding: 11px 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <strong style="font-size: 12.5px; color: #0f172a;">{{ msg.sender_name }}</strong>
+                        <span style="font-size: 10.5px; font-weight: 700; background: #e2e8f0; color: #334155; padding: 1px 7px; border-radius: 999px;">{{ msg.sender_role }}</span>
+                    </div>
+                    <span style="font-size: 11px; color: #64748b; font-weight: 600;">{{ msg.sent_at|timesince }} ago</span>
+                </div>
+                <div style="font-size: 13px; color: #1e293b; line-height: 1.45;">{{ msg.message_body }}</div>
+            </div>
+            {% empty %}
+            <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 24px 16px; text-align: center; color: #64748b; font-size: 13px;">
+                No shift announcements yet. Use the <strong>Broadcast Terminal</strong> on the right to send an alert to any department.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <!-- RIGHT CARD: Broadcast Terminal -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 22px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); text-align: left; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <h3 style="font-size: 14px; font-weight: 800; color: #0f172a; text-transform: uppercase; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px; letter-spacing: 0.4px;">
+                <span style="width: 28px; height: 28px; border-radius: 8px; background: #eef2ff; color: #4f46e5; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                </span>
+                Broadcast Terminal
+            </h3>
+
+            <form method="POST" style="display: flex; flex-direction: column; gap: 13px;">
+                {% csrf_token %}
+                <input type="hidden" name="comms_action" value="send_broadcast">
+
+
+                {% if current_session_role == 'doctor' or current_session_role == 'admin' %}
+                <button type="button" onclick="document.getElementById('hms-doc-to-patient-modal').style.display='flex';" style="background: #0d9488; color: #ffffff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                    + To Patient
+                </button>
+                {% endif %}
+
+
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 5px;">Target Department Channel</label>
+                    <select name="broadcast_target_channel" style="width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 9px; outline: none; background: #f8fafc; color: #0f172a; font-weight: 700;">
+                        <option value="all">All Staff &bull; Every Department</option>
+                        <option value="admin">Admin Desk Only</option>
+                        <option value="doctor">Medical Doctors Only</option>
+                        <option value="nurse">Nursing Stations Only</option>
+                        <option value="laboratory">Pathology &amp; Laboratory Only</option>
+                        <option value="radiography">Radiography &amp; Imaging Only</option>
+                        <option value="pharmacy">Pharmacy Dispensary Only</option>
+                        <option value="front_desk">Reception &amp; Billing Desk Only</option>
+                        <option value="security">Facility Security Desk Only</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 5px;">Shift Announcement / Alert</label>
+                    <textarea name="broadcast_message_body" rows="3" required placeholder="Type an urgent shift message or department notice..." style="width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 9px; outline: none; font-family: inherit; resize: vertical; color: #0f172a; background: #ffffff;"></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; padding-top: 2px;">
+                    <button type="submit" style="background: #4f46e5; color: #ffffff; border: none; padding: 10px 20px; font-size: 13px; font-weight: 800; border-radius: 9px; cursor: pointer; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.2); display: inline-flex; align-items: center; gap: 7px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                        Send Broadcast
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<!-- 📅 FULL 7-DAY WEEKLY BROADCAST HISTORY MODAL -->
+<div id="hms-weekly-broadcasts-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #ffffff; border-radius: 16px; max-width: 640px; width: 100%; overflow: hidden; box-shadow: 0 25px 55px rgba(15, 23, 42, 0.3); text-align: left;">
+        <div style="padding: 16px 22px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #f8fafc;">
+            <div>
+                <h3 style="margin: 0 0 2px 0; font-size: 16px; font-weight: 800; color: #0f172a;">7-Day Shift Broadcast History</h3>
+                <div style="font-size: 12px; color: #64748b;">Messages automatically clear after 7 days ({{ weekly_broadcasts|length }} active this week)</div>
+            </div>
+            <button type="button" onclick="document.getElementById('hms-weekly-broadcasts-modal').style.display='none';" style="background: none; border: none; font-size: 22px; color: #64748b; cursor: pointer;">&times;</button>
+        </div>
+
+        <div style="padding: 18px 22px; max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 11px;">
+            {% for msg in weekly_broadcasts %}
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3.5px solid {% if msg.target_channel == 'all' %}#2563eb{% else %}#059669{% endif %}; border-radius: 10px; padding: 12px 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <strong style="font-size: 13px; color: #0f172a;">{{ msg.sender_name }}</strong>
+                        <span style="font-size: 10.5px; font-weight: 700; background: #e2e8f0; color: #334155; padding: 2px 8px; border-radius: 999px;">{{ msg.sender_role }}</span>
+                    </div>
+                    <span style="font-size: 11px; color: #64748b; font-weight: 600;">{{ msg.sent_at|date:"D, d M Y • h:i A" }}</span>
+                </div>
+                <div style="font-size: 13px; color: #1e293b; line-height: 1.5;">{{ msg.message_body }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="padding: 12px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
+            <button type="button" onclick="document.getElementById('hms-weekly-broadcasts-modal').style.display='none';" style="background: #1e293b; color: #ffffff; border: none; border-radius: 9px; padding: 9px 18px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+{% if current_session_role == 'doctor' or current_session_role == 'admin' %}
+<div id="hms-doc-to-patient-modal" style="display: none; position: fixed; inset: 0; width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #ffffff; border-radius: 16px; max-width: 440px; width: 100%; padding: 22px; box-shadow: 0 25px 50px rgba(15,23,42,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #0f172a;">Send Plan / Message to Patient</h3>
+            <button type="button" onclick="document.getElementById('hms-doc-to-patient-modal').style.display='none';" style="background: none; border: none; font-size: 22px; color: #64748b; cursor: pointer;">&times;</button>
+        </div>
+        <form method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+            {% csrf_token %}
+            <input type="hidden" name="patient_direct_msg_action" value="send_to_patient">
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">Patient Folder ID or Full Name</label>
+                <input type="text" name="patient_lookup" required placeholder="e.g. LAG/2026/013 or brown Hardy" style="width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px;">
+            </div>
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">Instruction / Message</label>
+                <textarea name="patient_message_text" rows="3" required placeholder="Type home monitoring instruction or follow-up message..." style="width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; resize: vertical;"></textarea>
+            </div>
+            <button type="submit" style="background: #0d9488; color: #ffffff; border: none; border-radius: 10px; padding: 11px 16px; font-size: 13.5px; font-weight: 800; cursor: pointer;">
+                Send to Patient's Plan
+            </button>
+        </form>
+    </div>
+</div>
+{% endif %}

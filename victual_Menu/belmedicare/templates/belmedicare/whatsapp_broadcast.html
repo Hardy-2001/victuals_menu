@@ -1,0 +1,283 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}WhatsApp Broadcast | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}WhatsApp Patient Broadcast{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 100%; box-sizing: border-box;">
+
+    <!-- COMPOSER CARD -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #16a34a; border-radius: 14px; padding: 20px 22px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+            <div>
+                <h2 style="font-size: 16.5px; font-weight: 800; color: #0f172a; margin: 0;">Compose Patient WhatsApp Message</h2>
+                <p style="font-size: 12px; color: #64748b; margin: 3px 0 0 0;">Zero API key required. Use <strong>{name}</strong> to automatically insert each patient's full name.</p>
+            </div>
+            <span style="background: #dcfce7; color: #15803d; font-size: 11.5px; font-weight: 800; padding: 5px 12px; border-radius: 999px;">
+                {{ recipients|length }} Reachable Patients
+            </span>
+        </div>
+
+        <!-- Quick Templates -->
+        <div style="display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px;">
+            <button type="button" onclick="applyWaPreset('reminder')" style="background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Clinic Reminder</button>
+            <button type="button" onclick="applyWaPreset('checkup')" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Health Checkup</button>
+            <button type="button" onclick="applyWaPreset('result')" style="background: #fef3c7; color: #b45309; border: 1px solid #fde68a; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Test Result Ready</button>
+            <button type="button" onclick="applyWaPreset('holiday')" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Holiday Notice</button>
+        </div>
+
+        <textarea id="waBroadcastMessageInput" rows="4" placeholder="Type your message here... Example: Hello {name}, this is a friendly reminder from {{ hospital_config.hero_title }} regarding your upcoming clinic checkup." style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-family: inherit; font-size: 13.5px; color: #0f172a; resize: vertical;"></textarea>
+
+             <!-- Batch Action Controls -->
+        <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            
+                <button type="button" onclick="toggleAllWaCheckboxes(true)" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer;">
+                    Check All
+                </button>
+                <button type="button" onclick="toggleAllWaCheckboxes(false)" style="background: #ffffff; color: #64748b; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                    Uncheck All
+                </button>
+                <button type="button" onclick="copySelectedWaNumbers()" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer;">
+                    Copy Selected Numbers
+                </button>
+            </div>
+
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <span id="waSelectedCounterBadge" style="background: #0b1444; color: #ffffff; font-size: 12px; font-weight: 800; padding: 6px 13px; border-radius: 999px;">
+                    0 Selected
+                </span>
+                <button type="button" onclick="prepareSelectedSendQueue(false)" style="background: #0d9488; color: #ffffff; border: none; border-radius: 9px; padding: 9px 15px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 8px rgba(13,148,136,0.22);">
+                    Load Queue &darr;
+                </button>
+                <button type="button" id="waRapidFireMainBtn" onclick="rapidFireNextPatient()" style="background: #dc2626; color: #ffffff; border: none; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 8px rgba(220,38,38,0.28);">
+                    Send Next Selected &rarr;
+                </button>
+
+
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTIVE SEND QUEUE PANEL (HIDDEN UNTIL LOADED) -->
+    <div id="waActiveQueueCard" style="display: none; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 14px; padding: 18px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <div>
+                <div style="font-size: 15px; font-weight: 800; color: #14532d;" id="waQueueTitle">Ready-to-Send WhatsApp Queue</div>
+                <div style="font-size: 12px; color: #166534;">Tap each green <strong>Send via WhatsApp</strong> button below—it opens WhatsApp with the personalized message ready and marks the row as Sent.</div>
+            </div>
+            <button type="button" onclick="document.getElementById('waActiveQueueCard').style.display='none';" style="background: #ffffff; color: #166534; border: 1px solid #86efac; border-radius: 8px; padding: 5px 11px; font-size: 12px; font-weight: 800; cursor: pointer;">Hide Queue</button>
+        </div>
+        <div id="waQueueItemsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; max-height: 360px; overflow-y: auto;"></div>
+    </div>
+    <!-- SEARCHABLE PATIENT SELECTION DIRECTORY -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+            <strong style="font-size: 15px; font-weight: 800; color: #0f172a;">Select Patient Recipients</strong>
+            <input type="text" id="waPatientSearchInput" onkeyup="filterWaRecipientsTable()" placeholder="Filter by name, folder ID, phone, or HMO..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; min-width: 240px;">
+        </div>
+
+        <div style="overflow-x: auto; width: 100%;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;" id="waRecipientsTable">
+                <thead>
+                    <tr style="border-bottom: 2px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">
+                        <th style="padding: 10px; width: 38px;"><input type="checkbox" id="waMasterHeaderCheckbox" onchange="toggleAllWaCheckboxes(this.checked)"></th>
+                        <th style="padding: 10px;">Folder ID</th>
+                        <th style="padding: 10px;">Patient Full Name</th>
+                        <th style="padding: 10px;">Phone Number</th>
+                        <th style="padding: 10px;">Category / HMO</th>
+                        <th style="padding: 10px;">Batch Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in recipients %}
+                    <tr class="wa-recipient-row" data-search="{{ r.name|lower }} {{ r.folder|lower }} {{ r.display_phone }} {{ r.hmo|lower }}" style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 11px 10px;">
+                            <input type="checkbox" class="wa-pt-checkbox" value="{{ r.id }}" data-name="{{ r.name }}" data-folder="{{ r.folder }}" data-phone="{{ r.display_phone }}" data-waphone="{{ r.wa_phone }}" onchange="updateWaSelectedCounter()">
+                        </td>
+                        <td style="padding: 11px 10px; font-weight: 800; color: #0d9488; white-space: nowrap;">{{ r.folder }}</td>
+                        <td style="padding: 11px 10px; font-weight: 700; color: #0f172a;">{{ r.name }}</td>
+                        <td style="padding: 11px 10px; font-family: monospace; font-weight: 700; color: #334155;">{{ r.display_phone }}</td>
+                        <td style="padding: 11px 10px; color: #475569;">{{ r.hmo }}</td>
+                        <td style="padding: 11px 10px;" id="waStatusBadge_{{ r.id }}">
+                            <span style="background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;">Pending</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="padding: 26px; text-align: center; color: #64748b;">No patients with recorded phone numbers found yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+<script>
+    const HOSPITAL_DISPLAY_NAME = "{{ hospital_config.hero_title|escapejs }}";
+
+    function applyWaPreset(type) {
+        const box = document.getElementById('waBroadcastMessageInput');
+        if (type === 'reminder') {
+            box.value = "Hello {name}, this is a friendly reminder from " + HOSPITAL_DISPLAY_NAME + " regarding your upcoming clinic appointment. Please reply to confirm your visit.";
+        } else if (type === 'checkup') {
+            box.value = "Hello {name}, " + HOSPITAL_DISPLAY_NAME + " invites you for your routine blood pressure, blood sugar, and general wellness checkup this week. Visit our front desk anytime.";
+        } else if (type === 'result') {
+            box.value = "Hello {name}, your diagnostic test report is ready at " + HOSPITAL_DISPLAY_NAME + ". Please visit the clinic at your convenience to review it with your doctor.";
+        } else if (type === 'holiday') {
+            box.value = "Dear {name}, please note our clinic operating hours for the upcoming public holiday at " + HOSPITAL_DISPLAY_NAME + ". Emergency services remain open 24/7.";
+        }
+    }
+
+    function updateWaSelectedCounter() {
+        const checked = document.querySelectorAll('.wa-pt-checkbox:checked').length;
+        const badge = document.getElementById('waSelectedCounterBadge');
+        badge.textContent = checked + ' Selected' + (checked > 99 ? ' (Over 99!)' : '');
+        badge.style.background = checked > 99 ? '#dc2626' : '#0b1444';
+    }
+
+    function toggleAllWaCheckboxes(state) {
+        document.querySelectorAll('.wa-recipient-row').forEach(function (row) {
+            if (row.style.display !== 'none') {
+                const cb = row.querySelector('.wa-pt-checkbox');
+                if (cb) cb.checked = state;
+            }
+        });
+        updateWaSelectedCounter();
+    }
+
+    function selectNextBatch99() {
+        document.querySelectorAll('.wa-pt-checkbox').forEach(function (cb) { cb.checked = false; });
+        let count = 0;
+        document.querySelectorAll('.wa-recipient-row').forEach(function (row) {
+            if (row.style.display === 'none' || count >= 99) return;
+            const cb = row.querySelector('.wa-pt-checkbox');
+            if (cb && !cb.dataset.sent) {
+                cb.checked = true;
+                count++;
+            }
+        });
+        updateWaSelectedCounter();
+    }
+
+    function filterWaRecipientsTable() {
+        const q = (document.getElementById('waPatientSearchInput').value || '').toLowerCase().trim();
+        document.querySelectorAll('.wa-recipient-row').forEach(function (row) {
+            const hay = row.dataset.search || '';
+            row.style.display = (!q || hay.indexOf(q) !== -1) ? '' : 'none';
+        });
+    }
+
+    function copySelectedWaNumbers() {
+        const nums = [];
+        document.querySelectorAll('.wa-pt-checkbox:checked').forEach(function (cb) {
+            nums.push(cb.dataset.phone);
+        });
+        if (!nums.length) {
+            alert('Please check at least one patient first.');
+            return;
+        }
+        navigator.clipboard.writeText(nums.join(', '));
+        alert('Copied ' + nums.length + ' phone numbers to clipboard!');
+    }
+    function prepareSelectedSendQueue() {
+        const rawMsg = (document.getElementById('waBroadcastMessageInput').value || '').trim();
+        if (!rawMsg) {
+            alert('Please type your WhatsApp message first.');
+            return;
+        }
+        const selected = Array.from(document.querySelectorAll('.wa-pt-checkbox:checked'));
+        if (!selected.length) {
+            alert('Please select up to 99 patients using the checkboxes first.');
+            return;
+        }
+
+        const listBox = document.getElementById('waQueueItemsList');
+        listBox.innerHTML = selected.map(function (cb) {
+            const ptId = cb.value;
+            const ptName = cb.dataset.name;
+            const ptFolder = cb.dataset.folder;
+            const waPhone = cb.dataset.waphone;
+            const personalMsg = rawMsg.replace(/\{name\}/gi, ptName);
+            const waUrl = 'https://wa.me' + waPhone + '?text=' + encodeURIComponent(personalMsg);
+
+            return '<div style="background:#ffffff;border:1px solid #bbf7d0;border-radius:10px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+                '<div style="min-width:0;flex:1;">' +
+                    '<div style="font-size:13px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + ptName + '</div>' +
+                    '<div style="font-size:11.5px;color:#64748b;">' + ptFolder + ' &bull; ' + cb.dataset.phone + '</div>' +
+                '</div>' +
+                '<a id="waQueueBtn_' + ptId + '" href="' + waUrl + '" target="_blank" onclick="markWaRecipientSent(\'' + ptId + '\', this)" style="background:#16a34a;color:#ffffff;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;">Send via WhatsApp &rarr;</a>' +
+            '</div>';
+        }).join('');
+
+        document.getElementById('waQueueTitle').textContent = 'Ready-to-Send WhatsApp Queue (' + selected.length + ' Patients)';
+        const card = document.getElementById('waActiveQueueCard');
+        card.style.display = 'block';
+        card.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function rapidFireNextPatient() {
+        const rawMsg = (document.getElementById('waBroadcastMessageInput').value || '').trim();
+        if (!rawMsg) {
+            alert('Please type your WhatsApp message first.');
+            return;
+        }
+        const selected = Array.from(document.querySelectorAll('.wa-pt-checkbox:checked'));
+        if (!selected.length) {
+            alert('No checked patients left! Click "Select Next 99 (Safe Batch)" to load the next batch.');
+            return;
+        }
+
+        if (document.getElementById('waActiveQueueCard').style.display === 'none') {
+            prepareSelectedSendQueue();
+        }
+
+              const nextCb = selected.shift();
+        const ptId = nextCb.value;
+        const ptName = nextCb.dataset.name;
+        const waPhone = nextCb.dataset.waphone;
+
+        const personalMsg = rawMsg.replace(/\{name\}/gi, ptName);
+        const waUrl = 'https://wa.me/' + waPhone + '?text=' + encodeURIComponent(personalMsg);
+
+        window.open(waUrl, '_blank');
+
+        const queueBtn = document.getElementById('waQueueBtn_' + ptId);
+        if (queueBtn) {
+            markWaRecipientSent(ptId, queueBtn);
+        } else {
+            nextCb.dataset.sent = '1';
+            nextCb.checked = false;
+            const badge = document.getElementById('waStatusBadge_' + ptId);
+            if (badge) {
+                badge.innerHTML = '<span style="background:#dcfce7;color:#15803d;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">✓ Sent</span>';
+            }
+            updateWaSelectedCounter();
+        }
+
+        const remaining = document.querySelectorAll('.wa-pt-checkbox:checked').length;
+        const mainBtn = document.getElementById('waRapidFireMainBtn');
+        mainBtn.textContent = remaining > 0 ? ('Send Next Selected (' + remaining + ' left) →') : '✓ Batch Complete!';
+    }
+
+    function markWaRecipientSent(ptId, linkEl) {
+        linkEl.style.background = '#0f172a';
+        linkEl.textContent = '✓ Sent';
+        const cb = document.querySelector('.wa-pt-checkbox[value="' + ptId + '"]');
+        if (cb) {
+            cb.dataset.sent = '1';
+            cb.checked = false;
+        }
+        const badge = document.getElementById('waStatusBadge_' + ptId);
+        if (badge) {
+            badge.innerHTML = '<span style="background:#dcfce7;color:#15803d;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">✓ Sent</span>';
+        }
+        updateWaSelectedCounter();
+    }
+</script>
+
+
+{% endblock %}

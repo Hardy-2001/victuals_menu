@@ -1,0 +1,233 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Security & Logistics Terminal | Belmedicare HMS{% endblock %}
+{% block page_title %}Security Log Terminal{% endblock %}
+
+{% block content %}
+
+<!-- 🎚️ TERMINAL SUB-NAV STRIP ROW PANEL ASSEMBLY -->
+<div class="tab-triggers-strip-row" style="background-color: var(--bg-canvas-gray); border: 1px solid var(--border-light-gray); border-radius: 8px 8px 0 0; display: flex; padding: 0 10px; margin-bottom: 20px;">
+    <button class="hms-tab-btn active-tab-btn" onclick="switchHospitalTab(event, 'term-logistics')" style="padding: 16px 24px; background: var(--surface-pure-white); border: none; font-family: var(--font-stack-sans); font-size: 13px; font-weight: 700; color: var(--primary-blue); border-bottom: 3px solid var(--primary-blue); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-gas-pump"></i> Fuel & Logistics Expenses
+    </button>
+    <button class="hms-tab-btn" onclick="switchHospitalTab(event, 'term-visitors')" style="padding: 16px 24px; background: none; border: none; font-family: var(--font-stack-sans); font-size: 13px; font-weight: 700; color: var(--sidebar-text-muted); border-bottom: 3px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-id-card-clip"></i> Visitor Registration Gate
+    </button>
+    <button class="hms-tab-btn" onclick="switchHospitalTab(event, 'term-handovers')" style="padding: 16px 24px; background: none; border: none; font-family: var(--font-stack-sans); font-size: 13px; font-weight: 700; color: var(--sidebar-text-muted); border-bottom: 3px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-clipboard-user"></i> Shift Handover Deck
+    </button>
+    <button class="hms-tab-btn" onclick="switchHospitalTab(event, 'term-incidents')" style="padding: 16px 24px; background: none; border: none; font-family: var(--font-stack-sans); font-size: 13px; font-weight: 700; color: var(--sidebar-text-muted); border-bottom: 3px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-triangle-exclamation"></i> Security Incident Logs
+    </button>
+</div>
+
+<!-- =========================================================================
+     📥 TAB CONTENT STAGES WINDOWS DECK PANEL LAYOUTS
+     ========================================================================= -->
+<div class="terminal-panes-deck-wrapper">
+
+    <!-- ⛽ TAB 1 PANEL: FUEL & LOGISTICS EXPENSE MANAGER -->
+    <div id="term-logistics" class="hms-tab-pane-view">
+        <!-- Input Form Deck -->
+        <div class="directory-actions-card-wrapper" style="background: var(--surface-pure-white); padding: 24px; border-radius: 8px; border: 1px solid var(--border-light-gray); margin-bottom: 25px;">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-navy-charcoal); margin-bottom: 15px;">
+                <i class="fa-solid fa-square-plus" style="color: var(--primary-blue);"></i> Log New Facility Expense (Fuel / Maintenance)
+            </h3>
+            <form method="POST" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; width: 100%;">
+                {% csrf_token %}
+                <div style="flex: 1; min-width: 180px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Log Sub-Category</label>
+                    <select name="log_category" style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none; background:#fff; font-weight: 600;">
+                        <option value="fuel">Fuel / Generator Log</option>
+                        <option value="maintenance">Facility Maintenance Expense</option>
+                    </select>
+                </div>
+                <div style="flex: 2; min-width: 260px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Activity / Item Purchase Description</label>
+                    <input type="text" name="entry_description" required placeholder="e.g. Diesel fuel purchase for main facility generator (50L)" style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none;">
+                </div>
+                <div style="flex: 1; min-width: 150px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Expense Amount (₦)</label>
+                    <input type="number" name="log_expense_amount" required step="0.01" value="0.00" style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none;">
+                </div>
+                <button type="submit" style="background-color: var(--primary-blue); color:#fff; border:none; height:40px; padding:0 24px; border-radius:6px; font-family:var(--font-stack-sans); font-size:12px; font-weight:700; text-transform:uppercase; cursor:pointer; letter-spacing:0.5px;">Save Expense</button>
+            </form>
+        </div>
+
+                <!-- Data Table Filter Block for Tab 1 Logistics -->
+        <div class="emr-table-card-container" style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 8px; box-shadow: var(--shadow-soft-elevation); overflow: hidden; margin-bottom: 30px;">
+            <table class="hms-data-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="background-color: var(--bg-canvas-gray); border-bottom: 1px solid var(--border-light-gray); color: var(--text-navy-charcoal); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <th style="padding: 16px 20px;">Timestamp</th>
+                        <th style="padding: 16px 20px;">Expense Type</th>
+                        <th style="padding: 16px 20px;">Item / Activity Description</th>
+                        <th style="padding: 16px 20px; text-align: right;">Cost Charge (₦)</th>
+                    </tr>
+                </thead>
+                <tbody style="font-size: 13px; color: var(--text-navy-charcoal);">
+                    {% for log in security_logs_list %}
+                        {% if log.log_category == 'fuel' or log.log_category == 'maintenance' %}
+                        <tr class="table-row-hover" style="border-bottom: 1px solid var(--border-light-gray); transition: background-color 0.2s ease;">
+                            <td style="padding: 16px 20px; color: var(--sidebar-text-muted); font-size: 12px;">{{ log.recorded_at|date:"d M Y, h:i A" }}</td>
+                            <td style="padding: 16px 20px; font-weight: 700; text-transform: uppercase; font-size: 11px;">
+                                {% if log.log_category == 'fuel' %}
+                                    <span style="background:#fef9c3; color:#a16207; padding:4px 8px; border-radius:4px;"><i class="fa-solid fa-gas-pump"></i> Fuel Log</span>
+                                {% else %}
+                                    <span style="background:#ffedd5; color:#c2410c; padding:4px 8px; border-radius:4px;"><i class="fa-solid fa-wrench"></i> Maintenance</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 16px 20px; font-weight: 500;">{{ log.entry_description }}</td>
+                            <td style="padding: 16px 20px; text-align: right; font-weight: 700; color: var(--alert-danger-crimson);">₦{{ log.log_expense_amount }}</td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 🪪 TAB 2 PANEL: VISITOR REGISTRY CONTROL CENTER -->
+    <div id="term-visitors" class="hms-tab-pane-view" style="display: none;">
+        <div class="directory-actions-card-wrapper" style="background: var(--surface-pure-white); padding: 24px; border-radius: 8px; border: 1px solid var(--border-light-gray); margin-bottom: 25px;">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-navy-charcoal); margin-bottom: 15px;">
+                <i class="fa-solid fa-id-card-clip" style="color: #047857;"></i> Issue New Visitor Registration Access Pass
+            </h3>
+            <form method="POST" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; width: 100%;">
+                {% csrf_token %}
+                <input type="hidden" name="log_category" value="visitor">
+                <div style="flex: 2; min-width: 260px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Visitor Full Name & Purpose of Visit</label>
+                    <input type="text" name="entry_description" required placeholder="e.g. Dr. Alabi (Visiting Consultant to Ward C)" style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none;">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Access Badge / Vehicle Plate Number</label>
+                    <input type="text" name="log_meta_data" required placeholder="e.g. Badge #402 / Toyota APP-124XYZ" style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none;">
+                </div>
+                <button type="submit" style="background-color: #047857; color:#fff; border:none; height:40px; padding:0 24px; border-radius:6px; font-family:var(--font-stack-sans); font-size:12px; font-weight:700; text-transform:uppercase; cursor:pointer; letter-spacing:0.5px;">Authenticate Visitor</button>
+            </form>
+        </div>
+
+
+                <!-- Data Table Filter Block for Tab 2 Visitors -->
+        <div class="emr-table-card-container" style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 8px; box-shadow: var(--shadow-soft-elevation); overflow: hidden; margin-bottom: 30px;">
+            <table class="hms-data-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="background-color: var(--bg-canvas-gray); border-bottom: 1px solid var(--border-light-gray); color: var(--text-navy-charcoal); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <th style="padding: 16px 20px;">Check-In Timestamp</th>
+                        <th style="padding: 16px 20px;">Visitor Name / Destination Purpose</th>
+                        <th style="padding: 16px 20px;">Badge ID / Gate Credentials</th>
+                    </tr>
+                </thead>
+                <tbody style="font-size: 13px; color: var(--text-navy-charcoal);">
+                    {% for log in security_logs_list %}
+                        {% if log.log_category == 'visitor' %}
+                        <tr class="table-row-hover" style="border-bottom: 1px solid var(--border-light-gray); transition: background-color 0.2s ease;">
+                            <td style="padding: 16px 20px; color: var(--sidebar-text-muted); font-size: 12px;">{{ log.recorded_at|date:"d M Y, h:i A" }}</td>
+                            <td style="padding: 16px 20px; font-weight: 600; color: var(--text-navy-charcoal);">{{ log.entry_description }}</td>
+                            <td style="padding: 16px 20px;"><span style="background:#e6fbf4; color:#047857; padding:4px 8px; border-radius:4px; font-weight:700; font-size:12px;">{{ log.log_meta_data }}</span></td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 📋 TAB 3 PANEL: SHIFT HANDOVER MANAGEMENT DECK -->
+    <div id="term-handovers" class="hms-tab-pane-view" style="display: none;">
+        <div class="directory-actions-card-wrapper" style="background: var(--surface-pure-white); padding: 24px; border-radius: 8px; border: 1px solid var(--border-light-gray); margin-bottom: 25px;">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-navy-charcoal); margin-bottom: 15px;">
+                <i class="fa-solid fa-clipboard-user" style="color: #6b21a8;"></i> Log Outgoing Shift Handover Exchange Record
+            </h3>
+            <form method="POST" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; width: 100%;">
+                {% csrf_token %}
+                <input type="hidden" name="log_category" value="handover">
+                <div style="flex: 2; min-width: 260px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Handover Handshake Notes (Perimeter Guard Inventory Status)</label>
+                    <input type="text" name="entry_description" required placeholder="e.g. All main gates locked. Facility generator fuel level verified at 75% capacity." style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none;">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Relieving Exchange Officers Signature</label>
+                    <input type="text" name="log_meta_data" required placeholder="e.g. Officer Solomon N. to Officer Musa B." style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none;">
+                </div>
+                <button type="submit" style="background-color: #6b21a8; color:#fff; border:none; height:40px; padding:0 24px; border-radius:6px; font-family:var(--font-stack-sans); font-size:12px; font-weight:700; text-transform:uppercase; cursor:pointer; letter-spacing:0.5px;">Sign Off Handover</button>
+            </form>
+        </div>
+
+        <!-- Data Table Filter Block for Tab 3 Handovers -->
+        <div class="emr-table-card-container" style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 8px; box-shadow: var(--shadow-soft-elevation); overflow: hidden; margin-bottom: 30px;">
+            <table class="hms-data-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="background-color: var(--bg-canvas-gray); border-bottom: 1px solid var(--border-light-gray); color: var(--text-navy-charcoal); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <th style="padding: 16px 20px;">Relief Time</th>
+                        <th style="padding: 16px 20px;">Handover Handshake Notes</th>
+                        <th style="padding: 16px 20px;">Duty Exchange Officers</th>
+                    </tr>
+                </thead>
+                <tbody style="font-size: 13px; color: var(--text-navy-charcoal);">
+                    {% for log in security_logs_list %}
+                        {% if log.log_category == 'handover' %}
+                        <tr class="table-row-hover" style="border-bottom: 1px solid var(--border-light-gray); transition: background-color 0.2s ease;">
+                            <td style="padding: 16px 20px; color: var(--sidebar-text-muted); font-size: 12px;">{{ log.recorded_at|date:"d M Y, h:i A" }}</td>
+                            <td style="padding: 16px 20px; font-weight: 500;">{{ log.entry_description }}</td>
+                            <td style="padding: 16px 20px; font-weight: 700; color: var(--text-navy-charcoal);">{{ log.log_meta_data }}</td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 🚨 TAB 4 PANEL: SECURITY INCIDENT TICKETING LOGS -->
+    <div id="term-incidents" class="hms-tab-pane-view" style="display: none;">
+        <div class="directory-actions-card-wrapper" style="background: var(--surface-pure-white); padding: 24px; border-radius: 8px; border: 1px solid var(--border-light-gray); margin-bottom: 25px;">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-navy-charcoal); margin-bottom: 15px;">
+                <i class="fa-solid fa-square-rss" style="color: var(--alert-danger-crimson);"></i> Dispatch New Security Incident Ticket
+            </h3>
+
+
+                        <form method="POST" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; width: 100%;">
+                {% csrf_token %}
+                <input type="hidden" name="log_category" value="incident">
+                <div style="flex: 2; min-width: 260px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Incident Report Summary / Observation Details</label>
+                    <input type="text" name="entry_description" required placeholder="e.g. Broken floodlight bulb observed at Main Gate Post 2 during night patrol." style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none;">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:6px;">Urgency Priority Level / Actions Taken</label>
+                    <input type="text" name="log_meta_data" required placeholder="e.g. HIGH / Logged to Maintenance Desk" style="width:100%; height:40px; border-radius:6px; border:1px solid var(--border-light-gray); padding:0 12px; font-family:var(--font-stack-sans); font-size:13px; outline:none;">
+                </div>
+                <button type="submit" style="background-color: var(--alert-danger-crimson); color:#fff; border:none; height:40px; padding:0 24px; border-radius:6px; font-family:var(--font-stack-sans); font-size:12px; font-weight:700; text-transform:uppercase; cursor:pointer; letter-spacing:0.5px;">Log Incident</button>
+            </form>
+        </div>
+
+        <!-- Data Table Filter Block for Tab 4 Incidents -->
+        <div class="emr-table-card-container" style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 8px; box-shadow: var(--shadow-soft-elevation); overflow: hidden; margin-bottom: 30px;">
+            <table class="hms-data-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="background-color: var(--bg-canvas-gray); border-bottom: 1px solid var(--border-light-gray); color: var(--text-navy-charcoal); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <th style="padding: 16px 20px;">Incident Timestamp</th>
+                        <th style="padding: 16px 20px;">Incident Summary Details</th>
+                        <th style="padding: 16px 20px;">Priority / Status Actions</th>
+                    </tr>
+                </thead>
+                <tbody style="font-size: 13px; color: var(--text-navy-charcoal);">
+                    {% for log in security_logs_list %}
+                        {% if log.log_category == 'incident' %}
+                        <tr class="table-row-hover" style="border-bottom: 1px solid var(--border-light-gray); transition: background-color 0.2s ease;">
+                            <td style="padding: 16px 20px; color: var(--sidebar-text-muted); font-size: 12px;">{{ log.recorded_at|date:"d M Y, h:i A" }}</td>
+                            <td style="padding: 16px 20px; font-weight: 500; color: var(--text-navy-charcoal);">{{ log.entry_description }}</td>
+                            <td style="padding: 16px 20px;"><span style="background:var(--alert-danger-bg); color:var(--alert-danger-crimson); padding:4px 8px; border-radius:4px; font-weight:700; font-size:11px; text-transform: uppercase;">{{ log.log_meta_data }}</span></td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

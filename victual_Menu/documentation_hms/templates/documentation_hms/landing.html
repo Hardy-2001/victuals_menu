@@ -1,0 +1,278 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tenant.brand_name|default:"Bluecare HMS" }} — Hospital Management Software</title>
+    <link rel="stylesheet" href="{% static 'documentation_hms/css/landing.css' %}">
+</head>
+<body>
+
+    <!-- TOP NAVBAR -->
+    <header class="doc-navbar">
+        <div class="doc-container doc-nav-inner">
+            <a href="#" class="doc-brand">
+                {% if landing_config and landing_config.brand_logo %}
+                    <img src="{{ landing_config.brand_logo.url }}" alt="{{ tenant.brand_name }}">
+                {% else %}
+                    <span class="doc-brand-icon"><i class="fa-solid fa-plus"></i></span>
+                {% endif %}
+                <span>{{ tenant.brand_name|default:"Bluecare HMS" }}</span>
+            </a>
+
+            <nav class="doc-nav-links">
+                <a href="#features">Features</a>
+                <a href="#pricing">Pricing</a>
+                <a href="#documentation">Documentation</a>
+                <a href="#contact">Contact</a>
+            </nav>
+
+            <button type="button" onclick="openPlanInquiryModal('Free Trial / Demo')" class="doc-btn-nav">Get Started</button>
+        </div>
+    </header>
+
+    {% if inquiry_success %}
+    <div style="background:#dcfce7;color:#15803d;text-align:center;padding:12px;font-weight:700;font-size:14px;border-bottom:1px solid #86efac;">
+        Thank you! Your subscription request has been received. Our team will reach out shortly.
+    </div>
+    {% endif %}
+
+    <!-- HERO SECTION -->
+    <section class="doc-hero">
+        <div class="doc-container doc-hero-grid">
+            <div>
+                <h1>{{ landing_config.hero_headline|default:"Run Your Whole Hospital From One System" }}</h1>
+                <p>{{ landing_config.hero_subtext|default:"Manage patients, doctors, nurses, pharmacy, lab, billing, and appointments in one clean platform." }}</p>
+                <div class="doc-hero-actions">
+                    <button type="button" onclick="openPlanInquiryModal('Free Trial')" class="doc-btn-primary">Start Free Trial</button>
+                    <a href="#pricing" class="doc-btn-outline">View Plans</a>
+                </div>
+            </div>
+
+            <!-- FLOATING DASHBOARD PREVIEW CARD -->
+            <div class="doc-preview-card">
+                <div>
+                    <div class="doc-preview-title">Today Overview</div>
+                    <div class="doc-kpi-row">
+                        <div class="doc-kpi-box"><small>Patients</small><strong>128</strong></div>
+                        <div class="doc-kpi-box"><small>Appointments</small><strong>24</strong></div>
+                        <div class="doc-kpi-box"><small>Admissions</small><strong>6</strong></div>
+                    </div>
+                    <div class="doc-chart-box">
+                        <i class="fa-solid fa-chart-line"></i> Real-Time OPD, Lab &amp; Pharmacy Sync Active
+                    </div>
+                </div>
+                <div class="doc-side-panel">
+                    <strong>Active Beds: 42/50</strong>
+                    <div class="doc-progress-bar"><div class="doc-progress-fill"></div></div>
+                    <div style="margin-bottom:8px;"><strong>Dr. Amina</strong><br><small>OPD Consultation</small></div>
+                    <div><strong>Lab Blood Panel</strong><br><small style="color:#16a34a;font-weight:700;">Verified &amp; Sent</small></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SIMPLE, TRANSPARENT PRICING -->
+    <section id="pricing" class="doc-section">
+        <div class="doc-container">
+            <div class="doc-sec-head">
+                <h2>Simple, Transparent Pricing</h2>
+                <p>Choose the plan that fits your hospital. Upgrade or cancel anytime.</p>
+            </div>
+
+            <div class="doc-pricing-grid">
+                {% for plan in plans %}
+                <div class="doc-plan-card {% if plan.is_most_popular %}popular{% endif %}">
+                    {% if plan.is_most_popular %}
+                    <span class="doc-popular-badge">Most Popular</span>
+                    {% endif %}
+                    <div class="doc-plan-title">{{ plan.plan_name }}</div>
+                    <div class="doc-plan-price">&#8358;{{ plan.monthly_price|floatformat:0|intcomma }}<span>/month</span></div>
+                    <ul class="doc-plan-features">
+                        {% for feat in plan.get_features_list %}
+                        <li><i class="fa-solid fa-check"></i> <span>{{ feat }}</span></li>
+                        {% endfor %}
+                    </ul>
+                    <button type="button" onclick="openPlanInquiryModal('{{ plan.plan_name|escapejs }}')" class="doc-plan-btn">Choose Plan</button>
+                </div>
+                {% empty %}
+                <div class="doc-plan-card" style="grid-column:1/-1;text-align:center;">
+                    <p style="color:#64748b;">Add your subscription plans in Django Admin under <strong>Landing Page Visual Decks</strong> to display pricing tiers here.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    <!-- ADVANCED FEATURES GRID -->
+    <section id="features" class="doc-section doc-section-gray">
+        <div class="doc-container">
+            <div class="doc-sec-head">
+                <h2>Advanced Features Built for Modern Hospitals</h2>
+                <p>Everything you need to run operations smoothly and securely</p>
+            </div>
+
+            <div class="doc-features-grid">
+                {% for feat in features %}
+                <div class="doc-feature-card">
+                    <div class="doc-feature-icon">
+                        {% if forloop.counter == 1 %}
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        {% elif forloop.counter == 2 %}
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
+                        {% elif forloop.counter == 3 %}
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                        {% elif forloop.counter == 4 %}
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                        {% else %}
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                        {% endif %}
+                    </div>
+                    <h3>{{ feat.feature_title }}</h3>
+                    <p>{{ feat.feature_description }}</p>
+                </div>
+                {% empty %}
+                <div class="doc-feature-card" style="grid-column:1/-1;">
+                    <p>Add your hospital feature pillars in Django Admin under <strong>Landing Page Visual Decks</strong>.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- SOFTWARE DOCUMENTATION & SCREENSHOTS -->
+    {% if docs %}
+    <section id="documentation" class="doc-section">
+        <div class="doc-container">
+            <div class="doc-sec-head">
+                <h2>System Documentation &amp; Workflow Guide</h2>
+                <p>Explore how each department operates inside the platform</p>
+            </div>
+
+            {% for doc in docs %}
+            <div class="doc-guide-card">
+                <div>
+                    <h3>{{ doc.section_title }}</h3>
+                    <p>{{ doc.guide_body }}</p>
+                </div>
+                {% if doc.screenshot_image %}
+                <div>
+                    <img src="{{ doc.screenshot_image.url }}" alt="{{ doc.section_title }}" class="doc-guide-img">
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+        <!-- TALK TO OUR OWNER BANNER & CONTACT BAR -->
+    <section id="contact" class="doc-section" style="padding-bottom: 20px;">
+        <div class="doc-container">
+            <div class="doc-owner-banner">
+                <h2>{{ landing_config.owner_pitch_heading|default:"Talk to Our Owner" }}</h2>
+                <p>{{ landing_config.owner_pitch_subtext|default:"Questions? We're here to help you get started." }}</p>
+            </div>
+
+            <div class="doc-contact-strip">
+                <div class="doc-contact-item">
+                    <h4>Why Choose {{ tenant.brand_name|default:"Us" }}</h4>
+                    <p>{{ landing_config.why_choose_us_text|default:"HIPAA-grade data security and daily backups." }}</p>
+                </div>
+
+                <div class="doc-contact-item">
+                    <h4>24/7 Support</h4>
+                    <p>{{ landing_config.support_hours_text|default:"Dedicated support line, active 24/7." }}</p>
+                </div>
+
+                <div class="doc-contact-item">
+                    <h4>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                        WhatsApp
+                    </h4>
+                    <a href="https://wa.me/{{ wa_digits }}" target="_blank">{{ landing_config.contact_whatsapp|default:"+234 801 234 5678" }}</a>
+                </div>
+
+                <div class="doc-contact-item">
+                    <h4>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                        Email
+                    </h4>
+                    <a href="mailto:{{ landing_config.contact_email|default:'support@bluecare.org' }}">{{ landing_config.contact_email|default:"support@bluecare.org" }}</a>
+                </div>
+
+                <div class="doc-contact-item">
+                    <h4>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0b1942" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        Phone
+                    </h4>
+                    <a href="tel:{{ landing_config.contact_phone|default:'+2349015550192' }}">{{ landing_config.contact_phone|default:"+234 901 555 0192" }}</a>
+                </div>
+            </div>
+
+            <!-- MULTI-CLIENT TESTIMONIALS GRID -->
+            {% if testimonials %}
+            <div class="doc-testimonials-grid">
+                {% for item in testimonials %}
+                <div class="doc-testimonial-card">
+                    <p>"{{ item.quote_text }}"</p>
+                    <div>
+                        <div class="doc-testimonial-author">— {{ item.author_name }}</div>
+                        {% if item.hospital_location %}
+                        <div class="doc-testimonial-loc">{{ item.hospital_location }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+
+    <!-- FOOTER -->
+    <footer class="doc-footer">
+        <div class="doc-container doc-footer-inner">
+            <div><strong>{{ tenant.brand_name|default:"Bluecare HMS" }}</strong> &copy; 2026. All rights reserved.</div>
+            <div class="doc-footer-links">
+                <a href="#features">Features</a>
+                <a href="#pricing">Pricing</a>
+                <a href="#documentation">Docs</a>
+                <a href="#contact">Contact</a>
+            </div>
+            <div>Built for hospitals across Nigeria</div>
+        </div>
+    </footer>
+
+    <!-- SUBSCRIPTION / DEMO REQUEST MODAL -->
+    <div id="planInquiryModal" class="doc-modal-backdrop" onclick="if(event.target===this)closePlanInquiryModal();">
+        <div class="doc-modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <h3 style="font-size:18px;font-weight:800;color:#0b1942;" id="modalPlanHeading">Request Subscription</h3>
+                <button type="button" onclick="closePlanInquiryModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#64748b;">&times;</button>
+            </div>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="selected_plan" id="modalSelectedPlanInput">
+                <input type="text" name="hospital_name" placeholder="Hospital / Clinic Name *" required>
+                <input type="text" name="contact_person" placeholder="Your Full Name & Role *" required>
+                <input type="text" name="phone_number" placeholder="Phone / WhatsApp Number *" required>
+                <textarea name="message" rows="3" placeholder="Number of beds or questions (Optional)"></textarea>
+                <button type="submit" class="doc-btn-primary" style="width:100%;">Submit Request</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openPlanInquiryModal(planName) {
+            document.getElementById('modalPlanHeading').textContent = 'Get Started — ' + planName;
+            document.getElementById('modalSelectedPlanInput').value = planName;
+            document.getElementById('planInquiryModal').style.display = 'flex';
+        }
+        function closePlanInquiryModal() {
+            document.getElementById('planInquiryModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | Laboratory Suite Cockpit{% endblock %}
+{% block page_title %}Laboratory Dashboard{% endblock %}
+
+{% block content %}
+<style>
+    .lab-metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+
+    }
+    @media (max-width: 640px) {
+        .lab-metrics-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+
+</style>
+
+<!-- 🟢 APPLIED FLUID CONTAINER -->
+<div class="hms-cockpit-stage-fluid-canopy" style="display: flex; flex-direction: column; gap: 24px; padding: 4px 0 24px 0;">
+
+    <!-- 🌟 HERO MASTHEAD BANNER -->
+    <div class="app-showcase-hero-banner" style="background: linear-gradient(to right, rgba(15, 23, 42, 0.85), rgba(30, 58, 138, 0.4)), url('{% if hospital_config.hero_banner_image %}{{ hospital_config.hero_banner_image.url }}{% else %}{% static 'belmedicare/images/lab_banner.jpg' %}{% endif %}') center/cover no-repeat; border-radius: 12px; padding: 28px 32px; color: #ffffff; position: relative; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); min-height: 130px; display: flex; flex-direction: column; justify-content: center; text-align: left;">
+        <div style="position: relative; z-index: 2;">
+            <h2 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">{{ hospital_config.hero_title }}</h2>
+            <p style="margin: 6px 0 0 0; font-size: 13.5px; opacity: 0.9; font-weight: 500; max-width: 600px;">{{ hospital_config.hero_subtitle }}</p>
+        </div>
+    </div>
+
+    <!-- 📊 LAB WORKBOOK COUNTER METRIC TIERS GRID -->
+    <div class="lab-metrics-grid">
+
+        <!-- Card 1: Daily Orders -> Opens Laboratory Workbench -->
+        <a href="{% url 'laboratory_radiology_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); text-align: left;">
+            <div style="background: #eff6ff; color: #2563eb; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Daily Orders</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #1e293b; display: block; line-height: 1;">{{ daily_orders_count|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #2563eb; margin-top: 4px; display: block; font-weight: 700;">Ordered today &rarr;</span>
+            </div>
+        </a>
+
+        <!-- Card 2: Pending Processing -> Opens Laboratory Workbench -->
+        <a href="{% url 'laboratory_radiology_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); text-align: left;">
+            <div style="background: #fff7ed; color: #ea580c; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Pending</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #1e293b; display: block; line-height: 1;">{{ pending_tests_count|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #ea580c; margin-top: 4px; display: block; font-weight: 700;">Process pending samples &rarr;</span>
+            </div>
+        </a>
+
+
+        <!-- Card 4: Results Ready -> Opens Completed Lab Results -->
+        <a href="{% url 'doctor_lab_results_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); text-align: left;">
+            <div style="background: #ecfdf5; color: #059669; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Results Ready</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #1e293b; display: block; line-height: 1;">{{ ready_results_count|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #059669; margin-top: 4px; display: block; font-weight: 700;">View completed reports &rarr;</span>
+            </div>
+        </a>
+
+        <!-- Card 5: Monthly Orders (Unclickable) -->
+        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); text-align: left;">
+            <div style="background: #eef2ff; color: #4f46e5; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Monthly Orders</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #1e293b; display: block; line-height: 1;">{{ monthly_orders_count|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #64748b; margin-top: 4px; display: block; font-weight: 500;">This month's volume</span>
+            </div>
+        </div>
+
+
+
+    </div>
+
+           {% include 'belmedicare/includes/shift_comms_panel.html' %}
+
+
+</div>
+{% endblock %}

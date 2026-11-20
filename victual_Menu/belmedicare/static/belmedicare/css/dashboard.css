@@ -1,0 +1,784 @@
+/* =========================================================================
+   🏥 BELMEDICARE HMS MASTER STYLESHEET CORE ENGINE (OVERWRITE)
+   📐 SECTION 1: GLOBAL COLOR DESIGN PARAMETERS & FRAMEWORK HOOKS
+   ========================================================================= */
+
+:root {
+    --bg-canvas-gray: #f4f7fc;
+    --surface-pure-white: #ffffff;
+    --sidebar-text-muted: #64748b;
+    --text-navy-charcoal: #1e293b;
+    --primary-blue: #4f46e5;
+    --primary-blue-hover: #4338ca;
+    --accent-indigo-soft: rgba(79, 70, 229, 0.08);
+
+    /* 🚨 Alert Diagnostics Color Deck */
+    --alert-danger-crimson: #ef4444;
+    --alert-danger-bg: #fee2e2;
+    --alert-warning-orange: #f97316;
+    --alert-warning-bg: #ffedd5;
+    --alert-yellow-amber: #eab308;
+    --alert-yellow-bg: #fef9c3;
+
+    /* 📈 Growth Variable Accents */
+    --trend-positive-emerald: #10b981;
+    --trend-negative-rose: #f43f5e;
+
+    --border-light-gray: #e2e8f0;
+    --font-stack-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --shadow-soft-elevation: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+}
+
+/* 🟢 MASTER BOX RESETS */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-canvas-gray);
+    color: var(--text-navy-charcoal);
+    font-family: var(--font-stack-sans);
+    min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* 🏢 APPLICATION GRID FRAME WRAPPER */
+.hms-app-frame-wrapper {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+    width: 100vw;
+    position: relative;
+}
+
+/* =========================================================================
+   🧭 SECTION 2: STICKY SIDEBAR PANELS & HEIGHT-CONTAINED MASTHEADS
+   ========================================================================= */
+
+.hms-sidebar-navigation-panel {
+    background-color: var(--surface-pure-white);
+    border-right: 1px solid var(--border-light-gray);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    z-index: 100;
+    overflow-y: auto;
+}
+
+.sidebar-header-branding {
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border-light-gray);
+}
+
+.branding-logo-icon {
+    font-size: 28px;
+    color: var(--primary-blue);
+    flex-shrink: 0;
+}
+
+.sidebar-header-branding h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-navy-charcoal);
+    line-height: 1.2;
+}
+
+.sidebar-header-branding span {
+    font-size: 11px;
+    color: var(--sidebar-text-muted);
+}
+
+.sidebar-menu-links-scroller {
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sidebar-menu-links-scroller a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    color: var(--sidebar-text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.sidebar-menu-links-scroller a i {
+    font-size: 16px;
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.sidebar-menu-links-scroller a:hover {
+    background-color: var(--bg-canvas-gray);
+    color: var(--text-navy-charcoal);
+}
+
+.sidebar-menu-links-scroller a.active-link {
+    background-color: var(--accent-indigo-soft);
+    color: var(--primary-blue);
+}
+
+/* 🖥️ PRIMARY DISPLAY CANVAS CONTAINER BOARD (GAP ELIMINATION RULES) */
+.hms-primary-content-board {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    position: relative;
+    background-color: var(--bg-canvas-gray);
+    height: 100vh;
+    overflow: hidden;
+}
+
+.hms-top-masthead-bar {
+    height: 75px;
+    background-color: var(--surface-pure-white);
+    border-bottom: 1px solid var(--border-light-gray);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 90;
+    margin: 0 !important;
+}
+
+.masthead-location-context {
+    min-width: 0;
+}
+
+.page-main-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-navy-charcoal);
+}
+
+.page-subtitle-context {
+    font-size: 11px;
+    color: var(--sidebar-text-muted);
+}
+
+.hms-top-masthead-bar .masthead-staff-profile-pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.masthead-action-icon, .logout-action-icon {
+    background: none;
+    border: none;
+    font-size: 16px;
+    color: var(--sidebar-text-muted);
+    cursor: pointer;
+    transition: color 0.2s ease;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.masthead-action-icon:hover, .logout-action-icon:hover {
+    background-color: var(--bg-canvas-gray);
+    color: var(--text-navy-charcoal);
+}
+
+.staff-identity-meta-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 12px;
+    border-left: 1px solid var(--border-light-gray);
+}
+
+.avatar-circle-icon {
+    width: 34px;
+    height: 34px;
+    background-color: var(--primary-blue);
+    color: var(--surface-pure-white);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.identity-text-lines strong {
+    display: block;
+    font-size: 13px;
+    color: var(--text-navy-charcoal);
+}
+
+.identity-text-lines span {
+    display: block;
+    font-size: 11px;
+    color: var(--sidebar-text-muted);
+}
+
+/* FLUID STAGE DISPLAY AREA (ZERO VOID OVERHEADS) */
+.workspace-fluid-stage-canvas {
+    padding: 24px;
+    width: 100%;
+    flex: 1;
+    overflow-y: auto;
+    background-color: var(--bg-canvas-gray);
+    margin: 0 !important;
+}
+
+
+/* =========================================================================
+   📊 SECTION 3: COMPONENT CARDS, DATA MATRIX TABLES, & DECK CONTROLS
+   ========================================================================= */
+
+/* 🔵 WELCOME BANNER PANEL HOOD */
+.dashboard-banner-welcome-canopy {
+    background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+    border-radius: 12px;
+    padding: 30px;
+    color: var(--surface-pure-white);
+    margin-bottom: 30px;
+    box-shadow: var(--shadow-soft-elevation);
+}
+
+.dashboard-banner-welcome-canopy h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+}
+
+.dashboard-banner-welcome-canopy p {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* ⚠️ CRITICAL INCIDENT BANNER SYSTEM */
+.section-container-group-wrapper {
+    margin-bottom: 30px;
+}
+
+.section-indicator-title-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-navy-charcoal);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.critical-alerts-flex-grid-matrix {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.alert-card-item {
+    background-color: var(--surface-pure-white);
+    border: 1px solid var(--border-light-gray);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    box-shadow: var(--shadow-soft-elevation);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.alert-card-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+}
+
+.danger-border-glow { border-left: 4px solid var(--alert-danger-crimson); }
+.warning-border-glow { border-left: 4px solid var(--alert-warning-orange); }
+
+.alert-icon-vector {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.background-soft-red { background-color: var(--alert-danger-bg); color: var(--alert-danger-crimson); }
+.background-soft-orange { background-color: var(--alert-warning-bg); color: var(--alert-warning-orange); }
+.background-soft-yellow { background-color: var(--alert-yellow-bg); color: var(--alert-yellow-amber); }
+
+.alert-details-copy-block {
+    min-width: 0;
+    flex: 1;
+}
+
+.alert-details-copy-block strong {
+    display: block;
+    font-size: 13px;
+    color: var(--text-navy-charcoal);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.alert-details-copy-block span {
+    display: block;
+    font-size: 12px;
+    color: var(--sidebar-text-muted);
+}
+
+.arrow-indicator {
+    color: var(--border-light-gray);
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+/* 📊 METRICS BOX HIGHLIGHTS QUAD-GRID */
+.numerical-metrics-quad-grid-matrix {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.summary-metric-card-box {
+    background-color: var(--surface-pure-white);
+    border: 1px solid var(--border-light-gray);
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow-soft-elevation);
+}
+
+.card-metric-data-lines span {
+    display: block;
+    font-size: 12px;
+    color: var(--sidebar-text-muted);
+    font-weight: 600;
+}
+
+.card-metric-data-lines h3 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-navy-charcoal);
+    margin: 4px 0;
+}
+
+.card-metric-data-lines .positive-growth-trend,
+.card-metric-data-lines .negative-growth-trend,
+.card-metric-data-lines .neutral-growth-trend {
+    font-size: 11px;
+    font-weight: 700;
+}
+.positive-growth-trend { color: var(--trend-positive-emerald); }
+.negative-growth-trend { color: var(--trend-negative-rose); }
+.neutral-growth-trend { color: var(--sidebar-text-muted); }
+
+.metric-accent-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.color-blue { background-color: #eff6ff; color: #3b82f6; }
+.color-green { background-color: #f0fdf4; color: #22c55e; }
+.color-purple { background-color: #faf5ff; color: #a855f7; }
+.color-emerald { background-color: #ecfdf5; color: #10b981; }
+
+/* 🎛️ ADVANCED MULTI-TAB CONTROLS DECK ACTIVE ACCENTS */
+.tab-triggers-strip-row .hms-tab-btn {
+    border-bottom: 3px solid transparent !important;
+}
+.tab-triggers-strip-row .hms-tab-btn:hover {
+    color: var(--text-navy-charcoal) !important;
+    background-color: rgba(226, 232, 240, 0.4);
+}
+.tab-triggers-strip-row .active-tab-btn {
+    color: var(--primary-blue) !important;
+    border-bottom-color: var(--primary-blue) !important;
+    background-color: var(--surface-pure-white) !important;
+}
+
+/* 💾 DATA DIRECTORY TABLES GENERAL SPECS */
+.hms-data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.hms-data-table .table-row-hover:hover {
+    background-color: rgba(79, 70, 229, 0.02) !important;
+}
+.directory-actions-card-wrapper {
+    display: flex;
+    transition: all 0.2s ease;
+}
+
+
+/* =========================================================================
+   📱 SECTION 4: FLUID DESKTOP MEDIA SCALING & MOBILE VIEW WRAPPERS
+   ========================================================================= */
+
+/* 💻 COMPACT DESKTOP VIEW SCALING RULES */
+@media (max-width: 1140px) {
+    .hms-app-frame-wrapper {
+        grid-template-columns: 80px 1fr; /* Compresses sidebar columns smoothly */
+    }
+    .sidebar-header-branding .branding-title-text,
+    .sidebar-menu-links-scroller a span,
+    .sidebar-menu-links-scroller div span {
+        display: none !important; /* Conceals detailed text rows cleanly */
+    }
+    .sidebar-header-branding {
+        justify-content: center;
+        padding: 20px 10px;
+    }
+    .sidebar-menu-links-scroller {
+        padding: 15px 6px;
+    }
+    .sidebar-menu-links-scroller a {
+        justify-content: center;
+        padding: 12px;
+    }
+    .sidebar-menu-links-scroller a i {
+        font-size: 18px;
+        margin: 0;
+    }
+}
+
+/* =========================================================================
+   📱 SMARTPHONE VIEWBREAK SCALE LAYOUT MATRICES (FIXED SWIPE SCROLLING)
+   ========================================================================= */
+@media (max-width: 768px) {
+    .hms-app-frame-wrapper {
+        display: flex;
+        flex-direction: column;
+        grid-template-columns: none;
+    }
+
+    /* Converts vertical sidebar drawer menu into a scrolling banner strip line */
+    .hms-sidebar-navigation-panel {
+        width: 100% !important;
+        height: auto !important;
+        position: relative;
+        border-right: none;
+        border-bottom: 1px solid var(--border-light-gray);
+    }
+
+    .sidebar-header-branding {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border-light-gray);
+        justify-content: flex-start;
+    }
+
+    .sidebar-header-branding .branding-title-text {
+        display: block !important; /* Restores branding visibility titles row */
+    }
+
+    /* 🟢 REFACTORED TOUCH STRIP: Unlocks natural swipe momentum calculations */
+    .sidebar-menu-links-scroller {
+        display: flex !important;
+        flex-direction: row !important;
+        overflow-x: auto !important; /* Activates natural sliding finger track touch strip! */
+        overflow-y: hidden !important;
+        padding: 12px 10px !important;
+        gap: 8px !important;
+        white-space: nowrap !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        -webkit-overflow-scrolling: touch !important; /* Native mobile momentum touch tracking */
+    }
+
+    .sidebar-menu-links-scroller div {
+        display: none !important; /* Hides horizontal rule breakers from strip row */
+    }
+
+    /* 🟢 COMPONENT FIX: Locks size shape structure to allow element overflow sliding */
+    .sidebar-menu-links-scroller a {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 10px 16px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        flex-shrink: 0 !important; /* CRITICAL FIX: Stops the browser from squishing buttons! */
+        white-space: nowrap !important;
+        background-color: var(--bg-canvas-gray);
+        border: 1px solid var(--border-light-gray);
+        border-radius: 6px;
+    }
+
+    .sidebar-menu-links-scroller a span {
+        display: inline-block !important; /* Restores text descriptors next to icons */
+    }
+
+    /* Workspace Content Stages Adjustments */
+    .hms-primary-content-board {
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    .hms-top-masthead-bar {
+        padding: 0 16px;
+        height: 65px;
+        position: relative;
+        top: 0;
+    }
+
+    .page-main-title {
+        font-size: 16px;
+    }
+
+    .staff-identity-meta-card .identity-text-lines {
+        display: none; /* Conceals detailed text rows on tiny viewports */
+    }
+
+    .workspace-fluid-stage-canvas {
+        padding: 16px !important;
+    }
+
+    /* Grids Compressions Matrix */
+    .critical-alerts-flex-grid-matrix,
+    .numerical-metrics-quad-grid-matrix {
+        grid-template-columns: 1fr !important; /* Forces single layout row bars stack on phone screen panels */
+        gap: 12px;
+    }
+
+    .dashboard-banner-welcome-canopy {
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .dashboard-banner-welcome-canopy h2 {
+        font-size: 18px;
+    }
+
+    /* Dynamic Forms Lookups Context Rows */
+    .directory-actions-card-wrapper {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 16px !important;
+        gap: 14px !important;
+    }
+
+    .directory-actions-card-wrapper form {
+        max-width: 100% !important;
+    }
+
+    /* Tabular display block scroller over-flow safety */
+    .emr-table-card-container,
+    .vitals-table-card-container,
+    .consultations-table-card-container,
+    .laboratory-table-card-container,
+    .billing-table-card-container,
+    .pharmacy-table-card-container,
+    .hms-tabbed-deck-container {
+        overflow-x: auto !important; /* Prevents text and tables cutting half out of viewports! */
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* 🟢 TOP TABS FIX: Forces horizontal layout block track for navigation pills */
+    .tab-triggers-strip-row {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        white-space: nowrap !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        -webkit-overflow-scrolling: touch !important;
+        gap: 8px;
+        padding-bottom: 4px; /* Space for hidden layout shifts */
+    }
+
+    .tab-triggers-strip-row .hms-tab-btn {
+        display: inline-flex !important;
+        flex-shrink: 0 !important; /* Stops tabs from shrinking or getting compressed */
+        padding: 12px 20px !important;
+        font-size: 13px !important;
+        white-space: nowrap !important;
+    }
+}
+
+
+/* =========================================================================
+   📲 FINAL RESPONSIVE OVERRIDE: CORE MOBILE NAVIGATION SCROLL ENGINES
+   ========================================================================= */
+@media (max-width: 768px) {
+    /* 1. Correct the parent container container rules */
+    .sidebar-menu-links-scroller {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important; /* Forces all elements onto one clean line line */
+        overflow-x: auto !important; /* Unlocks horizontal swipe lanes */
+        overflow-y: hidden !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        -webkit-overflow-scrolling: touch !important; /* Momentum track on mobile touch engines */
+        gap: 8px !important;
+    }
+
+    /* 2. Overrule the text components from compressing down */
+    .sidebar-menu-links-scroller a {
+        display: inline-flex !important;
+        flex-shrink: 0 !important; /* CRITICAL FIX: Forces elements to preserve full width */
+        white-space: nowrap !important;
+    }
+
+    /* 3. Render a beautiful mini scrollbar track so users know they can swipe */
+    .sidebar-menu-links-scroller::-webkit-scrollbar {
+        height: 4px !important;
+        display: block !important;
+    }
+    .sidebar-menu-links-scroller::-webkit-scrollbar-track {
+        background: rgba(226, 232, 240, 0.5);
+    }
+    .sidebar-menu-links-scroller::-webkit-scrollbar-thumb {
+        background: var(--primary-blue, #4f46e5);
+        border-radius: 4px;
+    }
+}
+
+
+
+
+/* =========================================================================
+   🔒 SECURITY CAPTURE HUB COMPATIBILITY OVERLAYS
+   ========================================================================= */
+@media (max-width: 560px) {
+    .central-auth-cockpit-card {
+        padding: 24px 16px !important;
+        margin: 10px !important;
+    }
+    .auth-credential-inputs-inline-row-bar {
+        flex-direction: column !important;
+        gap: 12px !important;
+    }
+    .auth-credential-inputs-inline-row-bar input,
+    .auth-credential-inputs-inline-row-bar button {
+        width: 100% !important;
+        max-width: 100% !important;
+        border-radius: 8px !important;
+    }
+    .quadrant-role-selection-matrix-grid {
+        gap: 12px !important;
+        grid-template-columns: 1fr 1fr !important;
+    }
+    .role-quad-pill {
+        padding: 16px 8px !important;
+    }
+    .role-quad-pill span {
+        font-size: 14px !important;
+    }
+}
+
+
+/* =========================================================================
+   🖼️ INTERACTIVE AVATAR UPLOAD OVERLAY STATES
+   ========================================================================= */
+.clickable-avatar-frame-trigger:hover {
+    transform: scale(1.05);
+}
+.clickable-avatar-frame-trigger:hover .avatar-hover-upload-overlay {
+    opacity: 1 !important;
+}
+
+
+/* =========================================================================
+   🛑 SEPARATE DESKTOP LOGOUT ACTION SPACER INDICATORS
+   ========================================================================= */
+@media (min-width: 769px) {
+    .hms-sidebar-logout-btn {
+        margin-top: 25px !important; /* Pushes the row button straight to the baseline bottom margin */
+    }
+}
+
+
+
+/* =========================================================================
+   🖨️ GENERAL GLOBAL CLINICAL MEDIA PRINT & PDF MANAGEMENT UTILITIES
+   Locks down standard A4 paper dimensions and handles sharing outputs.
+   ========================================================================= */
+@media print {
+    /* 1. Eliminate standard application header baselines, frames, and background overlays */
+    body, html {
+        background: #ffffff !important;
+        color: #000000 !important;
+        height: auto !important;
+        font-size: 12pt !important;
+    }
+
+    body *,
+    .hms-sidebar-navigation-panel,
+    .hms-top-masthead-bar,
+    .back-action-link,
+    .modal-action-strip-footer,
+    .modal-close-x-action,
+    button,
+    a:not(.print-visible-anchor) {
+        display: none !important; /* Strips administrative nav layers cleanly out of prints */
+    }
+
+    /* 2. Isolate and display the active targeted popup modal viewport canvas */
+    div[id^="caseNote-"]:target,
+    div[id^="caseNote-"]:target * {
+        display: block !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* 3. Re-align the inner container block structural content into a clean A4 layout page sheet */
+    div[id^="caseNote-"]:target .modal-content-card-box-wrapper {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    /* 4. Format row block metrics cells for clean legibility on paper and crisp patient PDF outputs */
+    .clinical-print-section-block {
+        border: 1px solid #94a3b8 !important;
+        border-radius: 6px !important;
+        padding: 16px !important;
+        margin-bottom: 16px !important;
+        page-break-inside: avoid !important; /* Stops lines splitting awkwardly over page breaks */
+    }
+}
+

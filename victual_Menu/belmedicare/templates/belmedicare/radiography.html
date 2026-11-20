@@ -1,0 +1,468 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Radiography Desk | Belmedicare HMS{% endblock %}
+{% block page_title %}Radiography &amp; Imaging Desk{% endblock %}
+
+{% block content %}
+<style>
+.rad-workbench-grid {
+    display: grid;
+    grid-template-columns: minmax(300px, 370px) 1fr;
+    gap: 20px;
+    align-items: start;
+    width: 100%;
+    box-sizing: border-box;
+}
+@media (max-width: 900px) {
+    .rad-workbench-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div style="padding: 14px; width: 100%; max-width: 1480px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+    <div class="rad-workbench-grid">
+
+        <!-- LEFT COLUMN: INCOMING RADIOGRAPHY QUEUE -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-sizing: border-box; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 14px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="7" x2="12" y2="17"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>
+                <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #0f172a;">Incoming Radiography Queue</h3>
+            </div>
+
+            <input type="text" id="rad-queue-search" onkeyup="const q = this.value.toLowerCase(); document.querySelectorAll('.rad-queue-card').forEach(c => { c.style.display = c.getAttribute('data-search').includes(q) ? 'block' : 'none'; });" placeholder="Search patient, folder ID..." style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; margin-bottom: 14px; outline: none;">
+
+            <div style="display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 2px;">
+                {% for group in grouped_rad_orders %}
+                <div class="rad-queue-card"
+                     data-order-ids="{{ group.order_ids_csv }}"
+                     data-patient-name="{{ group.patient.patient_full_name|default:'Patient' }}"
+                     data-folder-number="{{ group.patient.folder_number|default:'N/A' }}"
+                     data-doctor-name="Dr. {{ group.doctor.staff_full_name|default:'Consultant' }}"
+                     data-folder-number="{{ group.patient.folder_number|default:'N/A' }}"
+                     data-patient-age="{{ group.patient_age|default:'N/A' }}"
+                     data-patient-sex="{{ group.patient.get_gender_display|default:'N/A' }}"
+
+                     data-scan-names="{{ group.scan_names_pipe }}"
+                     data-clinical-note="{{ group.clinical_note }}"
+                     data-search="{{ group.patient.patient_full_name|lower }} {{ group.patient.folder_number|lower }} {{ group.scan_names_pipe|lower }}"
+                     onclick="selectRadiographyQueueCard(this)"
+                     style="position: relative; background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 12px; padding: 14px; cursor: pointer; transition: all 0.15s;">
+
+                    <form method="POST" style="position: absolute; top: 10px; right: 10px; margin: 0;" onclick="event.stopPropagation();">
+                        {% csrf_token %}
+                        <input type="hidden" name="action_type" value="dismiss_rad_group">
+                        <input type="hidden" name="dismiss_order_ids" value="{{ group.order_ids_csv }}">
+                        <button type="submit" title="Dismiss order card" onclick="return confirm('Remove all {{ group.scan_count }} scan(s) for {{ group.patient.patient_full_name }} from queue?');" style="width: 22px; height: 22px; border-radius: 50%; border: 1px solid #cbd5e1; background: #ffffff; color: #64748b; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
+                    </form>
+
+                    <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 5px; padding-right: 24px;">
+                        {{ group.patient.patient_full_name|default:"Patient" }}
+                    </div>
+
+                    <span style="display: inline-block; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; margin-bottom: 6px;">
+                        Awaiting Scan ({{ group.scan_count }})
+                    </span>
+
+                    <div style="font-size: 12px; color: #334155; line-height: 1.5;">
+                        <div><strong>Folder ID:</strong> {{ group.patient.folder_number|default:"N/A" }}</div>
+                        <div><strong>Ordering Doctor:</strong> Dr. {{ group.doctor.staff_full_name|default:"Consultant" }}</div>
+                    </div>
+
+                    <div style="border-top: 1px solid #bfdbfe; margin-top: 9px; padding-top: 8px;">
+                        <div style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 5px;">Requested Scans:</div>
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            {% for s_name in group.scan_names %}
+                            <div style="font-size: 12.5px; font-weight: 800; color: #1e3a8a; display: flex; align-items: center; gap: 6px;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="7" x2="12" y2="17"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                                <span>{{ s_name }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="padding: 32px 14px; text-align: center; color: #94a3b8; font-style: italic; font-size: 13px; border: 1px dashed #cbd5e1; border-radius: 12px;">
+                    No incoming radiography scans in queue right now.
+                </div>
+                {% endfor %}
+            </div>
+
+            <div style="margin-top: 12px; font-size: 12px; font-weight: 700; color: #475569;">
+                {{ grouped_rad_orders|length }} in queue
+            </div>
+        </div>
+                <!-- RIGHT COLUMN: RADIOGRAPHY REPORT & BILLING SHEET (100% Mobile-Friendly) -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-sizing: border-box; width: 100%; min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 16px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #0f172a;">Radiography Report &amp; Billing Sheet</h3>
+            </div>
+
+            <!-- Patient Info Strip (Responsive Grid) -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;">
+                <div>
+                    <div style="font-size: 11px; font-weight: 700; color: #64748b;">Patient Name</div>
+                    <div id="rad-sheet-patient-name" style="font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 2px;">Select a patient card</div>
+                </div>
+                <div>
+                    <div style="font-size: 11px; font-weight: 700; color: #64748b;">Folder ID</div>
+                    <div id="rad-sheet-folder-id" style="font-size: 14px; font-weight: 800; color: #2563eb; margin-top: 2px;">---</div>
+                </div>
+                <div>
+                    <div style="font-size: 11px; font-weight: 700; color: #64748b;">Ordering Doctor</div>
+                    <div id="rad-sheet-doctor-name" style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">---</div>
+                </div>
+            </div>
+
+            <!-- Doctor Clinical Indication Box -->
+            <div id="rad-doctor-indication-banner" style="display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 14px; margin-bottom: 16px; font-size: 13px; color: #1e3a8a;">
+                <strong>Doctor Clinical Indication:</strong> <span id="rad-sheet-clinical-note"></span>
+            </div>
+
+
+            <!-- RADIOGRAPHY REPORT & BILLING FORM -->
+            <form method="POST" id="radiography-report-form">
+                {% csrf_token %}
+                <input type="hidden" name="action_type" value="save_radiography_records">
+                <input type="hidden" name="selected_order_ids" id="rad-selected-order-ids" value="">
+
+                <div style="margin-bottom: 14px;">
+                    <div style="font-size: 15px; font-weight: 800; color: #0f172a;">Ordered Scans &amp; Individual Study Questionnaires</div>
+                    <div style="font-size: 12px; color: #64748b;">Each scan has its own Clinical Indication, Technique, Findings, and Impression &bull; Prints on separate pages</div>
+                </div>
+
+                <!-- Dynamic Per-Scan Questionnaire Cards Container -->
+                <div id="rad-scan-rows-container" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px;">
+                    <div class="rad-entry-row" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; width: 100%; box-sizing: border-box;">
+
+                        <!-- Row Top: Scan Dropdown + Modality + Price + Auto-Fill + Remove -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end;">
+                            <div>
+                                <label style="display: block; font-size: 10.5px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">Examination / Scan Procedure</label>
+                                <select name="captured_scan_catalog_ids[]" onchange="recalculateRadiographyBill(); detectRowModality(this);" style="width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 700; color: #0f172a; background: #ffffff; outline: none;">
+                                    <option value="" data-price="0">-- Select Scan from Inventory --</option>
+                                    {% for scan in available_rad_scans %}
+                                    <option value="{{ scan.id }}" data-name="{{ scan.scan_name|lower }}" data-price="{{ scan.scan_price|floatformat:0 }}">{{ scan.scan_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label style="display: block; font-size: 10.5px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">Imaging Modality</label>
+                                <select name="captured_scan_modalities[]" class="rad-row-modality" style="width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 700; color: #0f172a; background: #ffffff; outline: none;">
+                                    <option value="Digital Radiography (DR)">Digital Radiography (DR)</option>
+                                    <option value="Diagnostic Ultrasound (US)">Diagnostic Ultrasound (US)</option>
+                                    <option value="Computed Tomography (CT)">Computed Tomography (CT)</option>
+                                    <option value="Magnetic Resonance Imaging (MRI)">Magnetic Resonance Imaging (MRI)</option>
+                                    <option value="PET / Computed Tomography (PET/CT)">PET / Computed Tomography (PET/CT)</option>
+                                    <option value="Echocardiography / Doppler">Echocardiography / Doppler</option>
+                                </select>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 2px;">
+                                <div>
+                                    <div style="font-size: 10.5px; font-weight: 800; color: #475569; text-transform: uppercase;">Price (&#8358;)</div>
+                                    <div class="rad-row-price" style="font-size: 15px; font-weight: 800; color: #059669;">&#8358;0</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <button type="button" onclick="autoFillSingleScanRow(this)" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 7px; padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">
+                                        Auto-Fill Protocol
+                                    </button>
+                                    <button type="button" onclick="if (document.querySelectorAll('.rad-entry-row').length > 1) { this.closest('.rad-entry-row').remove(); recalculateRadiographyBill(); }" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 7px; color: #dc2626; font-size: 16px; width: 30px; height: 30px; font-weight: 800; cursor: pointer;">&times;</button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Row Clinical Indication -->
+                        <div>
+                            <label style="display: block; font-size: 10.5px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; margin-bottom: 4px;">Clinical Indication (For This Scan)</label>
+                            <input type="text" name="captured_scan_indications[]" class="rad-row-indication" placeholder="e.g. Persistent cough for 10 days; rule out pneumonia or effusion" style="width: 100%; box-sizing: border-box; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; color: #0f172a; background: #ffffff; outline: none;">
+                        </div>
+
+                        <!-- Row Technique -->
+                        <div>
+                            <label style="display: block; font-size: 10.5px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; margin-bottom: 4px;">Technique &amp; Protocol</label>
+                            <textarea name="captured_scan_techniques[]" class="rad-row-technique" rows="2" placeholder="e.g. Upright posteroanterior (PA) digital radiograph obtained with adequate inspiratory effort..." style="width: 100%; box-sizing: border-box; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 12.5px; color: #0f172a; background: #ffffff; outline: none; resize: vertical;"></textarea>
+                        </div>
+
+                        <!-- Row Detailed Anatomical Findings -->
+                        <div>
+                            <label style="display: block; font-size: 10.5px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; margin-bottom: 4px;">Detailed Anatomical Findings</label>
+                            <textarea name="captured_scan_findings[]" class="rad-row-findings" rows="3" placeholder="Lungs: Clear and well-expanded bilaterally.&#10;Heart & Mediastinum: Normal size and contour..." style="width: 100%; box-sizing: border-box; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 12.5px; color: #0f172a; background: #ffffff; outline: none; resize: vertical;"></textarea>
+                        </div>
+
+                        <!-- Row Impression (Diagnostic Conclusion) -->
+                        <div>
+                            <label style="display: block; font-size: 10.5px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; margin-bottom: 4px;">Impression (Diagnostic Conclusion for This Scan)</label>
+                            <textarea name="captured_scan_impressions[]" class="rad-row-impression" rows="2" placeholder="1. Normal chest radiograph.&#10;2. No acute cardiopulmonary disease." style="width: 100%; box-sizing: border-box; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 12.5px; color: #0f172a; background: #ffffff; outline: none; resize: vertical;"></textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <button type="button" onclick="addRadiographyScanRow()" style="width: 100%; background: #f8fafc; color: #1d4ed8; border: 1.5px dashed #93c5fd; border-radius: 10px; padding: 11px; font-size: 13px; font-weight: 800; cursor: pointer; margin-bottom: 16px;">
+                    + Add Scan Row for Walk-In / Extra Scan
+                </button>
+
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+                    <div>
+                        <div style="font-size: 12px; font-weight: 700; color: #64748b;">Total Radiography Bill</div>
+                        <div id="rad-total-bill-display" style="font-size: 26px; font-weight: 800; color: #0f172a;">&#8358;0</div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 220px; max-width: 300px;">
+                        <button type="submit" style="background: #1d4ed8; color: #ffffff; border: none; border-radius: 10px; padding: 11px 18px; font-size: 13.5px; font-weight: 800; cursor: pointer;">
+                            Save &amp; Send to Billing
+                        </button>
+                        <button type="button" onclick="printRadiographyReportSlip()" style="background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                            Print Radiology Reports (1 Page / Scan)
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function detectRowModality(selectEl) {
+    const row = selectEl.closest('.rad-entry-row');
+    if (!row) return;
+    const modSel = row.querySelector('.rad-row-modality');
+    if (!modSel) return;
+    const opt = selectEl.options.item(selectEl.selectedIndex);
+    const name = (opt ? opt.text : '').toLowerCase();
+    if (name.includes('mri')) modSel.value = 'Magnetic Resonance Imaging (MRI)';
+    else if (name.includes('pet')) modSel.value = 'PET / Computed Tomography (PET/CT)';
+    else if (name.includes('ct')) modSel.value = 'Computed Tomography (CT)';
+    else if (name.includes('ultrasound') || name.includes('uss') || name.includes('scan') || name.includes('doppler')) modSel.value = 'Diagnostic Ultrasound (US)';
+    else modSel.value = 'Digital Radiography (DR)';
+}
+
+function autoFillSingleScanRow(btnEl) {
+    const row = btnEl.closest('.rad-entry-row');
+    if (!row) return;
+    const scanSel = row.querySelector('select[name="captured_scan_catalog_ids[]"]');
+    if (scanSel) detectRowModality(scanSel);
+    const mod = row.querySelector('.rad-row-modality')?.value || 'Digital Radiography (DR)';
+    const techEl = row.querySelector('.rad-row-technique');
+    const findEl = row.querySelector('.rad-row-findings');
+    const impEl = row.querySelector('.rad-row-impression');
+
+    if (mod.includes('Ultrasound')) {
+        if (techEl && !techEl.value.trim()) techEl.value = 'Real-time grayscale and color Doppler sonographic evaluation performed following standard patient preparation.';
+        if (findEl && !findEl.value.trim()) findEl.value = 'Organ Parenchyma: Normal size and homogeneous echogenicity without focal lesion.\nVessels & Fluid: Normal vascular flow; no free intraperitoneal or perilesional fluid.';
+        if (impEl && !impEl.value.trim()) impEl.value = '1. Unremarkable sonographic study.\n2. No acute focal lesion or free fluid identified.';
+    } else if (mod.includes('MRI')) {
+        if (techEl && !techEl.value.trim()) techEl.value = 'Multiplanar, multisequence sagittal and axial T1-weighted, T2-weighted, and STIR images acquired without intravenous contrast.';
+        if (findEl && !findEl.value.trim()) findEl.value = 'Alignment & Structures: Normal anatomical alignment and signal intensity without acute fracture or focal lesion.\nSoft Tissues: Unremarkable.';
+        if (impEl && !impEl.value.trim()) impEl.value = '1. Normal MRI study.\n2. No acute structural abnormality or mass lesion.';
+    } else if (mod.includes('CT')) {
+        if (techEl && !techEl.value.trim()) techEl.value = 'Contiguous axial helical computed tomography images acquired with multiplanar sagittal and coronal reconstructions.';
+        if (findEl && !findEl.value.trim()) findEl.value = 'Parenchyma & Vessels: Normal attenuation and contour without focal mass, hemorrhage, or effusion.\nOsseous Structures: Intact without acute fracture.';
+        if (impEl && !impEl.value.trim()) impEl.value = '1. Unremarkable CT examination.\n2. No acute pathology identified.';
+    } else {
+        if (techEl && !techEl.value.trim()) techEl.value = 'Upright posteroanterior (PA) digital radiograph obtained with adequate exposure and anatomical positioning.';
+        if (findEl && !findEl.value.trim()) findEl.value = 'Lungs: Lung fields are clear and well-expanded bilaterally. No focal consolidation or infiltrate.\nHeart & Mediastinum: Normal cardiothoracic ratio and mediastinal contour.\nBones & Soft Tissues: Visualized osseous structures are intact without acute fracture.';
+        if (impEl && !impEl.value.trim()) impEl.value = '1. Normal digital radiograph.\n2. No acute cardiopulmonary or osseous abnormality.';
+    }
+}
+
+function selectRadiographyQueueCard(cardEl) {
+    document.querySelectorAll('.rad-queue-card').forEach(c => {
+        c.style.borderColor = '#93c5fd';
+        c.style.background = '#eff6ff';
+    });
+    cardEl.style.borderColor = '#1d4ed8';
+    cardEl.style.background = '#dbeafe';
+
+    document.getElementById('rad-selected-order-ids').value = cardEl.getAttribute('data-order-ids') || '';
+    document.getElementById('rad-sheet-patient-name').textContent = cardEl.getAttribute('data-patient-name') || 'Patient';
+    document.getElementById('rad-sheet-folder-id').textContent = cardEl.getAttribute('data-folder-number') || '---';
+    document.getElementById('rad-sheet-doctor-name').textContent = cardEl.getAttribute('data-doctor-name') || '---';
+
+    window.selectedRadPatientMeta = {
+        age: cardEl.getAttribute('data-patient-age') || 'N/A',
+        sex: cardEl.getAttribute('data-patient-sex') || 'N/A'
+    };
+
+    const note = (cardEl.getAttribute('data-clinical-note') || '').trim();
+    const noteBanner = document.getElementById('rad-doctor-indication-banner');
+    if (note) {
+        document.getElementById('rad-sheet-clinical-note').textContent = note;
+        noteBanner.style.display = 'block';
+    } else {
+        noteBanner.style.display = 'none';
+    }
+
+    const pipeStr = (cardEl.getAttribute('data-scan-names') || '').trim();
+    const orderedNames = pipeStr ? pipeStr.split('|').map(s => s.toLowerCase().trim()).filter(Boolean) : [];
+    const container = document.getElementById('rad-scan-rows-container');
+    const templateRow = container.querySelector('.rad-entry-row');
+
+    if (orderedNames.length > 0 && templateRow) {
+        container.innerHTML = '';
+        orderedNames.forEach(targetName => {
+            const rowClone = templateRow.cloneNode(true);
+            const sel = rowClone.querySelector('select[name="captured_scan_catalog_ids[]"]');
+            sel.value = '';
+            rowClone.querySelectorAll('input, textarea').forEach(el => el.value = '');
+            if (note) {
+                const indEl = rowClone.querySelector('.rad-row-indication');
+                if (indEl) indEl.value = note;
+            }
+            Array.from(sel.options).forEach(opt => {
+                if ((opt.getAttribute('data-name') || '') === targetName) {
+                    sel.value = opt.value;
+                }
+            });
+            detectRowModality(sel);
+            container.appendChild(rowClone);
+        });
+    }
+    recalculateRadiographyBill();
+}
+
+function addRadiographyScanRow() {
+    const container = document.getElementById('rad-scan-rows-container');
+    const firstRow = container.querySelector('.rad-entry-row');
+    if (!firstRow) return;
+    const clone = firstRow.cloneNode(true);
+    clone.querySelector('select[name="captured_scan_catalog_ids[]"]').value = '';
+    clone.querySelector('.rad-row-price').textContent = '\u20A60';
+    clone.querySelectorAll('input, textarea').forEach(el => el.value = '');
+    container.appendChild(clone);
+}
+
+function recalculateRadiographyBill() {
+    let total = 0;
+    document.querySelectorAll('.rad-entry-row').forEach(row => {
+        const sel = row.querySelector('select[name="captured_scan_catalog_ids[]"]');
+        const opt = sel.options.item(sel.selectedIndex);
+        const price = opt ? (parseFloat(opt.getAttribute('data-price')) || 0) : 0;
+        row.querySelector('.rad-row-price').textContent = '\u20A6' + price.toLocaleString();
+        total += price;
+    });
+    document.getElementById('rad-total-bill-display').textContent = '\u20A6' + total.toLocaleString();
+}
+function printRadiographyReportSlip() {
+    const pName = document.getElementById('rad-sheet-patient-name').textContent || 'Patient';
+    const folder = document.getElementById('rad-sheet-folder-id').textContent || 'N/A';
+    const docName = document.getElementById('rad-sheet-doctor-name').textContent || 'Attending Physician';
+    const age = (window.selectedRadPatientMeta && window.selectedRadPatientMeta.age) || '--';
+    const sex = (window.selectedRadPatientMeta && window.selectedRadPatientMeta.sex) || '--';
+    const nowStr = new Date().toLocaleString([], { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+    const pagesHTML = [];
+    document.querySelectorAll('.rad-entry-row').forEach(row => {
+        const sel = row.querySelector('select[name="captured_scan_catalog_ids[]"]');
+        const opt = sel ? sel.options.item(sel.selectedIndex) : null;
+        if (!sel || !sel.value || !opt) return;
+
+        const scanTitle = opt.text;
+        const modality = row.querySelector('.rad-row-modality')?.value || 'Digital Radiography (DR)';
+        const indication = (row.querySelector('.rad-row-indication')?.value || '').trim() || 'Diagnostic imaging evaluation.';
+        const technique = (row.querySelector('.rad-row-technique')?.value || '').trim() || 'Standard diagnostic imaging acquisition protocol.';
+        const rawFinding = (row.querySelector('.rad-row-findings')?.value || '').trim() || 'Normal study.';
+        const impressionRaw = (row.querySelector('.rad-row-impression')?.value || '').trim() || 'No acute abnormality identified.';
+
+        const findingBullets = [];
+        rawFinding.split('\n').forEach(line => {
+            const clean = line.replace(/^[•\-*]\s*/, '').trim();
+            if (!clean) return;
+            const colonIdx = clean.indexOf(':');
+            if (colonIdx > 0 && colonIdx < 45) {
+                findingBullets.push(`<li style="margin-bottom:6px;"><strong>${clean.slice(0, colonIdx + 1)}</strong>${clean.slice(colonIdx + 1)}</li>`);
+            } else {
+                findingBullets.push(`<li style="margin-bottom:6px;">${clean}</li>`);
+            }
+        });
+
+        const impressionHTML = impressionRaw.split('\n').map(l => l.trim()).filter(Boolean).map((l, idx) => {
+            const numbered = /^\d+\./.test(l) ? l : `${idx + 1}. ${l}`;
+            return `<div style="margin-bottom:4px;font-weight:600;color:#0f172a;">${numbered}</div>`;
+        }).join('');
+
+        pagesHTML.push(`
+            <div class="report-page">
+                <div class="top-bar">
+                    <div>
+                        <h1 class="hosp-title">{{ hospital_config.hero_title|escapejs }}</h1>
+                        <div class="hosp-sub">Department of Radiology &amp; Medical Imaging &bull; Official Diagnostic Report</div>
+                    </div>
+                    <div class="rep-badge">RADIOLOGY REPORT</div>
+                </div>
+
+                <table class="meta-tbl">
+                    <tr>
+                        <td class="meta-lbl">Patient Name:</td><td style="width:33%;"><strong>${pName}</strong></td>
+                        <td class="meta-lbl">Patient ID:</td><td style="width:33%;"><strong>${folder}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="meta-lbl">Age / Sex:</td><td>${age} / ${sex}</td>
+                        <td class="meta-lbl">Date of Exam:</td><td>${nowStr}</td>
+                    </tr>
+                    <tr>
+                        <td class="meta-lbl">Examination:</td><td><strong>${scanTitle}</strong></td>
+                        <td class="meta-lbl">Date of Report:</td><td>${nowStr}</td>
+                    </tr>
+                    <tr>
+                        <td class="meta-lbl">Referred By:</td><td>${docName}</td>
+                        <td class="meta-lbl">Modality:</td><td>${modality}</td>
+                    </tr>
+                </table>
+
+                <div class="sec-hdr">CLINICAL INDICATION</div>
+                <p class="sec-txt">${indication}</p>
+
+                <div class="sec-hdr">TECHNIQUE</div>
+                <p class="sec-txt">${technique}</p>
+
+                <div class="sec-hdr">FINDINGS</div>
+                <ul style="margin: 4px 0 12px 18px; padding: 0; font-size: 12.5px; color: #1e293b;">
+                    ${findingBullets.join('') || '<li>Normal study.</li>'}
+                </ul>
+
+                <div class="sec-hdr">IMPRESSION</div>
+                <div class="imp-box">${impressionHTML}</div>
+
+                <div class="sig-footer">
+                    <strong>Electronically Signed By:</strong> {{ current_staff_card.staff_full_name|default:"Radiographer / Diagnostic Radiologist"|escapejs }}<br/>
+                    <strong>Report Status:</strong> Final
+                </div>
+            </div>
+        `);
+    });
+
+    if (pagesHTML.length === 0) {
+        alert('Please select at least one scan before printing.');
+        return;
+    }
+
+    const win = window.open('', '_blank', 'width=880,height=780');
+    win.document.write(`<html><head><title>Radiology Report - ${pName}</title><style>
+        @page { size: A4; margin: 15mm; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; line-height: 1.5; }
+        .report-page { page-break-after: always; }
+        .report-page:last-child { page-break-after: auto; }
+        .top-bar { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px; }
+        .hosp-title { font-size: 19px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.4px; margin: 0; }
+        .hosp-sub { font-size: 11.5px; color: #475569; margin-top: 2px; }
+        .rep-badge { font-size: 14px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px; }
+        .meta-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 16px; }
+        .meta-tbl td { border: 1px solid #cbd5e1; padding: 7px 10px; vertical-align: top; }
+        .meta-lbl { background: #f1f5f9; font-weight: 700; color: #1e293b; width: 17%; }
+        .sec-hdr { font-size: 12px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px; margin: 14px 0 5px 0; }
+        .sec-txt { font-size: 12.5px; color: #1e293b; margin: 0 0 10px 0; }
+        .imp-box { border-left: 3.5px solid #1e3a8a; background: #f8fafc; padding: 10px 14px; margin-top: 6px; font-size: 12.5px; }
+        .sig-footer { margin-top: 24px; border-top: 1px solid #cbd5e1; padding-top: 10px; font-size: 12px; color: #1e293b; }
+    </style></head><body>${pagesHTML.join('')}</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 300);
+}
+</script>
+{% endblock %}

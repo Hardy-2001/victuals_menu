@@ -1,0 +1,334 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Central Laboratory Diagnostics Master | Belmedicare HMS{% endblock %}
+{% block page_title %}Diagnostic Investigation Menu Registry{% endblock %}
+
+{% block content %}
+<!-- 📊 MASTER ANALYTICS METRICS STRIP CARDS GRID (100% INLINE SVG ENGINE) -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; width: 100%; margin-bottom: 24px;">
+    
+    <!-- CARD 1: TOTAL TESTS -->
+    <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-soft-elevation); display: flex; align-items: center; gap: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4.5 3h15"></path>
+                <path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"></path>
+                <path d="M9 11h6"></path>
+                <path d="M9 15h6"></path>
+            </svg>
+        </div>
+        <div>
+            <span style="font-size: 11px; font-weight: 700; color: var(--sidebar-text-muted); text-transform: uppercase; letter-spacing: 0.3px;">Total Tests</span>
+            <h3 style="font-size: 24px; font-weight: 700; color: var(--text-navy-charcoal); margin: 2px 0 0 0;">{{ analytics.total_tests|default:"0" }}</h3>
+            <span style="font-size: 11px; color: #16a34a; font-weight: 600; display: block; margin-top: 2px;">+3 this month</span>
+        </div>
+    </div>
+
+    <!-- CARD 2: LAB TESTS METRICS -->
+    <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-soft-elevation); display: flex; align-items: center; gap: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 10px; background: #e0f2fe; color: #0369a1; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16.3 11a7 7 0 1 1-8.6 0"></path>
+                <path d="M12 2v9"></path>
+            </svg>
+        </div>
+        <div>
+            <span style="font-size: 11px; font-weight: 700; color: var(--sidebar-text-muted); text-transform: uppercase; letter-spacing: 0.3px;">Lab Tests</span>
+            <h3 style="font-size: 24px; font-weight: 700; color: var(--text-navy-charcoal); margin: 2px 0 0 0;">{{ analytics.lab_count|default:"0" }}</h3>
+            <span style="font-size: 11px; color: var(--sidebar-text-muted); display: block; margin-top: 2px;">{{ analytics.lab_percentage|default:"0" }}% of total</span>
+        </div>
+    </div>
+
+    <!-- CARD 3: RADIOLOGY TESTS METRICS -->
+    <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-soft-elevation); display: flex; align-items: center; gap: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 10px; background: #faf5ff; color: #7c3aed; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="9" cy="9" r="2"></circle>
+                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+            </svg>
+        </div>
+        <div>
+            <span style="font-size: 11px; font-weight: 700; color: var(--sidebar-text-muted); text-transform: uppercase; letter-spacing: 0.3px;">Radiology Tests</span>
+            <h3 style="font-size: 24px; font-weight: 700; color: var(--text-navy-charcoal); margin: 2px 0 0 0;">{{ analytics.radio_count|default:"0" }}</h3>
+            <span style="font-size: 11px; color: var(--sidebar-text-muted); display: block; margin-top: 2px;">{{ analytics.radio_percentage|default:"0" }}% of total</span>
+        </div>
+    </div>
+
+    <!-- CARD 4: TOTAL REVENUE VALUES -->
+    <div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-soft-elevation); display: flex; align-items: center; gap: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 10px; background: #e6f4ea; color: #137333; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23"></line>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+        </div>
+        <div>
+            <span style="font-size: 11px; font-weight: 700; color: var(--sidebar-text-muted); text-transform: uppercase; letter-spacing: 0.3px;">Total Value</span>
+            <h3 style="font-size: 20px; font-weight: 700; color: #137333; margin: 2px 0 0 0;">₦{{ analytics.total_value|default:"0.00" }}</h3>
+            <span style="font-size: 11px; color: #137333; font-weight: 600; display: block; margin-top: 2px;">+₦120,000 this month</span>
+        </div>
+    </div>
+</div>
+<!-- 🔍 CONTROL FILTER PANEL STRIP COMPONENT BAR -->
+<div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 16px 24px; box-shadow: var(--shadow-soft-elevation); margin-bottom: 24px;">
+    <form method="GET" style="display: flex; flex-wrap: wrap; gap: 12px; width: 100%; align-items: center;">
+
+        <!-- SEARCH TEST BAR INPUT -->
+        <div style="position: relative; flex: 2; min-width: 240px;">
+            <span style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--sidebar-text-muted); display: inline-flex; align-items: center;">
+                <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </span>
+            <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search test by name or keyword..." style="width: 100%; padding: 10px 10px 10px 38px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+        </div>
+
+        <!-- CATEGORY DROPDOWN CHANNELS FILTER -->
+        <div style="flex: 1; min-width: 180px; position: relative;">
+            <select name="category" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; background: var(--surface-pure-white); color: var(--text-navy-charcoal); outline: none; appearance: none;-webkit-appearance: none;">
+                <option value="">Filter by Category: All Categories</option>
+                <option value="Hematology" {% if request.GET.category == "Hematology" %}selected{% endif %}>Hematology</option>
+                <option value="Chemical Pathology" {% if request.GET.category == "Chemical Pathology" %}selected{% endif %}>Chemical Pathology</option>
+                <option value="Microbiology" {% if request.GET.category == "Microbiology" %}selected{% endif %}>Microbiology</option>
+                <option value="Radiology" {% if request.GET.category == "Radiology" %}selected{% endif %}>Radiology</option>
+            </select>
+            <span style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--sidebar-text-muted); pointer-events: none; display: inline-flex; align-items: center;">
+                <svg xmlns="http://w3.org" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </span>
+        </div>
+
+        <!-- FILTER SUBMISSION BUTTON CONTROL -->
+        <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 10px 22px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            <svg xmlns="http://w3.org" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg> Filter Registry
+        </button>
+    </form>
+</div>
+
+<!-- DUAL SPLIT WORKSPACE HUB GRID CONTAINER -->
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; width: 100%;">
+    <!-- ========================================== -->
+    <!-- COLUMN 1: MASTER DIAGNOSTIC TEST MENUS LIST -->
+    <!-- ========================================== -->
+    <div style="flex: 2.2; min-width: 320px; background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; box-shadow: var(--shadow-soft-elevation); overflow: hidden;">
+        <div style="padding: 16px 20px; background: #f8fafc; border-bottom: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center;">
+            <strong style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal);">Tests List</strong>
+            <span style="font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 4px 8px; border-radius: 4px; font-weight: 700;">Active Catalog</span>
+        </div>
+
+        <div style="overflow-x: auto; width: 100%;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                <thead>
+                    <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-light-gray); font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">
+                        <th style="padding: 14px 16px;">Test Name</th>
+                        <th style="padding: 14px 16px;">Category</th>
+                        <th style="padding: 14px 16px;">Sample Type</th>
+                        <th style="padding: 14px 16px;">Price</th>
+                        <th style="padding: 14px 16px;">Turnaround Time</th>
+                        <th style="padding: 14px 16px;">Status</th>
+                        <th style="padding: 14px 16px; text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for test in test_catalog_registry %}
+                    <tr style="border-bottom: 1px solid var(--border-light-gray); vertical-align: middle; transition: background 0.2s;" onmouseover="this.style.backgroundColor='rgba(79,70,229,0.01)'" onmouseout="this.style.backgroundColor='transparent'">
+
+                        <!-- TEST NAME -->
+                        <td style="padding: 14px 16px; font-weight: 700; color: var(--text-navy-charcoal);">
+                            {{ test.test_name }}
+                        </td>
+
+                        <!-- CATEGORY WITH INLINE CATEGORY COLOR BADGES -->
+                        <td style="padding: 14px 16px;">
+                            {% if test.test_category == 'Radiology' %}
+                                <span style="background: #f3e8ff; color: #6b21a8; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">Radiology</span>
+                            {% else %}
+                                <span style="background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">Lab</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- SAMPLE TYPE -->
+                        <td style="padding: 14px 16px; color: var(--sidebar-text-muted); font-weight: 500;">
+                            {{ test.sample_type_required|default:"Blood" }}
+                        </td>
+
+                        <!-- PRICE (NAIRA) -->
+                        <td style="padding: 14px 16px; font-weight: 700; color: var(--text-navy-charcoal);">
+                            ₦{{ test.base_price }}
+                        </td>
+
+                        <!-- TURNAROUND TIME / REFERENCE RANGE -->
+                        <td style="padding: 14px 16px; color: var(--text-navy-charcoal); font-weight: 500;">
+                            {{ test.normal_reference_range|default:"1 hour" }}
+                        </td>
+
+                        <!-- STATUS SELECTION BADGE -->
+                        <td style="padding: 14px 16px; white-space: nowrap;">
+                            <span style="background: #e6f4ea; color: #137333; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;">Available</span>
+                        </td>
+
+                        <!-- ACTIONS WITH 100% EXCLUSIVE INLINE SVG STRIPS -->
+                        <td style="padding: 14px 16px; text-align: center; white-space: nowrap;">
+                            <div style="display: inline-flex; gap: 12px; align-items: center; justify-content: center; width: 100%;">
+                                <!-- INLINE SVG EDIT FORM LINK TRIGGER -->
+                                <a href="#editTest-{{ test.id }}" style="text-decoration: none; color: #2563eb; cursor: pointer; display: inline-flex; align-items: center; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.15)'" onmouseout="this.style.transform='scale(1)'">
+                                    <svg xmlns="http://w3.org" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"></path>
+                                    </svg>
+                                </a>
+                                <!-- INLINE SVG DELETE PATHWAY LINK -->
+                                <a href="?delete_test_id={{ test.id }}" onclick="return confirm('Are you completely sure you want to remove this diagnostic test procedure from your central facility catalog?')" style="text-decoration: none; color: #ef4444; display: inline-flex; align-items: center; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.15)'" onmouseout="this.style.transform='scale(1)'">
+                                    <svg xmlns="http://w3.org" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                                    </svg>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="padding: 40px; text-align: center; color: var(--sidebar-text-muted); font-style: italic; background: #fafafa;">
+                            No diagnostic investigations or lab test items configured inside this profile menu catalog registry.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- COMPLIANT LEDGER FOOTER PAGINATION PLACEHOLDER ROW -->
+        <div style="padding: 14px 20px; background: #f8fafc; border-top: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--sidebar-text-muted);">
+            <span>Showing 1-{{ test_catalog_registry|length }} of {{ test_catalog_registry|length }} results</span>
+            <div style="display: inline-flex; gap: 8px; font-weight: 600;">
+                <span style="color: #cbd5e1; cursor: not-allowed;">Previous</span>
+                <span style="color: var(--primary-blue); background: #eff6ff; padding: 2px 6px; border-radius: 4px;">1</span>
+                <span style="color: #cbd5e1; cursor: not-allowed;">Next</span>
+            </div>
+        </div>
+    </div>
+    <!-- ========================================== -->
+    <!-- COLUMN 2: ADD NEW DIAGNOSTIC TEST FIELD FORM -->
+    <!-- ========================================== -->
+    <div style="flex: 1.1; min-width: 280px; background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation);">
+        <h4 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0 0 4px 0; display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--primary-blue); display: inline-flex; align-items: center;">
+                <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+            </span> Add New Test
+        </h4>
+        <p style="font-size: 12px; color: var(--sidebar-text-muted); margin-bottom: 20px; border-bottom: 1px solid var(--bg-canvas-gray); padding-bottom: 10px;">Configure a new diagnostic investigation procedure card profile.</p>
+
+        <form method="POST" action="" style="display: flex; flex-direction: column; gap: 14px;">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="add_new_test_procedure">
+
+            <!-- TEST NAME input -->
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Test Name *</label>
+                <input type="text" name="test_name" placeholder="Enter test name (e.g. Malaria Parasite)" required style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+            </div>
+
+            <!-- CATEGORY SELECTOR -->
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Category *</label>
+                <select name="test_category" required style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; background: var(--surface-pure-white); color: var(--text-navy-charcoal); outline: none;">
+                    <option value="">-- Select Category --</option>
+                    <option value="Hematology">Hematology / Blood Panels</option>
+                    <option value="Chemical Pathology">Chemical Pathology / Metabolic</option>
+                    <option value="Microbiology">Microbiology / Parasitology</option>
+                    <option value="Radiology">Radiology / Ultrasound & X-Rays</option>
+                </select>
+            </div>
+
+            <!-- SAMPLE TYPE input -->
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Sample Type Required (Optional)</label>
+                <select name="sample_type_required" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; background: var(--surface-pure-white); color: var(--text-navy-charcoal); outline: none;">
+                    <option value="Whole Blood">Whole Blood</option>
+                    <option value="Serum / Plasma">Serum / Plasma</option>
+                    <option value="Random Urine">Random Urine</option>
+                    <option value="Swab Specimen">Swab Specimen</option>
+                    <option value="Imaging Procedure">None (Imaging/X-Ray Procedure)</option>
+                </select>
+            </div>
+
+            <!-- PRICE (NAIRA) input -->
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Price (Naira) *</label>
+                <input type="number" step="0.01" name="base_price" placeholder="e.g. 5000" required style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+            </div>
+
+            <!-- TURNAROUND TIME input -->
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Turnaround Time / Reference Range</label>
+                <input type="text" name="normal_reference_range" placeholder="e.g. 1 hour or 2 hours" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+            </div>
+
+            <!-- ACTION FORM BUTTON CONTROL STRIP -->
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px; border-top: 1px solid var(--border-light-gray); padding-top: 16px;">
+                <button type="reset" style="background: var(--bg-canvas-gray); color: var(--text-navy-charcoal); border: 1px solid var(--border-light-gray); padding: 10px 18px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer;">Cancel</button>
+                <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 10px 22px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <span style="display: inline-flex; align-items: center;">
+                        <svg xmlns="http://w3.org" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                    </span> Save Test
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div> <!-- Closes the master dual split layout row grid flex box -->
+
+{% for test in test_catalog_registry %}
+<!-- 🟢 MODAL SYSTEM FOR LIVE EDIT UPDATES (PURE CSS ARCHITECTURE) -->
+<div id="editTest-{{ test.id }}" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px;">
+    <style>
+        #editTest-{{ test.id }}:target { display: flex !important; }
+    </style>
+    <div style="background: var(--surface-pure-white); border-radius: 12px; width: 100%; max-width: 440px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; animation: modalSlide 0.2s ease-out; text-align: left;">
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+            <h3 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0;">Modify Investigation: {{ test.test_name }}</h3>
+            <a href="#" style="color: var(--sidebar-text-muted); text-decoration: none; font-size: 22px; line-height: 1;">&times;</a>
+        </div>
+
+        <form method="POST" action="" style="margin: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px;">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="update_test_procedure_item">
+            <input type="hidden" name="test_id" value="{{ test.id }}">
+
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Procedure Base Cost (₦)</label>
+                <input type="number" step="0.01" name="edit_base_price" value="{{ test.base_price }}" required style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+            </div>
+
+            <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Turnaround Duration / Reference</label>
+                <input type="text" name="edit_reference" value="{{ test.normal_reference_range|default:'1 hour' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+            </div>
+
+                       <!-- Form controls and action button grid row items -->
+            <div style="padding-top: 10px; border-top: 1px solid var(--border-light-gray); display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+                <a href="#" style="text-decoration: none; background: var(--bg-canvas-gray); color: var(--text-navy-charcoal); padding: 8px 14px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border-light-gray);">Cancel</a>
+                <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 8px 16px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer;">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endfor %} <!-- Ends the modal iterations over the test registry query loops -->
+
+{% endblock %} <!-- Safely seals the main template extend blocks structure -->

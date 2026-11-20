@@ -1,0 +1,215 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Admin Command Dashboard | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Admin Command Dashboard{% endblock %}
+
+{% block content %}
+<style>
+.admin-cockpit-wrap,
+.admin-cockpit-wrap * {
+    box-sizing: border-box;
+}
+.admin-alerts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+.admin-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+    gap: 16px;
+}
+@media (max-width: 600px) {
+    .admin-alerts-grid, .admin-metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    .admin-hero-banner {
+        padding: 20px 16px !important;
+    }
+    .admin-hero-banner h2 {
+        font-size: 18px !important;
+    }
+}
+</style>
+
+<div class="admin-cockpit-wrap" style="display: flex; flex-direction: column; gap: 22px; padding: 4px 0 24px 0; width: 100%;">
+
+    <!-- 👑 DYNAMIC HOSPITAL HERO BANNER -->
+    <div class="admin-hero-banner" style="background: linear-gradient(135deg, #0b1444 0%, #0d9488 100%); {% if hospital_config.hero_banner_image %}background-image: linear-gradient(to right, rgba(11, 20, 68, 0.88), rgba(13, 148, 136, 0.55)), url('{{ hospital_config.hero_banner_image.url }}'); background-size: cover; background-position: center;{% endif %} border-radius: 14px; padding: 28px 32px; color: #ffffff; box-shadow: 0 8px 20px rgba(11, 20, 68, 0.12); text-align: left;">
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 0.3px;">{{ hospital_config.hero_title }}</h2>
+        <p style="margin: 6px 0 0 0; font-size: 13.5px; opacity: 0.92; max-width: 640px;">{{ hospital_config.hero_subtitle }}</p>
+    </div>
+
+    <!-- ⚠️ DIAGNOSTIC & STOCK ALERTS (ALL CLICKABLE) -->
+    <div>
+        <div style="font-size: 13.5px; font-weight: 800; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; gap: 7px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Clinical &amp; Inventory Alerts
+        </div>
+        <div class="admin-alerts-grid">
+
+            <!-- Alert 1: Completed Lab Results -->
+            <a href="{% url 'doctor_lab_results_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #fecaca; border-left: 4px solid #dc2626; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.03);">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 42px; height: 42px; border-radius: 11px; background: #fef2f2; color: #dc2626; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 17.6A2 2 0 0 0 6.9 21h10.2a2 2 0 0 0 1.7-3.4L14 9.5V3"/></svg>
+                    </div>
+                    <div>
+                        <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;">{{ completed_labs_count|default:"0" }} Completed Lab Results</div>
+                        <div style="font-size: 11.5px; color: #dc2626; font-weight: 700; margin-top: 2px;">View Lab Reports &rarr;</div>
+                    </div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </a>
+
+            <!-- Alert 2: Completed Scan Results -->
+            <a href="{% url 'doctor_radiography_results_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.03);">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 42px; height: 42px; border-radius: 11px; background: #f0f9ff; color: #0284c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/><line x1="3" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="21" y2="12"/></svg>
+                    </div>
+                    <div>
+                        <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;">{{ completed_scans_count|default:"0" }} Completed Scan Results</div>
+                        <div style="font-size: 11.5px; color: #0284c7; font-weight: 700; margin-top: 2px;">View Scan Reports &rarr;</div>
+                    </div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </a>
+
+            <!-- Alert 3: Low Stock Drugs (< 10 Units) -->
+            <a href="{% url 'drug_inventory_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #fde68a; border-left: 4px solid #d97706; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.03);">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 42px; height: 42px; border-radius: 11px; background: #fffbeb; color: #d97706; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div>
+                        <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;">{{ low_stock_drugs_count|default:"0" }} Medicine Low on Stock</div>
+                        <div style="font-size: 11.5px; color: #d97706; font-weight: 700; margin-top: 2px;">Open Pharmacy Stock &rarr;</div>
+                    </div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </a>
+
+        </div>
+    </div>
+    <!-- 📊 EXECUTIVE FINANCIAL, OPERATIONS & SECURITY SPEND CARDS -->
+    <div class="admin-metrics-grid">
+
+        <!-- Card 1: Total Patients -> Opens Patients Directory -->
+        <a href="{% url 'patient_directory_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left;">
+            <div style="background: #eff6ff; color: #2563eb; width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Total Patients</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #0f172a; display: block; line-height: 1;">{{ total_patients|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #2563eb; margin-top: 4px; display: block; font-weight: 700;">Open Patients Registry &rarr;</span>
+            </div>
+        </a>
+
+        <!-- Card 2: Appointments Today -> Opens Appointments -->
+        <a href="{% url 'appointments_manifest_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left;">
+            <div style="background: #eef2ff; color: #4f46e5; width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Appointments Today</span>
+                <strong style="font-size: 24px; font-weight: 800; color: #0f172a; display: block; line-height: 1;">{{ appointments_today|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #4f46e5; margin-top: 4px; display: block; font-weight: 700;">View Today's Schedule &rarr;</span>
+            </div>
+        </a>
+
+        <!-- Card 3: Today's Cleared Revenue -> Opens Billing Desk -->
+        <a href="{% url 'billing_ledger_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left;">
+            <div style="background: #f0fdf4; color: #16a34a; width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px; font-weight: 800;">
+                &#8358;
+            </div>
+            <div>
+                <span style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Today's Revenue</span>
+                <strong style="font-size: 21px; font-weight: 800; color: #0f172a; display: block; line-height: 1; font-family: monospace;">&#8358;{{ todays_revenue|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #16a34a; margin-top: 4px; display: block; font-weight: 700;">Cleared at Billing &rarr;</span>
+            </div>
+        </a>
+
+        <!-- Card 4: Monthly Cleared Revenue -->
+        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left;">
+            <div style="background: #faf5ff; color: #9333ea; width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px; font-weight: 800;">
+                &#8358;
+            </div>
+            <div>
+                <span style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Monthly Revenue</span>
+                <strong style="font-size: 21px; font-weight: 800; color: #0f172a; display: block; line-height: 1; font-family: monospace;">&#8358;{{ monthly_revenue|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #64748b; margin-top: 4px; display: block; font-weight: 600;">This month's cleared total</span>
+            </div>
+        </div>
+
+        <!-- Card 5: Security Fuel & Expense Spend -> Opens Security Log -->
+        <a href="{% url 'security_log_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1.5px solid #fecaca; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left;">
+            <div style="background: #fef2f2; color: #dc2626; width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+                <span style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Security Spend (Month)</span>
+                <strong style="font-size: 21px; font-weight: 800; color: #dc2626; display: block; line-height: 1; font-family: monospace;">&#8358;{{ security_monthly_spend|default:"0" }}</strong>
+                <span style="font-size: 11px; color: #dc2626; margin-top: 4px; display: block; font-weight: 700;">Today: &#8358;{{ security_today_spend|default:"0" }} &bull; View Log &rarr;</span>
+            </div>
+        </a>
+
+    </div>
+
+    {% include 'belmedicare/includes/shift_comms_panel.html' %}
+
+    <!-- 🩺 ACTIVE DOCTORS & CLINICAL STAFF ROSTER OVERVIEW -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px;">
+
+        <!-- Doctors Roster Card -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(15,23,42,0.03); text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 12px;">
+                <h3 style="margin: 0; font-size: 14px; font-weight: 800; color: #0f172a; text-transform: uppercase;">Doctors Roster ({{ doctors_list|length }})</h3>
+                <a href="{% url 'doctor_roster_view' slug=hospital_config.slug_name %}" style="font-size: 12px; font-weight: 700; color: #0d9488; text-decoration: none;">Manage &rarr;</a>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 9px; max-height: 240px; overflow-y: auto;">
+                {% for doc in doctors_list %}
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px;">
+                    <div>
+                        <div style="font-size: 13.5px; font-weight: 800; color: #0f172a;">Dr. {{ doc.staff_full_name }}</div>
+                        <div style="font-size: 11px; font-family: monospace; color: #64748b;">{{ doc.medical_license_number|default:"MDCN-PENDING" }}</div>
+                    </div>
+                    <span style="font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; {% if doc.is_on_duty %}background: #dcfce7; color: #15803d;{% else %}background: #f1f5f9; color: #64748b;{% endif %}">
+                        {% if doc.is_on_duty %}ON DUTY{% else %}OFF CALL{% endif %}
+                    </span>
+                </div>
+                {% empty %}
+                <div style="padding: 18px; text-align: center; color: #64748b; font-size: 13px;">No doctors registered yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- All Clinical Staff Card -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(15,23,42,0.03); text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 12px;">
+                <h3 style="margin: 0; font-size: 14px; font-weight: 800; color: #0f172a; text-transform: uppercase;">All Clinical Staff ({{ all_staff_list|length }})</h3>
+                <a href="{% url 'all_staff_view' slug=hospital_config.slug_name %}" style="font-size: 12px; font-weight: 700; color: #0d9488; text-decoration: none;">Manage &rarr;</a>
+            </div>
+                        <div style="display: flex; flex-direction: column; gap: 9px; max-height: 240px; overflow-y: auto;">
+                {% for staff in all_staff_list %}
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px;">
+                    <div>
+                        <div style="font-size: 13.5px; font-weight: 800; color: #0f172a;">{{ staff.staff_full_name }}</div>
+                        <div style="font-size: 11.5px; color: #475569; font-weight: 600;">{{ staff.get_staff_functional_role_display }}</div>
+                    </div>
+                    <span style="font-size: 11px; font-family: monospace; font-weight: 700; color: #0d9488;">
+                        @{{ staff.portal_account.portal_username }}
+                    </span>
+                </div>
+                {% empty %}
+                <div style="padding: 18px; text-align: center; color: #64748b; font-size: 13px;">No staff accounts registered yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

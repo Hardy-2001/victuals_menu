@@ -1,0 +1,181 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Inpatient Ward &amp; ICU Board | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Ward &amp; ICU Rounds{% endblock %}
+
+{% block content %}
+<div style="padding: 18px; width: 100%; max-width: 1180px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+    <!-- TOP NAVIGATION & FILTER HEADER -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <a href="{% if current_session_role == 'nurse' %}{% url 'nurse_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'admin' %}{% url 'belmedicare_index_view' slug=hospital_config.slug_name %}{% else %}{% url 'doctor_dashboard_view' slug=hospital_config.slug_name %}{% endif %}" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 13px; font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap;">
+                &larr; Dashboard
+            </a>
+
+            <div>
+                <h2 style="margin: 0 0 2px 0; font-size: 18px; font-weight: 800; color: #0f172a;">
+                    Inpatient Ward &amp; ICU Board
+                </h2>
+                <p style="margin: 0; font-size: 12.5px; color: #64748b;">
+                    Monitor admitted patients &amp; discharge to auto-send bed charges to Reception Billing
+                </p>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+            <input type="text" id="doc-inpatient-search" onkeyup="filterInpatientCards()" placeholder="Search patient, bed or ward..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13px; color: #0f172a; outline: none; min-width: 185px;">
+            <button type="button" id="pill-inp-all" onclick="setInpatientTabFilter('all', this)" class="doc-inp-filter-pill" style="background: #7c3aed; color: #ffffff; border: 1px solid #7c3aed; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer;">All Active ({{ active_total_count }})</button>
+            <button type="button" id="pill-inp-icu" onclick="setInpatientTabFilter('icu', this)" class="doc-inp-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">ICU Only ({{ icu_active_count }})</button>
+            <button type="button" id="pill-inp-history" onclick="setInpatientTabFilter('history', this)" class="doc-inp-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Discharged ({{ discharged_count }})</button>
+        </div>
+    </div>
+
+    <!-- ACTIVE INPATIENTS LIST -->
+    <div id="active-inpatients-wrapper" style="display: flex; flex-direction: column; gap: 14px;">
+        {% for adm in active_admissions_list %}
+        <div class="doc-inpatient-card active-adm-card"
+             data-ward-cat="{{ adm.ward_type_category }}"
+             data-search="{{ adm.patient.patient_full_name|lower }} {{ adm.patient.folder_number|lower }} {{ adm.ward_display_name|lower }} {{ adm.assigned_bed_number|lower }}"
+             style="background: #ffffff; border: 1px solid {% if adm.ward_type_category == 'icu' %}#fed7aa{% else %}#e2e8f0{% endif %}; border-left: 5px solid {% if adm.ward_type_category == 'icu' %}#ea580c{% else %}#7c3aed{% endif %}; border-radius: 16px; padding: 18px 20px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
+
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; flex: 1; min-width: 260px;">
+                <!-- Bed & Days Stayed Pill -->
+                <div style="background: {% if adm.ward_type_category == 'icu' %}#fff7ed; color: #c2410c{% else %}#f5f3ff; color: #6d28d9{% endif %}; border-radius: 12px; padding: 11px 15px; text-align: center; min-width: 100px; flex-shrink: 0;">
+                    <div style="font-size: 14px; font-weight: 800; line-height: 1.2;">{{ adm.assigned_bed_number }}</div>
+                    <div style="font-size: 11px; font-weight: 700; margin-top: 3px;">
+                        {{ adm.days_stayed }} Day{{ adm.days_stayed|pluralize }} Stayed
+                    </div>
+                </div>
+
+                <!-- Patient & Ward Billing Details -->
+                <div style="min-width: 0; flex: 1;">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px;">
+                        <span style="font-size: 16.5px; font-weight: 800; color: #0f172a;">{{ adm.patient.patient_full_name }}</span>
+                        <span style="font-size: 11.5px; font-weight: 700; color: #2563eb; font-family: monospace;">({{ adm.patient.folder_number }})</span>
+                    </div>
+
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <span style="background: {% if adm.ward_type_category == 'icu' %}#fef2f2; color: #dc2626{% else %}#eff6ff; color: #1d4ed8{% endif %}; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 7px;">
+                            {{ adm.ward_display_name }} ({{ adm.get_ward_type_category_display }})
+                        </span>
+                        <span style="background: #ecfdf5; color: #059669; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 7px;">
+                            Accrued: &#8358;{{ adm.accrued_total|floatformat:0 }} (&#8358;{{ adm.daily_rate_num|floatformat:0 }}/day)
+                        </span>
+                    </div>
+
+                    <div style="font-size: 12.5px; color: #475569;">
+                        Admitted: <strong>{{ adm.admitted_at|date:"d M Y, h:i A" }}</strong> &bull; BP: <strong>{{ adm.latest_bp }}</strong> &bull; Temp: <strong>{{ adm.latest_temp }}</strong>
+                        {% if adm.clinical_admission_reason %}&bull; <em>{{ adm.clinical_admission_reason }}</em>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT ACTIONS: VIEW PATIENT + DISCHARGE & SEND BILL -->
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex-shrink: 0;">
+                <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=adm.patient.id %}" style="background: #ffffff; color: #1e293b; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 10px 15px; font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap;">
+                    View Patient
+                </a>
+
+                <form method="POST" style="margin: 0;" onsubmit="return confirm('Discharge {{ adm.patient.patient_full_name|escapejs }} ({{ adm.days_stayed }} day(s) = \u20A6{{ adm.accrued_total|floatformat:0 }}) and send bed bill to Reception?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action_type" value="discharge_inpatient">
+                    <input type="hidden" name="admission_id" value="{{ adm.id }}">
+                    <button type="submit" style="background: #059669; color: #ffffff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 8px rgba(5, 150, 105, 0.2);">
+                        Discharge &amp; Send Bill
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% empty %}
+        <div id="empty-active-inpatients-msg" style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 36px 20px; text-align: center; color: #64748b;">
+            <div style="font-size: 15px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">No Patients Currently Admitted</div>
+            <div style="font-size: 13px;">Admit patients from Consultations &rarr; Admit to Ward / ICU and they will appear here automatically.</div>
+        </div>
+        {% endfor %}
+    </div>
+    <!-- DISCHARGED HISTORY LIST -->
+    <div id="discharged-inpatients-wrapper" style="display: none; flex-direction: column; gap: 14px;">
+        {% for adm in discharged_admissions_list %}
+        <div class="doc-inpatient-card discharged-adm-card"
+             data-search="{{ adm.patient.patient_full_name|lower }} {{ adm.patient.folder_number|lower }} {{ adm.ward_display_name|lower }} {{ adm.assigned_bed_number|lower }}"
+             style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 5px solid #94a3b8; border-radius: 16px; padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
+
+            <div>
+                <div style="font-size: 15.5px; font-weight: 800; color: #0f172a;">
+                    {{ adm.patient.patient_full_name }} <span style="font-size: 11.5px; color: #2563eb; font-family: monospace;">({{ adm.patient.folder_number }})</span>
+                </div>
+                <div style="font-size: 12.5px; color: #475569; margin-top: 4px;">
+                    {{ adm.ward_display_name }} &bull; Bed: <strong>{{ adm.assigned_bed_number }}</strong> &bull; {{ adm.days_stayed }} Day(s) &bull; Total Billed: <strong style="color: #059669;">&#8358;{{ adm.accrued_total|floatformat:0 }}</strong>
+                </div>
+                <div style="font-size: 11.5px; color: #64748b; margin-top: 3px;">
+                    Admitted: {{ adm.admitted_at|date:"d M Y, h:i A" }} &rarr; Discharged: {{ adm.discharged_at|date:"d M Y, h:i A" }}
+                </div>
+            </div>
+
+            <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=adm.patient.id %}" style="background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 14px; font-size: 12.5px; font-weight: 800; text-decoration: none;">
+                View Patient
+            </a>
+        </div>
+        {% empty %}
+        <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 30px; text-align: center; color: #64748b;">
+            No discharged inpatient records yet.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script>
+let activeInpTab = '{{ default_tab|default:"all" }}';
+
+function setInpatientTabFilter(tabKey, btnEl) {
+    activeInpTab = tabKey;
+    document.querySelectorAll('.doc-inp-filter-pill').forEach(p => {
+        p.style.background = '#f8fafc';
+        p.style.color = '#334155';
+        p.style.borderColor = '#cbd5e1';
+    });
+    if (btnEl) {
+        btnEl.style.background = '#7c3aed';
+        btnEl.style.color = '#ffffff';
+        btnEl.style.borderColor = '#7c3aed';
+    }
+    filterInpatientCards();
+}
+
+function filterInpatientCards() {
+    const q = (document.getElementById('doc-inpatient-search')?.value || '').trim().toLowerCase();
+    const activeWrap = document.getElementById('active-inpatients-wrapper');
+    const historyWrap = document.getElementById('discharged-inpatients-wrapper');
+
+    if (activeInpTab === 'history') {
+        activeWrap.style.display = 'none';
+        historyWrap.style.display = 'flex';
+        document.querySelectorAll('.discharged-adm-card').forEach(card => {
+            const text = card.getAttribute('data-search') || '';
+            card.style.display = (!q || text.includes(q)) ? 'flex' : 'none';
+        });
+    } else {
+        activeWrap.style.display = 'flex';
+        historyWrap.style.display = 'none';
+        document.querySelectorAll('.active-adm-card').forEach(card => {
+            const wardCat = card.getAttribute('data-ward-cat') || '';
+            const text = card.getAttribute('data-search') || '';
+            const matchesCat = (activeInpTab === 'all') || (wardCat === activeInpTab);
+            const matchesSearch = !q || text.includes(q);
+            card.style.display = (matchesCat && matchesSearch) ? 'flex' : 'none';
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (activeInpTab === 'icu') {
+        setInpatientTabFilter('icu', document.getElementById('pill-inp-icu'));
+    } else {
+        filterInpatientCards();
+    }
+});
+</script>
+{% endblock %}

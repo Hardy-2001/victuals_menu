@@ -1,0 +1,105 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Pending Lab &amp; Scans | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Pending Diagnostics{% endblock %}
+
+{% block content %}
+<div style="padding: 18px; width: 100%; max-width: 1180px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+    <!-- TOP NAVIGATION & FILTER BAR -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <a href="{% url 'doctor_dashboard_view' slug=hospital_config.slug_name %}" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 13px; font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap;">
+                &larr; Dashboard
+            </a>
+            <div>
+                <h2 style="margin: 0 0 2px 0; font-size: 18px; font-weight: 800; color: #0f172a;">
+                    Pending Lab &amp; Scan Orders
+                </h2>
+                <p style="margin: 0; font-size: 12.5px; color: #64748b;">
+                    Orders currently awaiting processing at Laboratory &amp; Radiography desks
+                </p>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+            <input type="text" id="doc-pending-diag-search" onkeyup="filterPendingDiagCards()" placeholder="Search patient or test..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13px; color: #0f172a; outline: none; min-width: 180px;">
+            <button type="button" onclick="setPendingDiagFilter('all', this)" class="doc-pend-pill" style="background: #d97706; color: #ffffff; border: 1px solid #d97706; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer;">All ({{ pending_total_count }})</button>
+            <button type="button" onclick="setPendingDiagFilter('lab', this)" class="doc-pend-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Lab ({{ lab_pending_count }})</button>
+            <button type="button" onclick="setPendingDiagFilter('rad', this)" class="doc-pend-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Scans ({{ rad_pending_count }})</button>
+        </div>
+    </div>
+
+    <!-- PENDING ORDERS LIST -->
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+        {% for item in pending_diagnostics_list %}
+        <div class="doc-pending-diag-card"
+             data-dept="{% if item.is_radiography %}rad{% else %}lab{% endif %}"
+             data-search="{{ item.consultation.patient.patient_full_name|lower }} {{ item.consultation.patient.folder_number|lower }} {{ item.clean_order_name|lower }}"
+             style="background: #ffffff; border: 1px solid #fde68a; border-left: 5px solid {% if item.is_radiography %}#0284c7{% else %}#d97706{% endif %}; border-radius: 14px; padding: 16px 20px; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
+
+            <div style="flex: 1; min-width: 240px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 5px;">
+                    <span style="font-size: 16px; font-weight: 800; color: #0f172a;">{{ item.consultation.patient.patient_full_name }}</span>
+                    <span style="font-size: 11.5px; font-weight: 700; color: #2563eb; font-family: monospace;">({{ item.consultation.patient.folder_number }})</span>
+                    <span style="background: {% if item.is_radiography %}#e0f2fe; color: #0369a1{% else %}#fef3c7; color: #b45309{% endif %}; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;">
+                        {{ item.department_label }}
+                    </span>
+                </div>
+
+                <div style="font-size: 13.5px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">
+                    Ordered: {{ item.clean_order_name }}
+                </div>
+
+                <div style="font-size: 12px; color: #64748b;">
+                    Sent: <strong>{{ item.logged_at|date:"d M Y, h:i A" }}</strong> &bull; Priority: <strong style="text-transform: uppercase;">{{ item.priority_tier }}</strong> &bull; Status: <span style="color: #d97706; font-weight: 800;">Awaiting Desk Submission</span>
+                </div>
+            </div>
+
+            {% if item.consultation.patient %}
+            <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=item.consultation.patient.id %}" style="background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 14px; font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap;">
+                View Patient
+            </a>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 36px 20px; text-align: center; color: #64748b;">
+            <div style="font-size: 15px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">No Pending Lab or Scan Orders</div>
+            <div style="font-size: 13px;">All requested laboratory tests and radiography scans have been processed.</div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script>
+let activePendDiagFilter = 'all';
+
+function setPendingDiagFilter(key, btnEl) {
+    activePendDiagFilter = key;
+    document.querySelectorAll('.doc-pend-pill').forEach(p => {
+        p.style.background = '#f8fafc';
+        p.style.color = '#334155';
+        p.style.borderColor = '#cbd5e1';
+    });
+    if (btnEl) {
+        btnEl.style.background = '#d97706';
+        btnEl.style.color = '#ffffff';
+        btnEl.style.borderColor = '#d97706';
+    }
+    filterPendingDiagCards();
+}
+
+function filterPendingDiagCards() {
+    const q = (document.getElementById('doc-pending-diag-search')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('.doc-pending-diag-card').forEach(card => {
+        const dept = card.getAttribute('data-dept') || '';
+        const text = card.getAttribute('data-search') || '';
+        const matchesTab = (activePendDiagFilter === 'all') || (dept === activePendDiagFilter);
+        const matchesSearch = !q || text.includes(q);
+        card.style.display = (matchesTab && matchesSearch) ? 'flex' : 'none';
+    });
+}
+</script>
+{% endblock %}

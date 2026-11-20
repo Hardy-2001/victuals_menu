@@ -1,0 +1,329 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Laboratory Diagnostic Results | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Laboratory Results{% endblock %}
+
+{% block content %}
+<div style="padding: 18px; width: 100%; max-width: 1120px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+    <!-- TOP NAVIGATION & FILTER HEADER -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <a href="{% if is_patient_portal %}{% url 'patient_portal_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'nurse' %}{% url 'nurse_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'laboratory' %}{% url 'lab_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'admin' %}{% url 'belmedicare_index_view' slug=hospital_config.slug_name %}{% else %}{% url 'doctor_dashboard_view' slug=hospital_config.slug_name %}{% endif %}" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 13px; font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap;">
+                &larr; Dashboard
+            </a>
+
+
+
+            <div>
+                <h2 style="margin: 0 0 2px 0; font-size: 18px; font-weight: 800; color: #0f172a;">
+                    Laboratory Diagnostic Results
+                </h2>
+                <p style="margin: 0; font-size: 12.5px; color: #64748b;">
+                    Click any laboratory session card below to view full patient report &amp; print
+                </p>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+            <input type="text" id="doc-lab-search-input" onkeyup="filterDoctorLabCards()" placeholder="Search patient, ID or test..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13px; color: #0f172a; outline: none; min-width: 195px;">
+                 <button type="button" id="pill-lab-all" onclick="setDoctorLabDateFilter('all', this)" class="doc-lab-filter-pill" style="background: #dc2626; color: #ffffff; border: 1px solid #dc2626; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer;">All ({{ unread_lab_count }})</button>
+         <button type="button" id="pill-lab-today" onclick="setDoctorLabDateFilter('today', this)" class="doc-lab-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Today ({{ todays_lab_count }})</button>
+         <button type="button" id="pill-lab-history" onclick="setDoctorLabDateFilter('history', this)" class="doc-lab-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">History ({{ history_lab_count }})</button>
+
+        </div>
+    </div>
+
+    <!-- LABORATORY SESSION SNAPSHOT CARDS -->
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+        {% for lab in lab_results_list %}
+     <div class="doc-lab-session-card"
+          onclick="openDoctorFullLabReport(this)"
+          data-lab-id="{{ lab.id }}"
+          data-reviewed="{% if lab.is_critical_alert %}true{% else %}false{% endif %}"
+          data-is-today="{% if lab.logged_at|date:'Y-m-d' == today_date|date:'Y-m-d' %}true{% else %}false{% endif %}"
+             data-search="{{ lab.consultation.patient.patient_full_name|lower }} {{ lab.consultation.patient.folder_number|lower }} {{ lab.test_investigation_name|lower }}"
+             data-panel="{{ lab.test_investigation_name }}"
+             data-scientist="{{ lab.processed_by.staff_full_name|default:'Lab Scientist' }}"
+             data-date="{{ lab.logged_at|date:'d M Y, h:i A' }}"
+             data-patient="{{ lab.consultation.patient.patient_full_name }} ({{ lab.consultation.patient.folder_number }})"
+             data-patient-name="{{ lab.consultation.patient.patient_full_name }}"
+             data-folder-id="{{ lab.consultation.patient.folder_number }}"
+             data-age-sex="{% if lab.consultation.patient.date_of_birth %}{{ lab.consultation.patient.date_of_birth|timesince|truncatewords:2 }}{% else %}--{% endif %} / {{ lab.consultation.patient.get_gender_display|default:lab.consultation.patient.gender|default:'--' }}"
+             data-referred-by="Dr. {{ lab.consultation.attending_clinician.staff_full_name|default:'Attending Physician' }}"
+
+             style="cursor: pointer; background: #ffffff; border: 1px solid #fecaca; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);">
+
+            <!-- Pink Header Strip -->
+            <div style="background: #fef2f2; padding: 14px 18px; border-bottom: 1px solid #fee2e2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #dc2626; flex-shrink: 0;"></div>
+                    <div>
+                        <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;">
+                            Laboratory Session &mdash; {{ lab.processed_by.staff_full_name|default:"Lab Scientist" }}
+                        </div>
+                        <div style="font-size: 12.5px; color: #475569; margin-top: 2px;">
+                            Test Panel: <strong>{{ lab.test_investigation_name }}</strong> &bull; <span style="color: #1d4ed8; font-weight: 700;">{{ lab.consultation.patient.patient_full_name }} ({{ lab.consultation.patient.folder_number }})</span>
+                        </div>
+                    </div>
+                </div>
+                <span style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; color: #334155;">
+                    {{ lab.logged_at|date:"d M Y, h:i A" }}
+                </span>
+            </div>
+
+            <!-- Diagnostic Result Snapshot -->
+            <div style="padding: 14px 18px;">
+                <div style="font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+                    DIAGNOSTIC RESULT SNAPSHOT:
+                </div>
+                <div style="font-size: 13px; color: #1e293b; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    {{ lab.laboratory_findings_copy|linebreaksbr|striptags }}
+                </div>
+                <div class="doc-full-lab-findings" style="display: none;">{{ lab.laboratory_findings_copy }}</div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 36px 20px; text-align: center; color: #64748b;">
+            <div style="font-size: 15px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">No Completed Laboratory Reports Yet</div>
+            <div style="font-size: 13px;">Completed lab test panels submitted by Laboratory Scientists will appear here automatically.</div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+<!-- FULL PRINTABLE LABORATORY REPORT LIGHTBOX -->
+<div id="doctor-single-lab-report-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #ffffff; border-radius: 16px; max-width: 780px; width: 100%; overflow: hidden; box-shadow: 0 25px 55px rgba(15, 23, 42, 0.3);">
+
+        <div style="padding: 16px 22px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+            <div>
+                <h3 id="doc-lab-modal-title" style="margin: 0 0 3px 0; font-size: 16.5px; font-weight: 800; color: #0f172a;">Official Laboratory Pathology Report</h3>
+                <div id="doc-lab-modal-meta" style="font-size: 12px; color: #64748b;">Processed By: Lab Scientist</div>
+            </div>
+            <button type="button" onclick="document.getElementById('doctor-single-lab-report-modal').style.display='none';" style="background: none; border: none; font-size: 20px; color: #64748b; cursor: pointer;">&times;</button>
+        </div>
+
+        <div id="doc-lab-pathology-preview-canvas" style="padding: 20px 22px; background: #ffffff; max-height: 68vh; overflow-y: auto;"></div>
+
+        <div style="padding: 14px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="printDoctorSingleLabReport()" style="background: #1e3a8a; color: #ffffff; border: none; border-radius: 9px; padding: 10px 18px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                Print Pathology Report / Save PDF
+            </button>
+            <button type="button" onclick="document.getElementById('doctor-single-lab-report-modal').style.display='none';" style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let activeDocLabDateFilter = 'all';
+
+function setDoctorLabDateFilter(filterKey, btnEl) {
+    activeDocLabDateFilter = filterKey;
+    document.querySelectorAll('.doc-lab-filter-pill').forEach(p => {
+        p.style.background = '#f8fafc';
+        p.style.color = '#334155';
+        p.style.borderColor = '#cbd5e1';
+    });
+    if (btnEl) {
+        btnEl.style.background = '#dc2626';
+        btnEl.style.color = '#ffffff';
+        btnEl.style.borderColor = '#dc2626';
+    }
+    filterDoctorLabCards();
+}
+
+function filterDoctorLabCards() {
+    const searchEl = document.getElementById('doc-lab-search-input');
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    document.querySelectorAll('.doc-lab-session-card').forEach(card => {
+        const isToday = card.getAttribute('data-is-today') === 'true';
+        const isReviewed = card.getAttribute('data-reviewed') === 'true';
+        const text = card.getAttribute('data-search') || '';
+
+        let matchesTab = false;
+        if (activeDocLabDateFilter === 'history') {
+            matchesTab = isReviewed;
+        } else if (activeDocLabDateFilter === 'today') {
+            matchesTab = !isReviewed && isToday;
+        } else {
+            matchesTab = !isReviewed;
+        }
+
+        const matchesSearch = !q || text.includes(q);
+        card.style.display = (matchesTab && matchesSearch) ? 'block' : 'none';
+    });
+}
+
+function buildDoctorPathologyReportHTML(cardEl) {
+    const patientName = cardEl.getAttribute('data-patient-name') || cardEl.getAttribute('data-patient') || 'Patient';
+    const folderId = cardEl.getAttribute('data-folder-id') || 'N/A';
+    const ageSex = cardEl.getAttribute('data-age-sex') || '--';
+    const scientist = cardEl.getAttribute('data-scientist') || 'Laboratory Scientist';
+    const dt = cardEl.getAttribute('data-date') || '';
+    const collectionDate = cardEl.getAttribute('data-collection-date') || dt;
+    const findingsEl = cardEl.querySelector('.doc-full-lab-findings');
+    const rawFindings = findingsEl ? findingsEl.textContent : '';
+
+
+    const groups = {};
+    let remarksText = '';
+    const lines = rawFindings.split('\n');
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines.at(i).trim();
+        if (!line) continue;
+
+        if (line.startsWith('[Pathologist') || line.startsWith('[Lab Scientist Note]')) {
+            remarksText = line.replace(/^\[[^\]]+\]:\s*/, '').trim();
+            if (i + 1 < lines.length) {
+                remarksText += ' ' + lines.slice(i + 1).join(' ').trim();
+            }
+            break;
+        }
+        if (line.includes('Sample Status:')) continue;
+
+        const clean = line.replace(/^[•\-*]\s*/, '');
+        const match = clean.match(/^\[([^\]]+)\]\s*([^:]+):\s*([^|]+)\|\s*Ref:\s*([^|]+)\|\s*Status:\s*(.+)$/);
+        if (match) {
+            const cat = (match.at(1) || 'CLINICAL PATHOLOGY').trim().toUpperCase();
+            const testName = (match.at(2) || 'Diagnostic Test').trim();
+            const resAndUnit = (match.at(3) || '').trim().split(/\s+/);
+            const resVal = resAndUnit.at(0) || '--';
+            const unitVal = resAndUnit.slice(1).join(' ') || '—';
+            const rangeVal = (match.at(4) || '—').trim();
+            const statusVal = (match.at(5) || 'Normal').trim();
+            if (!groups[cat]) groups[cat] = [];
+            groups[cat].push({ test: testName, result: resVal, unit: unitVal, range: rangeVal, status: statusVal });
+        } else {
+            const parts = clean.split(':');
+            const tName = (parts.at(0) || 'Diagnostic Investigation').trim();
+            const rVal = parts.slice(1).join(':').trim() || '--';
+            if (!groups['CLINICAL PATHOLOGY']) groups['CLINICAL PATHOLOGY'] = [];
+            groups['CLINICAL PATHOLOGY'].push({ test: tName, result: rVal, unit: '—', range: '—', status: 'Normal' });
+        }
+    }
+
+    let sectionsHTML = '';
+    Object.keys(groups).forEach(cat => {
+        let rowsHTML = '';
+        groups[cat].forEach(r => {
+            const isFlagged = ['Positive', 'Reactive', 'High', 'Low', 'Abnormal'].includes(r.status);
+            const statusColor = isFlagged ? '#dc2626' : '#059669';
+            rowsHTML += `
+                <tr>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;">${r.test}</td>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;">${r.result}</td>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;">${r.unit}</td>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;">${r.range}</td>
+                    <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:${statusColor};">${r.status}</td>
+                </tr>`;
+        });
+        sectionsHTML += `
+            <div style="margin-top:16px;">
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px;">${cat}</div>
+                <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                    <thead>
+                        <tr style="background:#1e3a8a;color:#ffffff;text-align:left;">
+                            <th style="padding:8px 10px;width:34%;">Test Description</th>
+                            <th style="padding:8px 10px;width:16%;">Result</th>
+                            <th style="padding:8px 10px;width:14%;">Unit</th>
+                            <th style="padding:8px 10px;width:22%;">Reference Range</th>
+                            <th style="padding:8px 10px;width:14%;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHTML}</tbody>
+                </table>
+            </div>`;
+    });
+
+    return `
+        <div style="text-align:center;border-bottom:2.5px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;">
+            <div style="font-size:19px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;">{{ hospital_config.hero_title|escapejs }}</div>
+            <div style="font-size:11.5px;color:#475569;margin-top:2px;">Department of Clinical Pathology, Hematology &amp; Biochemistry | Official Laboratory Test Report</div>
+        </div>
+             <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;">
+         <tr>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;width:18%;">Patient Name:</td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;"><strong>${patientName}</strong></td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;width:18%;">Date of Collection:</td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;">${collectionDate}</td>
+         </tr>
+         <tr>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;">Age / Sex:</td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;">${ageSex}</td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;">Date of Report:</td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;">${dt}</td>
+         </tr>
+         <tr>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;">Lab / Folder ID:</td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;"><strong>${folderId}</strong></td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#334155;">Processed By:</td>
+             <td style="border:1px solid #cbd5e1;padding:7px 10px;">${scientist}</td>
+         </tr>
+     </table>
+
+        ${sectionsHTML}
+        ${remarksText ? `<div style="border-left:3.5px solid #1e3a8a;background:#f8fafc;padding:10px 14px;margin-top:18px;font-size:12.5px;line-height:1.5;"><strong>Pathologist / Scientist Remarks:</strong> ${remarksText}</div>` : ''}
+        <div style="margin-top:28px;display:flex;justify-content:flex-end;">
+            <div style="text-align:center;border-top:1.5px solid #0f172a;padding-top:5px;min-width:220px;font-size:12px;">
+                <strong>${scientist}</strong><br/>
+                <span style="color:#475569;font-size:11px;">Medical Laboratory Scientist / Pathology</span>
+            </div>
+        </div>
+    `;
+}
+function openDoctorFullLabReport(cardEl) {
+    const labId = cardEl.getAttribute('data-lab-id');
+    const wasReviewed = cardEl.getAttribute('data-reviewed') === 'true';
+    const panel = cardEl.getAttribute('data-panel') || 'Laboratory Panel';
+    const scientist = cardEl.getAttribute('data-scientist') || 'Lab Scientist';
+    const dt = cardEl.getAttribute('data-date') || '';
+
+    document.getElementById('doc-lab-modal-title').textContent = `Laboratory Pathology Report \u2014 ${panel}`;
+    document.getElementById('doc-lab-modal-meta').textContent = `Processed By: ${scientist} \u2022 ${dt}`;
+    document.getElementById('doc-lab-pathology-preview-canvas').innerHTML = buildDoctorPathologyReportHTML(cardEl);
+    document.getElementById('doctor-single-lab-report-modal').style.display = 'flex';
+
+    if (!wasReviewed && labId) {
+        cardEl.setAttribute('data-reviewed', 'true');
+        fetch(`${window.location.pathname}?mark_reviewed=${labId}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+
+        const allPill = document.getElementById('pill-lab-all');
+        const histPill = document.getElementById('pill-lab-history');
+        if (allPill) {
+            const matchAll = allPill.textContent.match(/\d+/);
+            const curAll = matchAll ? parseInt(matchAll.at(0), 10) : 0;
+            allPill.textContent = `All (${Math.max(0, curAll - 1)})`;
+        }
+        if (histPill) {
+            const matchHist = histPill.textContent.match(/\d+/);
+            const curHist = matchHist ? parseInt(matchHist.at(0), 10) : 0;
+            histPill.textContent = `History (${curHist + 1})`;
+        }
+        filterDoctorLabCards();
+    }
+}
+
+function printDoctorSingleLabReport() {
+    const title = document.getElementById('doc-lab-modal-title').textContent;
+    const reportBodyHTML = document.getElementById('doc-lab-pathology-preview-canvas').innerHTML;
+
+    const pWin = window.open('', '_blank', 'width=880,height=780');
+    pWin.document.write(`<html><head><title>${title}</title><style>
+        @page { size: A4; margin: 14mm; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; }
+    </style></head><body>${reportBodyHTML}</body></html>`);
+    pWin.document.close();
+    pWin.focus();
+    setTimeout(() => pWin.print(), 300);
+}
+
+document.addEventListener('DOMContentLoaded', filterDoctorLabCards);
+</script>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}My Profile | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}My Staff Profile{% endblock %}
+
+{% block content %}
+<style>
+.staff-profile-wrapper {
+    padding: 18px;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.staff-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+@media (max-width: 600px) {
+    .staff-profile-wrapper {
+        padding: 12px;
+    }
+    .staff-profile-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="staff-profile-wrapper">
+
+    {% if profile_saved %}
+    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: 13px 16px; margin-bottom: 16px; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 9px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Your profile details have been updated successfully.
+    </div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);">
+        {% csrf_token %}
+
+        <!-- AVATAR & ROLE HEADER -->
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding-bottom: 20px; margin-bottom: 22px; border-bottom: 1px solid #f1f5f9;">
+            <div style="position: relative; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; border: 3px solid #dbeafe; background: #eff6ff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <img id="staff-avatar-preview"
+                     src="{% if cred_obj and cred_obj.profile_picture_image %}{{ cred_obj.profile_picture_image.url }}{% endif %}"
+                     alt="Profile Picture"
+                     style="{% if cred_obj and cred_obj.profile_picture_image %}display: block;{% else %}display: none;{% endif %} width: 100%; height: 100%; object-fit: cover;">
+                {% if not cred_obj or not cred_obj.profile_picture_image %}
+                <span id="staff-avatar-initials" style="font-size: 28px; font-weight: 800; color: #1d4ed8;">
+                    {{ staff_card.staff_full_name|default:request.session.portal_auth_user|slice:":1"|upper }}
+                </span>
+                {% endif %}
+            </div>
+
+            <div style="flex: 1; min-width: 200px;">
+                <h2 style="margin: 0 0 4px 0; font-size: 19px; font-weight: 800; color: #0f172a;">
+                    {{ staff_card.staff_full_name|default:request.session.portal_auth_user }}
+                </h2>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;">
+                    <span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px;">
+                        {{ role_label }}
+                    </span>
+                    <span style="font-size: 12px; color: #64748b; font-weight: 600;">
+                        Username: <strong>{{ request.session.portal_auth_user }}</strong>
+                    </span>
+                </div>
+
+                <label style="display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    Change Profile Picture
+                    <input type="file" name="profile_picture_image" accept="image/*" onchange="previewStaffAvatar(this)" style="display: none;">
+                </label>
+            </div>
+        </div>
+
+        <!-- READ-ONLY SYSTEM ROLE (ASSIGNED BY DJANGO ADMIN) -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <label style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.4px;">
+                    Assigned Hospital Role (Read-Only)
+                </label>
+                <span style="font-size: 11px; font-weight: 700; color: #64748b; background: #e2e8f0; padding: 2px 8px; border-radius: 6px;">
+                    Managed by Admin
+                </span>
+            </div>
+            <input type="text" value="{{ role_label }}" readonly disabled style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-weight: 800; color: #475569; background: #f1f5f9; cursor: not-allowed;">
+        </div>
+
+        <!-- EDITABLE STAFF PERSONAL INFORMATION -->
+        <div class="staff-profile-grid" style="margin-bottom: 22px;">
+            <div style="grid-column: 1 / -1;">
+                <label style="display: block; font-size: 11.5px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px;">
+                    Full Name
+                </label>
+                <input type="text" name="staff_full_name" value="{{ staff_card.staff_full_name|default:'' }}" required placeholder="Enter your full name" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 14px; font-weight: 700; color: #0f172a; background: #ffffff; outline: none;">
+            </div>
+
+            <div>
+                <label style="display: block; font-size: 11.5px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px;">
+                    Age (Years)
+                </label>
+                <input type="number" name="staff_age" min="18" max="99" value="{{ staff_card.staff_age|default:'' }}" placeholder="e.g. 32" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 14px; font-weight: 600; color: #0f172a; background: #ffffff; outline: none;">
+            </div>
+
+            <div>
+                <label style="display: block; font-size: 11.5px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px;">
+                    Sex
+                </label>
+                <select name="staff_gender" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 14px; font-weight: 600; color: #0f172a; background: #ffffff; outline: none;">
+                    <option value="">-- Select Sex --</option>
+                    <option value="Male" {% if staff_card.staff_gender == 'Male' %}selected{% endif %}>Male</option>
+                    <option value="Female" {% if staff_card.staff_gender == 'Female' %}selected{% endif %}>Female</option>
+                </select>
+            </div>
+
+            <div style="grid-column: 1 / -1;">
+                <label style="display: block; font-size: 11.5px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px;">
+                    Phone Number
+                </label>
+                <input type="tel" name="staff_phone" value="{{ staff_card.staff_phone|default:'' }}" placeholder="e.g. 0803 123 4567" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 14px; font-weight: 600; color: #0f172a; background: #ffffff; outline: none;">
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end;">
+            <button type="submit" style="background: #1d4ed8; color: #ffffff; border: none; border-radius: 10px; padding: 11px 22px; font-size: 13.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.2);">
+                Save Profile Changes
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+function previewStaffAvatar(inputEl) {
+    if (inputEl.files && inputEl.files.item(0)) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const imgEl = document.getElementById('staff-avatar-preview');
+            const initEl = document.getElementById('staff-avatar-initials');
+            if (imgEl) {
+                imgEl.src = e.target.result;
+                imgEl.style.display = 'block';
+            }
+            if (initEl) {
+                initEl.style.display = 'none';
+            }
+        };
+        reader.readAsDataURL(inputEl.files.item(0));
+    }
+}
+</script>
+{% endblock %}

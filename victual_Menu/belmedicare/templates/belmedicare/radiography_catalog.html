@@ -1,0 +1,127 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Radiography &amp; Scan Inventory | Belmedicare HMS{% endblock %}
+{% block page_title %}Radiography &amp; Imaging Menu Registry{% endblock %}
+
+{% block content %}
+<div style="padding: 18px; max-width: 1440px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+    <!-- 1. TOP HEADER BANNER -->
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
+        <div>
+            <h2 style="margin: 0 0 4px 0; font-size: 20px; font-weight: 800; color: #0f172a;">Radiography &amp; Imaging Menu Registry</h2>
+            <p style="margin: 0; font-size: 13px; color: #64748b;">Manage X-Ray, Ultrasound, CT Scan, MRI, and ECG pricing synced automatically to Doctor Consultation and Billing.</p>
+        </div>
+        <span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;">
+            Synced with Doctor Consultation &amp; Billing
+        </span>
+    </div>
+
+    <!-- 2. KPI SUMMARY CARDS -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+            <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">Total Scans Registered</div>
+            <div style="font-size: 24px; font-weight: 800; color: #0f172a; margin-top: 4px;">{{ total_scans_count }}</div>
+        </div>
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+            <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">Combined Menu Value</div>
+            <div style="font-size: 24px; font-weight: 800; color: #059669; margin-top: 4px;">&#8358;{{ total_scans_value|floatformat:0 }}</div>
+        </div>
+    </div>
+
+    <!-- 3. SEARCH BAR -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 18px;">
+        <input type="text" id="rad-catalog-search" onkeyup="filterRadiographyCatalog()" placeholder="Search scan name (e.g., Chest X-Ray, Pelvic Scan)..." style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none;">
+    </div>
+
+    <!-- 4. SPLIT WORKSPACE: WIDER SCANS TABLE (LEFT) + SLIMMER ADD NEW SCAN FORM (RIGHT) -->
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: start;">
+
+        <!-- LEFT: WIDER REGISTERED SCANS TABLE -->
+        <div style="flex: 2.2; min-width: 320px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; overflow-x: auto; box-sizing: border-box;">
+            <div style="font-size: 15.5px; font-weight: 800; color: #0f172a; margin-bottom: 12px;">
+                Registered Radiography &amp; Scan Menu ({{ total_scans_count }})
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #e2e8f0; color: #64748b; font-size: 11px; text-transform: uppercase;">
+                        <th style="padding: 10px 8px;">Scan / Procedure Name</th>
+                        <th style="padding: 10px 8px;">Price (&#8358;)</th>
+                        <th style="padding: 10px 8px; text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in radiography_scans_list %}
+                    <tr class="rad-catalog-row" data-name="{{ scan.scan_name|lower }}" style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 11px 8px; font-weight: 700; color: #0f172a;">{{ scan.scan_name }}</td>
+                        <td style="padding: 11px 8px; font-weight: 800; color: #059669;">&#8358;{{ scan.scan_price|floatformat:0 }}</td>
+                        <td style="padding: 11px 8px; text-align: right;">
+                            <form method="POST" style="margin: 0; display: inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action_type" value="delete_radiography_scan">
+                                <input type="hidden" name="scan_id" value="{{ scan.id }}">
+                                <button type="submit" title="Delete {{ scan.scan_name }}" onclick="return confirm('Delete {{ scan.scan_name }} from Radiography Inventory?');" style="background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" style="padding: 28px; text-align: center; color: #94a3b8; font-style: italic;">
+                            No radiography scans registered yet. Use the form on the right to add X-Ray, Ultrasound, CT, or MRI scans.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <!-- RIGHT: SLIMMER ADD NEW SCAN FORM -->
+        <div style="flex: 1; min-width: 280px; max-width: 380px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; box-sizing: border-box;">
+            <h3 style="margin: 0 0 6px 0; font-size: 15.5px; font-weight: 800; color: #0f172a;">+ Add New Scan to Inventory</h3>
+            <p style="margin: 0 0 16px 0; font-size: 12px; color: #64748b; line-height: 1.45;">
+                Added scans appear immediately in Doctor Consultation &rarr; Radiography Investigation.
+            </p>
+
+            <form method="POST" id="add-radiography-scan-form" style="display: flex; flex-direction: column; gap: 14px;">
+                {% csrf_token %}
+                <input type="hidden" name="action_type" value="add_radiography_scan">
+
+                <div>
+                    <label style="display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 5px;">Scan / Investigation Name</label>
+                    <input type="text" name="scan_name" required placeholder="e.g., Chest X-Ray (PA View)" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none;">
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 5px;">Scan Price (&#8358;)</label>
+                    <input type="number" name="scan_price" min="0" step="100" required placeholder="e.g., 10000" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 700; outline: none;">
+                </div>
+
+                <!-- Cancel + Save Scan Buttons -->
+                <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #f1f5f9; margin-top: 4px;">
+                    <button type="button" onclick="document.getElementById('add-radiography-scan-form').reset();" style="background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                        Cancel
+                    </button>
+                    <button type="submit" style="display: inline-flex; align-items: center; gap: 7px; background: #4338ca; color: #ffffff; border: none; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 800; cursor: pointer;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Save Scan
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function filterRadiographyCatalog() {
+    const q = (document.getElementById('rad-catalog-search').value || '').toLowerCase().trim();
+    document.querySelectorAll('.rad-catalog-row').forEach(row => {
+        const matchName = !q || (row.getAttribute('data-name') || '').includes(q);
+        row.style.display = matchName ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

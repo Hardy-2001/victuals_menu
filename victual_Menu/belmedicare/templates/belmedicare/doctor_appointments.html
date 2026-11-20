@@ -1,0 +1,153 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}My Clinic Appointments | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+
+{% block content %}
+<div style="padding: 18px; width: 100%; max-width: 1180px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+
+    <!-- TOP FILTER & SEARCH HEADER -->
+ <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+     <div>
+         <h2 style="margin: 0 0 2px 0; font-size: 18px; font-weight: 800; color: #0f172a;">
+             Appointments
+         </h2>
+         <p style="margin: 0; font-size: 12.5px; color: #64748b;">
+             {{ active_appts_count }} active &bull; Dr. {{ current_staff_card.staff_full_name|default:request.session.portal_auth_user }}
+         </p>
+     </div>
+
+     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+         <input type="text" id="doc-appt-search-input" onkeyup="filterDoctorAppointmentCards()" placeholder="Search name or ID..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13px; color: #0f172a; outline: none; min-width: 175px;">
+         <button type="button" onclick="setDocApptStatusFilter('all', this)" class="doc-appt-filter-pill" style="background: #1d4ed8; color: #ffffff; border: 1px solid #1d4ed8; border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 800; cursor: pointer;">All ({{ active_appts_count }})</button>
+         <button type="button" onclick="setDocApptStatusFilter('checked_in', this)" class="doc-appt-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Checked-In</button>
+         <button type="button" onclick="setDocApptStatusFilter('scheduled', this)" class="doc-appt-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Confirmed</button>
+         <button type="button" onclick="setDocApptStatusFilter('completed', this)" class="doc-appt-filter-pill" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer;">History ({{ history_appts_count }})</button>
+     </div>
+ </div>
+
+    <!-- INCOMING APPOINTMENT CARDS LIST -->
+    <div id="doctor-appointments-cards-container" style="display: flex; flex-direction: column; gap: 14px;">
+        {% for app in doctor_appointments_list %}
+        <div class="doc-appt-card"
+             data-status="{{ app.appointment_status }}"
+             data-search="{{ app.patient.patient_full_name|lower }} {{ app.patient.folder_number|lower }} {{ app.visit_purpose_notes|default:''|lower }}"
+             style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px 20px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
+
+            <!-- LEFT & CENTER: TIME PILL + PATIENT CLINICAL DETAILS -->
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; flex: 1; min-width: 260px;">
+                <!-- Blue Time & Date Pill -->
+                <div style="background: #dbeafe; color: #1d4ed8; border-radius: 12px; padding: 11px 15px; text-align: center; min-width: 96px; flex-shrink: 0;">
+                    <div style="font-size: 14px; font-weight: 800; line-height: 1.2;">{{ app.time_slot_hour|time:"h:i A" }}</div>
+                    <div style="font-size: 11px; font-weight: 700; color: #2563eb; margin-top: 3px;">
+                        {% if app.appointment_date == today_date %}Today{% else %}{{ app.appointment_date|date:"d M Y" }}{% endif %}
+                    </div>
+                </div>
+
+                <!-- Patient Name, Reason Badge, Status & Live Vitals -->
+                <div style="min-width: 0; flex: 1;">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px;">
+                        <span style="font-size: 16.5px; font-weight: 800; color: #0f172a;">{{ app.patient.patient_full_name }}</span>
+                        <span style="font-size: 11.5px; font-weight: 700; color: #2563eb; font-family: monospace;">({{ app.patient.folder_number }})</span>
+                    </div>
+
+                    <!-- Reason & Status Pills -->
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;">
+                        <span style="background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 7px;">
+                            {{ app.visit_purpose_notes|default:"Routine Checkup" }}
+                        </span>
+
+                        {% if app.appointment_status == 'checked_in' %}
+                        <span style="background: #dcfce7; color: #15803d; font-size: 12px; font-weight: 800; padding: 4px 11px; border-radius: 999px;">
+                            &bull; Checked-in
+                        </span>
+                        {% elif app.appointment_status == 'completed' %}
+                        <span style="background: #e0e7ff; color: #3730a3; font-size: 12px; font-weight: 800; padding: 4px 11px; border-radius: 999px;">
+                            &bull; Completed
+                        </span>
+                        {% else %}
+                        <span style="background: #fef3c7; color: #b45309; font-size: 12px; font-weight: 800; padding: 4px 11px; border-radius: 999px;">
+                            &bull; Confirmed
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Live Vitals Strip (BP, Temp, Weight with Inline SVG Icons) -->
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 12.5px; color: #475569; font-weight: 600;">
+                        <span style="font-weight: 800; color: #0f172a;">Vitals:</span>
+
+                        <span style="display: inline-flex; align-items: center; gap: 5px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                            BP: <strong style="color: #0f172a;">{{ app.latest_bp }}</strong>
+                        </span>
+
+                        <span style="display: inline-flex; align-items: center; gap: 5px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                            Temp: <strong style="color: #0f172a;">{{ app.latest_temp }}</strong>
+                        </span>
+
+                        <span style="display: inline-flex; align-items: center; gap: 5px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/></svg>
+                            Weight: <strong style="color: #0f172a;">{{ app.latest_weight }}</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT ACTION BUTTONS: START CONSULTATION + VIEW PATIENT -->
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex-shrink: 0;">
+                <a href="?start_appt={{ app.id }}" style="background: #1d4ed8; color: #ffffff; border: 1.5px solid #1d4ed8; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap; box-shadow: 0 3px 8px rgba(29, 78, 216, 0.2);">
+                 {% if app.appointment_status == 'completed' %}Consult Again{% else %}Start Consultation{% endif %}
+             </a>
+
+
+                <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=app.patient.id %}" style="background: #ffffff; color: #1e293b; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap;">
+                    View Patient
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 36px 20px; text-align: center; color: #64748b;">
+            <div style="font-size: 15px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">No Upcoming Appointments Assigned</div>
+            <div style="font-size: 13px;">Patients booked with you by Reception will automatically appear here with their vitals.</div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script>
+let activeDocStatusFilter = 'all';
+
+function setDocApptStatusFilter(statusKey, btnEl) {
+    activeDocStatusFilter = statusKey;
+    document.querySelectorAll('.doc-appt-filter-pill').forEach(p => {
+        p.style.background = '#f8fafc';
+        p.style.color = '#334155';
+        p.style.borderColor = '#cbd5e1';
+    });
+    if (btnEl) {
+        btnEl.style.background = '#1d4ed8';
+        btnEl.style.color = '#ffffff';
+        btnEl.style.borderColor = '#1d4ed8';
+    }
+    filterDoctorAppointmentCards();
+}
+
+function filterDoctorAppointmentCards() {
+    const q = (document.getElementById('doc-appt-search-input')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('.doc-appt-card').forEach(card => {
+        const st = card.getAttribute('data-status') || '';
+        const text = card.getAttribute('data-search') || '';
+        const matchesStatus = (activeDocStatusFilter === 'all')
+            ? (st !== 'completed')
+            : (st === activeDocStatusFilter);
+        const matchesSearch = !q || text.includes(q);
+        card.style.display = (matchesStatus && matchesSearch) ? 'flex' : 'none';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', filterDoctorAppointmentCards);
+</script>
+{% endblock %}
