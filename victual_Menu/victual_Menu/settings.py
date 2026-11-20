@@ -218,6 +218,7 @@ STORAGES = {
     },
 }
 
+STATICFILES_STORAGE = "whitenoise.storage.CompressedStaticFilesStorage"
 
 # ==============================================================================
 # ☁️ PERMANENT CLOUD MEDIA STORAGE CONFIGURATION MATRIX
