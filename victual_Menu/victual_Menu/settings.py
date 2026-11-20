@@ -227,6 +227,23 @@ STATICFILES_STORAGE = "whitenoise.storage.CompressedStaticFilesStorage"
 # 🟢 FIXED: Synchronized matching compatibility layer to drop strict compression failure crashes
 
 
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': 'bggsbtry',
+    'API_KEY': '964211934149961',     # Keep your real API key here
+    'API_SECRET': 'vlcCeXeVICjEoMNWMes_j_GKRDM', # Keep your real API secret here
+}
+
+STORAGES = {
+    "default": {
+        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+    },
+    # 🟢 FIXED: Switched to standard StaticFilesStorage to ignore broken dead links in older apps!
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.StaticFilesStorage",
+    },
+}
+
+
 
 # Static and media routing URLs config
 STATIC_URL = '/static/'
