@@ -202,7 +202,7 @@
             const ptFolder = cb.dataset.folder;
             const waPhone = cb.dataset.waphone;
             const personalMsg = rawMsg.replace(/\{name\}/gi, ptName);
-            const waUrl = 'https://wa.me' + waPhone + '?text=' + encodeURIComponent(personalMsg);
+            const waUrl = 'https://wa.me/' + waPhone + '?text=' + encodeURIComponent(personalMsg);
 
             return '<div style="background:#ffffff;border:1px solid #bbf7d0;border-radius:10px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
                 '<div style="min-width:0;flex:1;">' +
