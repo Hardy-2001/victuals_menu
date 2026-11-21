@@ -351,8 +351,8 @@ function printConsolidatedPatientReceipt() {
     const statusHtml = allPaid
         ? `<span style="font-weight: 800; color: #0f172a;">PAID</span> <span style="display: inline-block; width: 13px; height: 13px; line-height: 13px; text-align: center; border-radius: 50%; background: #16a34a; color: #ffffff; font-size: 9px; font-weight: 900; vertical-align: middle;">&#10003;</span>`
         : `<span style="font-weight: 800; color: #b91c1c;">UNPAID</span>`;
-
     const receiptWin = window.open("", "_blank", "width=460,height=740");
+
     receiptWin.document.write(`
         <html>
         <head>
@@ -365,9 +365,9 @@ function printConsolidatedPatientReceipt() {
         <body>
             <div class="receipt-frame">
                 <div style="text-align: center; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 10px;">
-                    <h2 style="margin: 0; font-size: 19px; font-weight: 800; letter-spacing: 0.3px; color: #0f172a;">BELMEDICARE HOSPITAL</h2>
+                    <div style="font-size: 16px; font-weight: 800; color: #0f172a; text-transform: uppercase;">${window.HOSPITAL_NAME || "Medical Centre"}</div>
                     <div style="font-size: 12.5px; font-weight: 700; color: #1e293b; margin-top: 2px;">Official Patient Billing Receipt</div>
-                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Eti-Osa, Lekki, Lagos, Nigeria</div>
+                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${window.HOSPITAL_ADDRESS || ""}</div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; font-size: 12.5px; line-height: 1.55;">
@@ -412,7 +412,7 @@ function printConsolidatedPatientReceipt() {
                 </div>
 
                 <div style="text-align: center; margin-top: 12px; font-size: 11.5px; font-style: italic; color: #64748b;">
-                    Thank you for choosing Belmedicare!
+                    Thank you for choosing ${window.HOSPITAL_NAME || "us"}!
                 </div>
             </div>
             <script>window.onload = function() { window.print(); };<\/script>

@@ -39,7 +39,7 @@
     <!-- CREATE / UPDATE PATIENT PORTAL LOGIN CARD -->
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #dc2626; border-radius: 14px; padding: 22px; box-shadow: 0 2px 8px rgba(15,23,42,0.03); text-align: left;">
         <h3 style="margin: 0 0 4px 0; font-size: 17px; font-weight: 800; color: #0f172a;">Create or Reset Patient Portal Login</h3>
-        <p style="margin: 0 0 18px 0; font-size: 13px; color: #64748b;">Select a registered patient, set their Login ID (Folder ID or Phone Number) and password, and assign their follow-up Doctor.</p>
+        <p style="margin: 0 0 18px 0; font-size: 13px; color: #64748b;">Select a registered patient, set their Login ID (Folder ID) and password, and assign their follow-up Doctor.</p>
 
         <form method="POST" style="display: flex; flex-direction: column; gap: 15px;">
             {% csrf_token %}
@@ -51,7 +51,7 @@
                     <select name="patient_id" id="admin-patient-select" required onchange="autoFillPatientIdentifier(this)" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: #0f172a; background: #f8fafc;">
                         <option value="">-- Choose Patient --</option>
                         {% for pat in all_patients %}
-                        <option value="{{ pat.id }}" data-folder="{{ pat.folder_number }}" data-phone="{{ pat.patient_phone|default:'' }}">
+                         <option value="{{ pat.id }}" data-folder="{{ pat.folder_number }}">
                             {{ pat.patient_full_name }} ({{ pat.folder_number }})
                         </option>
                         {% endfor %}
@@ -59,8 +59,8 @@
                 </div>
 
                 <div>
-                    <label style="display: block; font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 5px;">Patient Login ID or Phone</label>
-                    <input type="text" name="login_identifier" id="admin-login-id-input" required placeholder="e.g. 08031234567 or LAG/2026/001" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: #0f172a; background: #ffffff;">
+                    <label style="display: block; font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 5px;">Patient Login ID </label>
+                    <input type="text" name="login_identifier" id="admin-login-id-input" required placeholder="e.g LAG/2026/001" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: #0f172a; background: #ffffff;">
                 </div>
 
                 <div>
@@ -102,7 +102,7 @@
                 <thead>
                     <tr style="background: #f8fafc; border-bottom: 1.5px solid #e2e8f0; color: #475569; font-size: 11px; text-transform: uppercase;">
                         <th style="padding: 11px 13px;">Patient Name</th>
-                        <th style="padding: 11px 13px;">Login ID / Phone</th>
+                        <th style="padding: 11px 13px;">Login ID </th>
                         <th style="padding: 11px 13px;">Password</th>
                         <th style="padding: 11px 13px;">Assigned Doctor</th>
                         <th style="padding: 11px 13px;">Status</th>
@@ -156,9 +156,9 @@ function autoFillPatientIdentifier(selectEl) {
     const opt = selectEl.options[selectEl.selectedIndex];
     const loginInput = document.getElementById('admin-login-id-input');
     if (!opt || !loginInput) return;
-    const phone = opt.getAttribute('data-phone');
     const folder = opt.getAttribute('data-folder');
-    loginInput.value = (phone && phone.trim().length > 0) ? phone.trim() : (folder || '');
+    loginInput.value = folder ? folder.trim() : '';
 }
 </script>
+
 {% endblock %}

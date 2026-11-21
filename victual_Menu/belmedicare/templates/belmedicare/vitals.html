@@ -71,16 +71,15 @@
                     </td>
 
                     <!-- ACTION HUB BUTTON CONTROLS COLUMN -->
-                    <td style="padding: 14px 16px; text-align: right;">
-                        <div style="display: inline-flex; gap: 8px; justify-content: flex-end; align-items: center;">
-                            <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=patient.id %}" style="text-decoration: none; background: #eff6ff; color: var(--primary-blue); padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 4px; border: 1px solid rgba(79,70,229,0.15); display: inline-flex; align-items: center; gap: 4px;">
-                                <i class="fa-solid fa-folder-open"></i> View Dossier
-                            </a>
-                            <a href="#vitalsModal-{{ patient.id }}" style="text-decoration: none; background: var(--surface-pure-white); color: var(--text-navy-charcoal); padding: 6px 12px; font-size: 12px; font-weight: 600; border-radius: 4px; border: 1px solid var(--border-light-gray); display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
-                                <i class="fa-solid fa-calculator"></i> Edit
+                                        <!-- ACTION HUB BUTTON CONTROLS COLUMN -->
+                    <td style="padding: 14px 18px; text-align: right;">
+                        <div style="display: inline-flex; align-items: center; gap: 8px;">
+                            <a href="#vitalsModal-{{ patient.id }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; background: #0d9488; color: #ffffff; font-size: 12.5px; font-weight: 700; text-decoration: none;">
+                                <i class="fa-solid fa-calculator"></i> Insert Vital
                             </a>
                         </div>
                     </td>
+
                 </tr>
 
                         <!-- 🟢 VITAL SIGNS ENHANCED TRIAGE INTAKE MODAL HUB (PURE CSS ENGINE) -->

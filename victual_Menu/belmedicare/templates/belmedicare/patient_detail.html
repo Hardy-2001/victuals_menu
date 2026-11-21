@@ -37,10 +37,12 @@
                     <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Age / Gender</strong>
                     <span style="font-weight: 600; color: var(--text-navy-charcoal); font-size: 13px;">{{ patient.patient_age }} Years / {{ patient.get_gender_display|default:"--" }}</span>
                 </div>
+                {% if current_session_role != 'doctor' %}
                 <div>
                     <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Contact Phone</strong>
                     <span style="font-weight: 600; color: var(--text-navy-charcoal); font-size: 13px;">{{ patient.patient_phone|default:"--" }}</span>
                 </div>
+                {% endif %}
                 <div>
                     <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Blood Type</strong>
                     <span style="background: #fee2e2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block;">{{ patient.blood_group|default:"N/A" }}</span>
@@ -75,10 +77,12 @@
                     <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Occupation</strong>
                     <span style="font-weight: 600; color: var(--text-navy-charcoal);">{{ patient.occupation|default:"--" }}</span>
                 </div>
+                {% if current_session_role != 'doctor' %}
                 <div>
                     <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Email Address</strong>
                     <span style="font-weight: 600; color: var(--text-navy-charcoal); font-size: 12px;">{{ patient.patient_email|default:"--" }}</span>
                 </div>
+               {% endif %}
                 <div>
                     <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">State of Origin</strong>
                     <span style="font-weight: 600; color: var(--text-navy-charcoal);">{{ patient.state_of_origin|default:"--" }}</span>
@@ -133,10 +137,12 @@
                     <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Relationship To Patient</strong>
                     <span style="font-weight: 600; color: var(--text-navy-charcoal); text-transform: capitalize;">{{ patient.nok_relationship|default:"--" }}</span>
                 </div>
+                {% if current_session_role != 'doctor' %}
                 <div>
                     <strong style="display:block; font-size:10px; color:var(--sidebar-text-muted); text-transform:uppercase; margin-bottom:2px;">Contact Phone</strong>
                     <span style="font-weight: 600; color: var(--text-navy-charcoal);">{{ patient.nok_phone|default:"--" }}</span>
                 </div>
+                {% endif %}
             </div>
 
             <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 12px; font-size: 13px;">

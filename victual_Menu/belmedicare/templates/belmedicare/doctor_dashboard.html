@@ -113,9 +113,10 @@
             </div>
         </a>
 
-              <!-- Total Patients -> Opens Patients Directory -->
-        <a href="{% url 'patient_directory_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
+                  <!-- Total Patients -> Opens Clinical Patients Directory -->
+        <a href="{% url 'clinical_patients_directory_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.03);">
             <div>
+
                 <div style="font-size: 12px; font-weight: 700; color: #64748b;">Total Patients</div>
                 <div style="font-size: 28px; font-weight: 800; color: #0f172a; margin: 4px 0;">{{ total_patients|default:"0" }}</div>
                 <div style="font-size: 12px; font-weight: 700; color: #059669;">Registered EMR profiles &rarr;</div>

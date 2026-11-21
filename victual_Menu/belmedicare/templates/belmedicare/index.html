@@ -120,29 +120,19 @@
             </div>
         </a>
 
-        <!-- Card 3: Today's Cleared Revenue -> Opens Billing Desk -->
-        <a href="{% url 'billing_ledger_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left;">
+
+                    <!-- Card 3: Today's Revenue (Non-Clickable Display Card) -->
+        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left; cursor: default;">
             <div style="background: #f0fdf4; color: #16a34a; width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px; font-weight: 800;">
                 &#8358;
             </div>
             <div>
                 <span style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Today's Revenue</span>
                 <strong style="font-size: 21px; font-weight: 800; color: #0f172a; display: block; line-height: 1; font-family: monospace;">&#8358;{{ todays_revenue|default:"0" }}</strong>
-                <span style="font-size: 11px; color: #16a34a; margin-top: 4px; display: block; font-weight: 700;">Cleared at Billing &rarr;</span>
-            </div>
-        </a>
-
-        <!-- Card 4: Monthly Cleared Revenue -->
-        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left;">
-            <div style="background: #faf5ff; color: #9333ea; width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px; font-weight: 800;">
-                &#8358;
-            </div>
-            <div>
-                <span style="font-size: 12px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Monthly Revenue</span>
-                <strong style="font-size: 21px; font-weight: 800; color: #0f172a; display: block; line-height: 1; font-family: monospace;">&#8358;{{ monthly_revenue|default:"0" }}</strong>
-                <span style="font-size: 11px; color: #64748b; margin-top: 4px; display: block; font-weight: 600;">This month's cleared total</span>
+                <span style="font-size: 11px; color: #16a34a; margin-top: 4px; display: block; font-weight: 700;">Cleared at Billing</span>
             </div>
         </div>
+
 
         <!-- Card 5: Security Fuel & Expense Spend -> Opens Security Log -->
         <a href="{% url 'security_log_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1.5px solid #fecaca; border-radius: 13px; padding: 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); text-align: left;">

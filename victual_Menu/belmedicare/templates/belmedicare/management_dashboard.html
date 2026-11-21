@@ -1,0 +1,200 @@
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+
+{% block title %}Management Executive Dashboard | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Management Executive Dashboard{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'belmedicare/css/management_dashboard.css' %}">
+
+<!-- EXECUTIVE HERO BANNER -->
+<div class="mgmt-hero-banner" style="{% if hospital_config.hero_banner_image %}background: linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.65) 100%), url('{{ hospital_config.hero_banner_image.url }}') center/cover no-repeat;{% endif %}">
+    <h2>{{ hospital_config.hero_title }}</h2>
+    <p>{{ hospital_config.hero_subtitle }}</p>
+</div>
+
+<!-- CLINICAL & INVENTORY ALERTS -->
+<div class="mgmt-section-title">Clinical &amp; Inventory Alerts</div>
+<div class="mgmt-alerts-grid">
+    <a href="{% url 'doctor_lab_results_view' slug=hospital_config.slug_name %}" class="mgmt-alert-card mgmt-alert-red">
+        <div>
+            <div class="mgmt-alert-title">{{ completed_labs_count|default:"0" }} Completed Lab Results</div>
+            <div class="mgmt-alert-sub" style="color:#dc2626;">View Lab Reports &rarr;</div>
+        </div>
+        <span style="color:#94a3b8;font-weight:800;">&rsaquo;</span>
+    </a>
+
+    <a href="{% url 'doctor_radiography_results_view' slug=hospital_config.slug_name %}" class="mgmt-alert-card mgmt-alert-blue">
+        <div>
+            <div class="mgmt-alert-title">{{ completed_scans_count|default:"0" }} Completed Scan Results</div>
+            <div class="mgmt-alert-sub" style="color:#0284c7;">View Scan Reports &rarr;</div>
+        </div>
+        <span style="color:#94a3b8;font-weight:800;">&rsaquo;</span>
+    </a>
+
+    <a href="{% url 'drug_inventory_view' slug=hospital_config.slug_name %}" class="mgmt-alert-card mgmt-alert-amber">
+        <div>
+            <div class="mgmt-alert-title">{{ low_stock_drugs_count|default:"0" }} Medicine Low on Stock</div>
+            <div class="mgmt-alert-sub" style="color:#d97706;">Open Pharmacy Stock &rarr;</div>
+        </div>
+        <span style="color:#94a3b8;font-weight:800;">&rsaquo;</span>
+    </a>
+</div>
+
+<!-- 1. EXECUTIVE REVENUE & DEBT OVERVIEW -->
+<div class="mgmt-section-title">Executive Revenue &amp; Receivables</div>
+<div class="mgmt-kpi-grid-4">
+    <div class="mgmt-kpi-card" style="border-top:3px solid #0b1942;cursor:default;">
+        <div>
+            <div class="mgmt-kpi-label">Total Revenue (All-Time)</div>
+            <div class="mgmt-kpi-value" style="color:#0b1942;">&#8358;{{ total_revenue_all_time|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#16a34a;">Cumulative cleared</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#e0e7ff;color:#1e3a8a;">&#8358;</span>
+    </div>
+
+    <div class="mgmt-kpi-card" style="border-top:3px solid #16a34a;cursor:default;">
+        <div>
+            <div class="mgmt-kpi-label">Monthly Revenue</div>
+            <div class="mgmt-kpi-value">&#8358;{{ monthly_revenue|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#16a34a;">This month's cleared total</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#dcfce7;color:#15803d;">&#8358;</span>
+    </div>
+
+    <div class="mgmt-kpi-card" style="border-top:3px solid #0d9488;cursor:default;">
+        <div>
+            <div class="mgmt-kpi-label">Daily Revenue</div>
+            <div class="mgmt-kpi-value">&#8358;{{ todays_revenue|default:"0.00" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#0d9488;">Cleared today at billing</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#ccfbf1;color:#0f766e;">&#8358;</span>
+    </div>
+
+    <a href="{% url 'billing_ledger_view' slug=hospital_config.slug_name %}" class="mgmt-kpi-card" style="border-top:3px solid #dc2626;">
+        <div>
+            <div class="mgmt-kpi-label">Unpaid Debt</div>
+            <div class="mgmt-kpi-value" style="color:#dc2626;">&#8358;{{ unpaid_debt_total|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#dc2626;">Pending patient bills &rarr;</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#fee2e2;color:#b91c1c;">!</span>
+    </a>
+</div>
+
+<!-- 2. DEPARTMENTAL INCOME STREAMS -->
+<div class="mgmt-section-title">Departmental Income Breakdown</div>
+<div class="mgmt-kpi-grid-3">
+    <div class="mgmt-kpi-card" style="cursor:default;">
+        <div>
+            <div class="mgmt-kpi-label">Income from Lab</div>
+            <div class="mgmt-kpi-value">&#8358;{{ lab_income_total|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#2563eb;">Cleared laboratory revenue</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#dbeafe;color:#1d4ed8;">LAB</span>
+    </div>
+
+    <div class="mgmt-kpi-card" style="cursor:default;">
+        <div>
+            <div class="mgmt-kpi-label">Income from Scan</div>
+            <div class="mgmt-kpi-value">&#8358;{{ scan_income_total|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#0284c7;">Cleared radiography revenue</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#e0f2fe;color:#0369a1;">RAD</span>
+    </div>
+
+    <div class="mgmt-kpi-card" style="cursor:default;">
+        <div>
+            <div class="mgmt-kpi-label">Income from Pharmacy</div>
+            <div class="mgmt-kpi-value">&#8358;{{ pharmacy_income_total|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#7c3aed;">Cleared dispensary sales</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#ede9fe;color:#6d28d9;">RX</span>
+    </div>
+</div>
+
+
+<!-- 3. SECURITY SPEND & CLINICAL OPERATIONS -->
+<div class="mgmt-section-title">Security Expenditure &amp; Operations</div>
+<div class="mgmt-kpi-grid-4">
+    <a href="{% url 'security_log_view' slug=hospital_config.slug_name %}" class="mgmt-kpi-card">
+        <div>
+            <div class="mgmt-kpi-label">Monthly Security Spend</div>
+            <div class="mgmt-kpi-value">&#8358;{{ security_monthly_spend|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#dc2626;">View security log &rarr;</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#fee2e2;color:#dc2626;">SEC</span>
+    </a>
+
+    <a href="{% url 'security_log_view' slug=hospital_config.slug_name %}" class="mgmt-kpi-card">
+        <div>
+            <div class="mgmt-kpi-label">Daily Security Spend</div>
+            <div class="mgmt-kpi-value">&#8358;{{ security_today_spend|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#64748b;">Today's fuel &amp; expenses</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#fef3c7;color:#b45309;">24H</span>
+    </a>
+
+    <a href="{% url 'patient_directory_view' slug=hospital_config.slug_name %}" class="mgmt-kpi-card">
+        <div>
+            <div class="mgmt-kpi-label">Total Patients</div>
+            <div class="mgmt-kpi-value">{{ total_patients|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#2563eb;">Open Patients Registry &rarr;</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#eff6ff;color:#2563eb;">EMR</span>
+    </a>
+
+    <a href="{% url 'appointments_manifest_view' slug=hospital_config.slug_name %}" class="mgmt-kpi-card">
+        <div>
+            <div class="mgmt-kpi-label">Appointments Today</div>
+            <div class="mgmt-kpi-value">{{ appointments_today|default:"0" }}</div>
+            <div class="mgmt-kpi-foot" style="color:#4f46e5;">View Today's Schedule &rarr;</div>
+        </div>
+        <span class="mgmt-icon-pill" style="background:#eef2ff;color:#4338ca;">APT</span>
+    </a>
+</div>
+
+<!-- SHIFT COMMUNICATIONS PANEL -->
+{% include 'belmedicare/includes/shift_comms_panel.html' %}
+
+<!-- DOCTORS & CLINICAL STAFF ROSTERS -->
+<div class="mgmt-rosters-grid">
+    <div class="mgmt-roster-panel">
+        <div class="mgmt-roster-head">
+            <h3>Doctors Roster ({{ doctors_list|length }})</h3>
+            <a href="{% url 'doctor_roster_view' slug=hospital_config.slug_name %}" style="font-size:12.5px;font-weight:700;color:#2563eb;text-decoration:none;">Manage &rarr;</a>
+        </div>
+        {% for doc in doctors_list %}
+        <div class="mgmt-roster-row">
+            <div>
+                <div style="font-weight:700;color:#0f172a;font-size:13.5px;">Dr. {{ doc.staff_full_name }}</div>
+                <div style="font-size:11.5px;color:#64748b;">{{ doc.medical_license_number|default:"MDCN-PENDING" }}</div>
+            </div>
+            {% if doc.is_on_duty %}
+            <span class="mgmt-badge-duty">ON DUTY</span>
+            {% else %}
+            <span class="mgmt-badge-off">OFF CALL</span>
+            {% endif %}
+        </div>
+        {% empty %}
+        <p style="font-size:13px;color:#64748b;margin:0;">No doctors registered yet.</p>
+        {% endfor %}
+    </div>
+
+    <div class="mgmt-roster-panel">
+        <div class="mgmt-roster-head">
+            <h3>All Clinical Staff ({{ all_staff_list|length }})</h3>
+            <a href="{% url 'all_staff_view' slug=hospital_config.slug_name %}" style="font-size:12.5px;font-weight:700;color:#2563eb;text-decoration:none;">Manage &rarr;</a>
+        </div>
+        {% for staff in all_staff_list %}
+        <div class="mgmt-roster-row">
+            <div>
+                <div style="font-weight:700;color:#0f172a;font-size:13.5px;">{{ staff.staff_full_name }}</div>
+                <div style="font-size:11.5px;color:#64748b;">{{ staff.get_staff_functional_role_display }} &bull; @{{ staff.portal_account.portal_username }}</div>
+            </div>
+        </div>
+        {% empty %}
+        <p style="font-size:13px;color:#64748b;margin:0;">No staff accounts registered yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

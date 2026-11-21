@@ -40,8 +40,7 @@
                 </div>
 
                 <div style="font-size: 12.5px; color: #475569; margin-top: 6px; line-height: 1.5;">
-                    <div><strong>Portal User:</strong> {{ acct.login_identifier }}</div>
-                    <div><strong>Phone:</strong> {{ acct.patient.patient_phone|default:"Not recorded" }}</div>
+
                     <div><strong>Monitoring Doctor:</strong> {% if acct.assigned_doctor %}Dr. {{ acct.assigned_doctor.staff_full_name }}{% else %}General Duty{% endif %}</div>
                 </div>
             </div>

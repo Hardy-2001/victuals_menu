@@ -126,6 +126,8 @@ class WebPortalCredential(models.Model):
         ('laboratory', 'Laboratory Scientist'),
         ('pharmacy', 'Pharmacist'),
         ('radiography', 'Radiography'),
+        ('management', 'Hospital Management / Director'),
+
         ('security', 'Facility Security'),
     ]
 
@@ -197,6 +199,7 @@ class ClinicalStaffProfile(models.Model):
     ('laboratory', 'Laboratory Scientist'),
     ('radiography','Radiography'),
     ('pharmacy', 'Pharmacist'),
+    ('management', 'Hospital Management / Director'),
     ('security', 'Facility Security'),
 ]
     profile = models.ForeignKey('BelmedicareHospitalProfile', on_delete=models.CASCADE, related_name='hospital_staff')
@@ -382,6 +385,7 @@ class NursingStationIntake(models.Model):
 
 
     recorded_at = models.DateTimeField(auto_now_add=True)
+    doctor_opened_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-recorded_at']

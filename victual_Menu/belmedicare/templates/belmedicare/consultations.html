@@ -16,12 +16,7 @@
         <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 12px 24px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
             <i class="fa-solid fa-magnifying-glass"></i> Load
         </button>
-                {% if selected_patient %}
-        <!-- 🟢 REPURPOSED: CONVERTED FROM EJECT INTO VIEW HISTORY PROFILE TRIGGER -->
-        <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=selected_patient.id %}" target="_blank" style="text-decoration: none; background: #f0f9ff; color: #0369a1; padding: 12px 18px; font-size: 13px; font-weight: 700; border-radius: 6px; border: 1px solid #e0f2fe; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s;">
-            <i class="fa-solid fa-address-card"></i> View
-        </a>
-        {% endif %}
+
 
     </form>
 </div>
@@ -896,7 +891,9 @@
             win.document.write(`<html><head><title>Radiography Request - ${patientName}</title></head>
                 <body style="font-family: sans-serif; padding: 22px; color: #0f172a; max-width: 400px; margin: 0 auto;">
                     <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px;">
-                        <h2 style="margin: 0; font-size: 18px;">BELMEDICARE HOSPITAL</h2>
+<h2 style="margin: 0; font-size: 18px;">{{ hospital_config.hero_title|upper|escapejs }}</h2>
+
+
                         <div style="font-size: 12px; color: #475569; font-weight: 700;">RADIOGRAPHY &amp; IMAGING REQUEST FORM</div>
                     </div>
                     <div style="font-size: 12.5px; line-height: 1.7; margin-bottom: 14px;">

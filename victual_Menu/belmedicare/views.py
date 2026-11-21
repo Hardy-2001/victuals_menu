@@ -144,11 +144,12 @@ def get_hospital_dashboard_context(request, slug=None):
         sent_at__lt=seven_days_ago
     ).delete()
 
-    if current_session_role == 'admin':
+    if current_session_role in ('admin', 'management'):
         weekly_broadcasts = list(HospitalShiftBroadcast.objects.filter(
             profile=hospital_config,
             sent_at__gte=seven_days_ago
         ))
+
     else:
         weekly_broadcasts = list(HospitalShiftBroadcast.objects.filter(
             profile=hospital_config,
@@ -191,41 +192,36 @@ def get_hospital_dashboard_context(request, slug=None):
 # =========================================================================
 # 🏥 MASTER CLINICAL MANAGEMENT COCKPIT (MAIN DASHBOARD VIEW)
 # =========================================================================
+# =========================================================================
+# 🏥 MASTER CLINICAL & MANAGEMENT COCKPIT (MAIN DASHBOARD VIEW)
+# =========================================================================
 def belmedicare_index_view(request, slug=None):
-    """🏡 Renders your master layout dashboard cockpit with advanced quad-tab summary data feeds"""
+    """🏡 Renders master layout dashboard cockpit for Admin and Hospital Management"""
     if not slug:
         slug = 'belmedicare'
 
-    # 🛑 FIREWALL PASSTHROUGH GATE: Validate custom isolated web sessions
     if 'portal_auth_user' not in request.session:
         return redirect('belmedicare_login_portal_view', slug=slug)
 
-    # 🛡️ SECURITY DECK LOCK: Instantly reroutes security personnel away from clinical screens!
-    if request.session.get('portal_auth_role') == 'security':
+    role = request.session.get('portal_auth_role')
+    if role == 'security':
         return redirect('security_log_view', slug=slug)
-
-    # 🩺 NURSING STATION LOCK: Instantly reroutes nursing staff straight to their clinical dashboard!
-    if request.session.get('portal_auth_role') == 'nurse':
+    if role == 'nurse':
         return redirect('nurse_dashboard_view', slug=slug)
-
-    # 🧪 NEW: LABORATORY DESK FIREWALL SWITCH: Instantly reroutes lab scientists straight to their tailored cockpit portal!
-    if request.session.get('portal_auth_role') == 'laboratory':
+    if role == 'laboratory':
         return redirect('lab_dashboard_view', slug=slug)
-    # 💊 NEW: PHARMACY DESK FIREWALL SWITCH: Instantly reroutes pharmacists straight to their tailored cockpit portal!
-    if request.session.get('portal_auth_role') == 'pharmacy':
+    if role == 'pharmacy':
         return redirect('pharmacy_dashboard_view', slug=slug)
-
-    # 🛎️ RECEPTION DESK FIREWALL SWITCH: Reroutes reception staff straight to their cockpit portal
-    if request.session.get('portal_auth_role') == 'front_desk':
+    if role == 'front_desk':
         return redirect('reception_dashboard_view', slug=slug)
-
-    if request.session.get('portal_auth_role') == 'radiography':
+    if role == 'radiography':
         return redirect('radiography_dashboard_view', slug=slug)
-
-    if request.session.get('portal_auth_role') == 'doctor':
+    if role == 'doctor':
         return redirect('doctor_dashboard_view', slug=slug)
+    if role == 'management':
+        return redirect('management_dashboard_view', slug=slug)
 
-    # 🟢 Continue standard authorized calculation streams for Admins
+
     context = get_hospital_dashboard_context(request, slug)
     hospital_config = context['hospital_config']
     now_local = timezone.localtime(timezone.now())
@@ -243,12 +239,32 @@ def belmedicare_index_view(request, slug=None):
         stock_quantity__lt=10
     ).count()
 
-    # Monthly Cleared Hospital Revenue
-    monthly_rev_sum = PatientBillingInvoice.objects.filter(
+    # 💰 EXECUTIVE FINANCIAL & DEPARTMENTAL METRICS
+    paid_invoices = PatientBillingInvoice.objects.filter(
         profile=hospital_config,
-        invoice_state='paid',
+        invoice_state='paid'
+    )
+    total_rev_sum = paid_invoices.aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+    monthly_rev_sum = paid_invoices.filter(
         created_date__year=now_local.year,
         created_date__month=now_local.month
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    unpaid_debt_sum = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_state='unpaid'
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    lab_income_sum = paid_invoices.filter(
+        invoice_description__startswith='Lab:'
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    scan_income_sum = paid_invoices.filter(
+        invoice_description__startswith='Radiography:'
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    pharmacy_income_sum = paid_invoices.filter(
+        invoice_description__startswith='Pharmacy:'
     ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
 
     # Security Desk Fuel & Facility Spend (Today + This Month)
@@ -266,7 +282,12 @@ def belmedicare_index_view(request, slug=None):
         'completed_labs_count': completed_labs_count,
         'completed_scans_count': completed_scans_count,
         'low_stock_drugs_count': low_stock_drugs_count,
+        'total_revenue_all_time': f"{total_rev_sum:,.0f}",
         'monthly_revenue': f"{monthly_rev_sum:,.0f}",
+        'unpaid_debt_total': f"{unpaid_debt_sum:,.0f}",
+        'lab_income_total': f"{lab_income_sum:,.0f}",
+        'scan_income_total': f"{scan_income_sum:,.0f}",
+        'pharmacy_income_total': f"{pharmacy_income_sum:,.0f}",
         'security_today_spend': f"{security_today_spend:,.0f}",
         'security_monthly_spend': f"{security_monthly_spend:,.0f}",
         'bed_occupancy_total': InpatientWardAdmission.objects.filter(
@@ -282,6 +303,95 @@ def belmedicare_index_view(request, slug=None):
 
     return render(request, 'belmedicare/index.html', context)
 
+
+
+# =========================================================================
+# 👑 HOSPITAL MANAGEMENT EXECUTIVE DASHBOARD VIEW
+# =========================================================================
+def management_dashboard_view(request, slug=None):
+    """👑 Executive financial & operational cockpit exclusively for Hospital Management"""
+    if not slug:
+        slug = 'belmedicare'
+
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'management':
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    now_local = timezone.localtime(timezone.now())
+    today_date = now_local.date()
+
+    # Clinical & Inventory Alerts
+    completed_manifest = LaboratoryRadiologyManifest.objects.filter(
+        profile=hospital_config,
+        operational_state='completed'
+    )
+    completed_scans_count = completed_manifest.filter(test_investigation_name__startswith='[RAD]').count()
+    completed_labs_count = completed_manifest.exclude(test_investigation_name__startswith='[RAD]').count()
+    low_stock_drugs_count = DrugStockCatalogMaster.objects.filter(
+        profile=hospital_config,
+        stock_quantity__lt=10
+    ).count()
+
+    # 💰 EXECUTIVE FINANCIAL & DEPARTMENTAL METRICS
+    paid_invoices = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_state='paid'
+    )
+    total_rev_sum = paid_invoices.aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+    monthly_rev_sum = paid_invoices.filter(
+        created_date__year=now_local.year,
+        created_date__month=now_local.month
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    unpaid_debt_sum = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        invoice_state='unpaid'
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    lab_income_sum = paid_invoices.filter(
+        invoice_description__startswith='Lab:'
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    scan_income_sum = paid_invoices.filter(
+        invoice_description__startswith='Radiography:'
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    pharmacy_income_sum = paid_invoices.filter(
+        invoice_description__startswith='Pharmacy:'
+    ).aggregate(total=Sum('bill_total_amount'))['total'] or 0.00
+
+    # Security Spend (Daily + Monthly)
+    security_qs = SecurityLogTerminal.objects.filter(profile=hospital_config)
+    security_today_spend = security_qs.filter(
+        recorded_at__date=today_date
+    ).aggregate(total=Sum('log_expense_amount'))['total'] or 0.00
+
+    security_monthly_spend = security_qs.filter(
+        recorded_at__year=now_local.year,
+        recorded_at__month=now_local.month
+    ).aggregate(total=Sum('log_expense_amount'))['total'] or 0.00
+
+    context.update({
+        'completed_labs_count': completed_labs_count,
+        'completed_scans_count': completed_scans_count,
+        'low_stock_drugs_count': low_stock_drugs_count,
+        'total_revenue_all_time': f"{total_rev_sum:,.0f}",
+        'monthly_revenue': f"{monthly_rev_sum:,.0f}",
+        'unpaid_debt_total': f"{unpaid_debt_sum:,.0f}",
+        'lab_income_total': f"{lab_income_sum:,.0f}",
+        'scan_income_total': f"{scan_income_sum:,.0f}",
+        'pharmacy_income_total': f"{pharmacy_income_sum:,.0f}",
+        'security_today_spend': f"{security_today_spend:,.0f}",
+        'security_monthly_spend': f"{security_monthly_spend:,.0f}",
+        'doctors_list': ClinicalStaffProfile.objects.filter(
+            profile=hospital_config,
+            staff_functional_role='doctor'
+        ),
+        'all_staff_list': ClinicalStaffProfile.objects.filter(profile=hospital_config),
+    })
+
+    return render(request, 'belmedicare/management_dashboard.html', context)
 
 # =========================================================================
 # 🧪 NEW: DEDICATED LABORATORY ACCOUNT HUB MAIN COCKPIT VIEW CONTROLLER
@@ -573,12 +683,13 @@ def doctor_dashboard_view(request, slug=None):
 # 🧪 DEDICATED DOCTOR & PATIENT LABORATORY DIAGNOSTIC RESULTS PAGE VIEW
 # =========================================================================
 def doctor_lab_results_view(request, slug=None):
-    """🧪 Full-screen Laboratory Diagnostic Results viewer & printer for Medical Doctors"""
+    """Full-screen Laboratory Diagnostic Results viewer & printer for Medical Doctors"""
     if not slug:
         slug = 'belmedicare'
 
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'nurse', 'laboratory', 'admin'):
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'nurse', 'laboratory', 'admin', 'management'):
         return redirect('belmedicare_login_portal_view', slug=slug)
+
 
     context = get_hospital_dashboard_context(request, slug)
     hospital_config = context['hospital_config']
@@ -619,8 +730,9 @@ def doctor_radiography_results_view(request, slug=None):
 
     if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'nurse',
                                                                                                     'radiography',
-                                                                                                    'admin'):
+                                                                                                    'management'):
         return redirect('belmedicare_login_portal_view', slug=slug)
+
 
     context = get_hospital_dashboard_context(request, slug)
     hospital_config = context['hospital_config']
@@ -927,9 +1039,11 @@ def patient_detail_view(request, slug=None, patient_id=None):
 def patient_directory_view(request, slug=None):
     if not slug: slug = 'belmedicare'
     # 🛑 FIREWALL PASSTHROUGH GATE: Validate custom isolated web sessions
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'front_desk', 'doctor', 'nurse'):
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin',
+                                                                                                    'management',
+                                                                                                    'front_desk',
+                                                                                                    'doctor', 'nurse'):
         return redirect('belmedicare_login_portal_view', slug=slug)
-
 
     context = get_hospital_dashboard_context(request, slug)
     hospital_config = context['hospital_config']
@@ -1263,6 +1377,13 @@ def doctor_consultation_view(request, slug=None):
         ).first()
 
         if selected_patient:
+            # Mark latest nurse vitals as opened in DB so red button stays reset across logouts
+            NursingStationIntake.objects.filter(
+                patient=selected_patient,
+                profile=hospital_config,
+                doctor_opened_at__isnull=True
+            ).update(doctor_opened_at=timezone.now())
+
             # Dynamically calculate age on the fly
             if selected_patient.date_of_birth:
                 selected_patient.patient_age = timezone.now().year - selected_patient.date_of_birth.year
@@ -1274,7 +1395,6 @@ def doctor_consultation_view(request, slug=None):
                 patient=selected_patient,
                 profile=hospital_config
             ).order_by('-recorded_at').first()
-
 
     # 📥 PROCESS CLINICAL WORKSPACE MULTI-TAB ENGINE SUBMISSIONS (POST CHANNELS)
     if request.method == 'POST':
@@ -2364,7 +2484,8 @@ def radiography_catalog_view(request, slug=None):
 def ward_inventory_view(request, slug=None):
     if not slug:
         slug = 'belmedicare'
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin',
+                                                                                                    'management'):
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     context = get_hospital_dashboard_context(request, slug)
@@ -2957,18 +3078,26 @@ def staff_profile_view(request, slug=None, staff_id=None):
     return render(request, 'belmedicare/staff_profile.html', context)
 
 def admin_patient_portal_accounts_view(request, slug=None):
-    """❤️ ADMIN PATIENT PORTAL ACCOUNTS: Create & manage patient home-monitoring login credentials inside the app."""
+    """ADMIN & MANAGEMENT PATIENT PORTAL ACCOUNTS"""
     if not slug:
         slug = 'belmedicare'
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ['admin', 'management', 'doctor']:
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     context = get_hospital_dashboard_context(request, slug)
     hospital_config = context['hospital_config']
-    if not hospital_config.allow_patient_portals:
-        return redirect('admin_dashboard_view', slug=slug)
-    feedback_msg = None
+    role = context.get('current_session_role')
 
+    if role not in ['admin', 'management', 'doctor']:
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+
+    if not hospital_config.allow_patient_portals:
+        if role == 'doctor':
+            return redirect('doctor_dashboard_view', slug=slug)
+        return redirect('belmedicare_index_view', slug=slug)
+
+    feedback_msg = None
     error_msg = None
 
     if request.method == 'POST':
@@ -3826,7 +3955,8 @@ def doctor_patient_portals_list_view(request, slug=None):
     if not slug:
         slug = 'belmedicare'
 
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'admin'):
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'admin',
+                                                                                                    'management'):
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     context = get_hospital_dashboard_context(request, slug)
@@ -4366,11 +4496,12 @@ def drug_excel_bulk_import_api_view(request, slug=None):
     })
 
 def admin_staff_accounts_view(request, slug=None):
-    """🛡️ ADMIN STAFF ACCOUNT CREATOR: Creates linked WebPortalCredential + ClinicalStaffProfile in one step"""
+    """STAFF ACCOUNT CREATOR: Creates linked WebPortalCredential + ClinicalStaffProfile in one step"""
     if not slug:
         slug = 'belmedicare'
 
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+    current_role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or current_role not in ('admin', 'management'):
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     context = get_hospital_dashboard_context(request, slug)
@@ -4399,7 +4530,9 @@ def admin_staff_accounts_view(request, slug=None):
             has_appt = request.POST.get('has_appointments_access') == '1'
             has_wa = request.POST.get('has_whatsapp_broadcast_access') == '1'
 
-            if not full_name or not username or not password:
+            if current_role == 'admin' and role in ('admin', 'management'):
+                staff_err = "Only Hospital Management can create Admin or Management accounts."
+            elif not full_name or not username or not password:
                 staff_err = "Full Name, Portal Username, and Password are required."
             elif WebPortalCredential.objects.filter(portal_username__iexact=username).exists():
                 staff_err = f"Username '{username}' is already taken. Please choose another login ID."
@@ -4415,7 +4548,6 @@ def admin_staff_accounts_view(request, slug=None):
                     has_radiography_access=has_rad,
                     has_appointments_access=has_appt,
                     has_whatsapp_broadcast_access=has_wa,
-
                 )
                 ClinicalStaffProfile.objects.create(
                     profile=hospital_config,
@@ -4435,38 +4567,47 @@ def admin_staff_accounts_view(request, slug=None):
             if staff_id and staff_id.isdigit():
                 st_obj = ClinicalStaffProfile.objects.filter(id=int(staff_id), profile=hospital_config).first()
                 if st_obj:
-                    st_obj.is_on_duty = not st_obj.is_on_duty
-                    st_obj.save(update_fields=['is_on_duty'])
-                    staff_msg = f"Updated duty status for {st_obj.staff_full_name}."
+                    if current_role == 'admin' and st_obj.staff_functional_role in ('admin', 'management'):
+                        staff_err = "You do not have permission to modify Management or Admin accounts."
+                    else:
+                        st_obj.is_on_duty = not st_obj.is_on_duty
+                        st_obj.save(update_fields=['is_on_duty'])
+                        staff_msg = f"Updated duty status for {st_obj.staff_full_name}."
 
         elif action == 'delete_staff':
             staff_id = request.POST.get('staff_id')
             if staff_id and staff_id.isdigit():
                 st_obj = ClinicalStaffProfile.objects.filter(id=int(staff_id), profile=hospital_config).select_related('portal_account').first()
                 if st_obj:
-                    if st_obj.portal_account and st_obj.portal_account.portal_username == request.session.get('portal_auth_user'):
-                        staff_err = "You cannot delete your own currently logged-in Admin account."
+                    if current_role == 'admin' and st_obj.staff_functional_role in ('admin', 'management'):
+                        staff_err = "You do not have permission to delete Management or Admin accounts."
+                    elif st_obj.portal_account and st_obj.portal_account.portal_username == request.session.get('portal_auth_user'):
+                        staff_err = "You cannot delete your own currently logged-in account."
                     else:
                         if st_obj.portal_account:
                             st_obj.portal_account.delete()
                         st_obj.delete()
                         staff_msg = "Staff profile and login credential removed."
 
-    staff_list = ClinicalStaffProfile.objects.filter(profile=hospital_config).select_related('portal_account').order_by('staff_functional_role', 'staff_full_name')
+    staff_qs = ClinicalStaffProfile.objects.filter(profile=hospital_config).select_related('portal_account').order_by('staff_functional_role', 'staff_full_name')
+    if current_role == 'admin':
+        staff_qs = staff_qs.exclude(staff_functional_role='management')
+        allowed_roles = [r for r in ClinicalStaffProfile.ROLE_MAPPING if r[0] not in ('admin', 'management')]
+    else:
+        allowed_roles = ClinicalStaffProfile.ROLE_MAPPING
+
     context.update({
-        'staff_list': staff_list,
+        'staff_list': staff_qs,
         'staff_msg': staff_msg,
         'staff_err': staff_err,
-        'role_choices': ClinicalStaffProfile.ROLE_MAPPING,
+        'role_choices': allowed_roles,
     })
     return render(request, 'belmedicare/admin_staff_accounts.html', context)
-
 
 def whatsapp_broadcast_view(request, slug=None):
     """📲 ZERO-API-KEY WHATSAPP BROADCAST HUB (Admin, Reception & Permitted Staff)"""
     if not slug:
         slug = 'belmedicare'
-
     if 'portal_auth_user' not in request.session:
         return redirect('belmedicare_login_portal_view', slug=slug)
 
@@ -4484,7 +4625,7 @@ def whatsapp_broadcast_view(request, slug=None):
     ).first()
     has_wa_override = bool(staff_cred and staff_cred.has_whatsapp_broadcast_access)
 
-    if role not in ('admin', 'front_desk') and not has_wa_override:
+    if role not in ('admin', 'management', 'front_desk') and not has_wa_override:
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     # Fetch all hospital patients that have a recorded phone number
@@ -4525,3 +4666,46 @@ def whatsapp_broadcast_view(request, slug=None):
         'has_wa_override': has_wa_override,
     })
     return render(request, 'belmedicare/whatsapp_broadcast.html', context)
+
+def clinical_patients_directory_view(request, slug):
+    """🩺 READ-ONLY CLINICAL PATIENT DIRECTORY FOR DOCTORS (SORTS UNOPENED NURSE VITALS FIRST)"""
+    from django.db.models import Q, Max
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    role = context.get('current_session_role')
+
+    if role not in ['doctor', 'admin']:
+        return redirect('portal_login_view', slug=slug)
+
+    q = (request.GET.get('q') or '').strip()
+    patients_qs = PatientEMRProfile.objects.filter(profile=hospital_config).annotate(
+        unopened_vital_at=Max(
+            'vitals_history__recorded_at',
+            filter=Q(vitals_history__doctor_opened_at__isnull=True)
+        ),
+        latest_consult_at=Max('consultation_history__consulted_at'),
+    )
+    if q:
+        patients_qs = patients_qs.filter(
+            Q(patient_full_name__icontains=q) | Q(folder_number__icontains=q)
+        )
+
+    pending_list = []
+    regular_list = []
+    for p in patients_qs.order_by('-id'):
+        needs_consult = bool(
+            p.unopened_vital_at and (not p.latest_consult_at or p.unopened_vital_at > p.latest_consult_at)
+        )
+        p.needs_consultation = needs_consult
+        if needs_consult:
+            pending_list.append(p)
+        else:
+            regular_list.append(p)
+
+    pending_list.sort(key=lambda x: x.unopened_vital_at, reverse=True)
+
+    context.update({
+        'patients': pending_list + regular_list,
+        'search_query': q,
+    })
+    return render(request, 'belmedicare/clinical_patients.html', context)

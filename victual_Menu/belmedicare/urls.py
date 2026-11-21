@@ -117,6 +117,16 @@ urlpatterns = [
 
     # Place this entry inside your urlpatterns list in urls.py
     path('<slug:slug>/patients/<int:patient_id>/details/', views.patient_detail_view, name='patient_detail_view'),
+    path('<slug:slug>/clinical-patients/', views.clinical_patients_directory_view,
+         name='clinical_patients_directory_view'),
+    path('<slug:slug>/clinical-patients/', views.clinical_patients_directory_view,
+         name='clinical_patients_directory_view'),
+    path('<slug:slug>/belmedicare/clinical-patients/', views.clinical_patients_directory_view,
+         name='belmedicare_clinical_patients_middleware_fallback'),
+    path('<slug:slug>/management-dashboard/', views.management_dashboard_view, name='management_dashboard_view'),
+    path('<slug:slug>/belmedicare/management-dashboard/', views.management_dashboard_view,
+         name='belmedicare_management_dashboard_middleware_fallback'),
+
 ]
 
 
