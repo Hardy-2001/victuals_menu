@@ -1094,10 +1094,19 @@ def patient_directory_view(request, slug=None):
             genotype = request.POST.get('genotype') or None
             known_allergies = request.POST.get('known_allergies', '').strip() or "None Recorded"
 
-            # --- 🛠️ AUTO-GENERATE HIGH-LEVEL PATIENT IDENTIFICATION TOKENS (LAG/2026/001) ---
+            # --- AUTO-GENERATE HIGH-LEVEL PATIENT IDENTIFICATION TOKENS (LAG/2026/001) ---
             current_year = timezone.now().year
-            total_count = PatientEMRProfile.objects.filter(profile=hospital_config).count()
-            folder_number = f"LAG/{current_year}/{(total_count + 1):03d}"
+            prefix = f"LAG/{current_year}/"
+            existing_nums = [
+                int(fn.split('/')[-1])
+                for fn in PatientEMRProfile.objects.filter(
+                    profile=hospital_config,
+                    folder_number__startswith=prefix
+                ).values_list('folder_number', flat=True)
+                if fn.split('/')[-1].isdigit()
+            ]
+            next_num = (max(existing_nums) + 1) if existing_nums else 1
+            folder_number = f"{prefix}{next_num:03d}"
 
             # --- 💾 EXECUTE MODEL SAVE OPERATION ---
             PatientEMRProfile.objects.create(

@@ -259,7 +259,8 @@ class PatientEMRProfile(models.Model):
 
     # --- 🏥 SYSTEM CORE & REGISTRATION METADATA (MANDATORY) ---
     profile = models.ForeignKey(BelmedicareHospitalProfile, on_delete=models.CASCADE, related_name='patient_registry')
-    folder_number = models.CharField(max_length=50, unique=True, verbose_name="Folder Tracking ID (e.g. LAG/2026/001)")
+    folder_number = models.CharField(max_length=50, db_index=True,
+                                     verbose_name="Folder Tracking ID (e.g. LAG/2026/001)")
     patient_full_name = models.CharField(max_length=150, verbose_name="Patient Full Name")
     registered_at = models.DateTimeField(auto_now_add=True, verbose_name="Date Registered")
 
@@ -304,6 +305,7 @@ class PatientEMRProfile(models.Model):
 
     class Meta:
         ordering = ['-registered_at']
+        unique_together = ('profile', 'folder_number')
         verbose_name = "Patient EMR File"
         verbose_name_plural = "Patient EMR Files"
 
