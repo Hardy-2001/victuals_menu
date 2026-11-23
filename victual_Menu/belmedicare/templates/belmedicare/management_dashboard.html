@@ -41,6 +41,50 @@
     </a>
 </div>
 
+<!-- #------ DUTY BOARD STEP 3: CLICKABLE 4-CARD LINKS TO SUB-TABS ------# -->
+<div class="mgmt-section-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+    <span>Live Staff Duty &amp; Attendance</span>
+    <a href="{% url 'staff_roster_attendance_view' slug=hospital_config.slug_name %}" style="font-size:11.5px;font-weight:800;color:#0d9488;text-decoration:none;text-transform:none;letter-spacing:0;">Open Weekly Roster &rarr;</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:24px;">
+    <a href="{% url 'duty_attendance_board_view' slug=hospital_config.slug_name %}?tab=on_duty" style="text-decoration:none;background:#ffffff;border:1px solid #cbd5e1;border-top:3px solid #0d9488;border-radius:13px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 6px rgba(15,23,42,0.03);">
+        <div>
+            <span style="font-size:11.5px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">On Duty Now</span>
+            <strong style="font-size:24px;font-weight:900;color:#0f172a;display:block;line-height:1;">{{ on_duty_now_count|default:"0" }}</strong>
+            <span style="font-size:11px;color:#0d9488;font-weight:700;margin-top:5px;display:block;">View active staff &rarr;</span>
+        </div>
+        <div style="width:42px;height:42px;border-radius:10px;background:#f0fdfa;color:#0d9488;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;">LIVE</div>
+    </a>
+
+    <a href="{% url 'duty_attendance_board_view' slug=hospital_config.slug_name %}?tab=expected" style="text-decoration:none;background:#ffffff;border:1px solid #cbd5e1;border-top:3px solid #2563eb;border-radius:13px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 6px rgba(15,23,42,0.03);">
+        <div>
+            <span style="font-size:11.5px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Expected Today</span>
+            <strong style="font-size:24px;font-weight:900;color:#0f172a;display:block;line-height:1;">{{ expected_today_count|default:"0" }}</strong>
+            <span style="font-size:11px;color:#2563eb;font-weight:700;margin-top:5px;display:block;">View today's list &rarr;</span>
+        </div>
+        <div style="width:42px;height:42px;border-radius:10px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;">DAY</div>
+    </a>
+
+    <a href="{% url 'duty_attendance_board_view' slug=hospital_config.slug_name %}?tab=late" style="text-decoration:none;background:#ffffff;border:1px solid #cbd5e1;border-top:3px solid #f97316;border-radius:13px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 6px rgba(15,23,42,0.03);">
+        <div>
+            <span style="font-size:11.5px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Late (&gt;30m Grace)</span>
+            <strong style="font-size:24px;font-weight:900;color:#ea580c;display:block;line-height:1;">{{ late_count|default:"0" }}</strong>
+            <span style="font-size:11px;color:#ea580c;font-weight:700;margin-top:5px;display:block;">View late staff &rarr;</span>
+        </div>
+        <div style="width:42px;height:42px;border-radius:10px;background:#fff7ed;color:#ea580c;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;">30M</div>
+    </a>
+
+    <a href="{% url 'duty_attendance_board_view' slug=hospital_config.slug_name %}?tab=absent" style="text-decoration:none;background:#ffffff;border:1px solid #cbd5e1;border-top:3px solid #dc2626;border-radius:13px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 6px rgba(15,23,42,0.03);">
+        <div>
+            <span style="font-size:11.5px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Absent Today</span>
+            <strong style="font-size:24px;font-weight:900;color:#dc2626;display:block;line-height:1;">{{ absent_count|default:"0" }}</strong>
+            <span style="font-size:11px;color:#dc2626;font-weight:700;margin-top:5px;display:block;">View absent staff &rarr;</span>
+        </div>
+        <div style="width:42px;height:42px;border-radius:10px;background:#fef2f2;color:#dc2626;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;">ABS</div>
+    </a>
+</div>
+
+
 <!-- 1. EXECUTIVE REVENUE & DEBT OVERVIEW -->
 <div class="mgmt-section-title">Executive Revenue &amp; Receivables</div>
 <div class="mgmt-kpi-grid-4">
@@ -156,45 +200,6 @@
 <!-- SHIFT COMMUNICATIONS PANEL -->
 {% include 'belmedicare/includes/shift_comms_panel.html' %}
 
-<!-- DOCTORS & CLINICAL STAFF ROSTERS -->
-<div class="mgmt-rosters-grid">
-    <div class="mgmt-roster-panel">
-        <div class="mgmt-roster-head">
-            <h3>Doctors Roster ({{ doctors_list|length }})</h3>
-            <a href="{% url 'doctor_roster_view' slug=hospital_config.slug_name %}" style="font-size:12.5px;font-weight:700;color:#2563eb;text-decoration:none;">Manage &rarr;</a>
-        </div>
-        {% for doc in doctors_list %}
-        <div class="mgmt-roster-row">
-            <div>
-                <div style="font-weight:700;color:#0f172a;font-size:13.5px;">Dr. {{ doc.staff_full_name }}</div>
-                <div style="font-size:11.5px;color:#64748b;">{{ doc.medical_license_number|default:"MDCN-PENDING" }}</div>
-            </div>
-            {% if doc.is_on_duty %}
-            <span class="mgmt-badge-duty">ON DUTY</span>
-            {% else %}
-            <span class="mgmt-badge-off">OFF CALL</span>
-            {% endif %}
-        </div>
-        {% empty %}
-        <p style="font-size:13px;color:#64748b;margin:0;">No doctors registered yet.</p>
-        {% endfor %}
-    </div>
 
-    <div class="mgmt-roster-panel">
-        <div class="mgmt-roster-head">
-            <h3>All Clinical Staff ({{ all_staff_list|length }})</h3>
-            <a href="{% url 'all_staff_view' slug=hospital_config.slug_name %}" style="font-size:12.5px;font-weight:700;color:#2563eb;text-decoration:none;">Manage &rarr;</a>
-        </div>
-        {% for staff in all_staff_list %}
-        <div class="mgmt-roster-row">
-            <div>
-                <div style="font-weight:700;color:#0f172a;font-size:13.5px;">{{ staff.staff_full_name }}</div>
-                <div style="font-size:11.5px;color:#64748b;">{{ staff.get_staff_functional_role_display }} &bull; @{{ staff.portal_account.portal_username }}</div>
-            </div>
-        </div>
-        {% empty %}
-        <p style="font-size:13px;color:#64748b;margin:0;">No staff accounts registered yet.</p>
-        {% endfor %}
-    </div>
-</div>
+<!-- #------ REMOVED DOCTORS & CLINICAL STAFF ROSTERS GRID ------# -->
 {% endblock %}

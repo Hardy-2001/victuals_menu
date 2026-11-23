@@ -7,8 +7,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ tenant.brand_name|default:"Bluecare HMS" }} — Hospital Management Software</title>
     <link rel="stylesheet" href="{% static 'documentation_hms/css/landing.css' %}">
+    <style>
+        /* Hide Google Translate top iframe bar & branding */
+        .goog-te-banner-frame.skiptranslate, .goog-te-gadget-icon, #goog-gt-tt { display: none !important; }
+        body { top: 0 !important; }
+        .doc-nav-actions { display: flex; align-items: center; gap: 10px; }
+        .doc-lang-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;
+            color: #0f172a;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 8px 30px 8px 11px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+        .doc-lang-select:hover, .doc-lang-select:focus { border-color: #0d9488; }
+        @media (max-width: 520px) {
+            .doc-lang-select { padding: 7px 26px 7px 9px; font-size: 11.5px; }
+        }
+    </style>
 </head>
 <body>
+
+    <!-- Hidden Google Translate Mount -->
+    <div id="google_translate_element" style="display:none;"></div>
 
     <!-- TOP NAVBAR -->
     <header class="doc-navbar">
@@ -29,7 +56,13 @@
                 <a href="#contact">Contact</a>
             </nav>
 
-            <button type="button" onclick="openPlanInquiryModal('Free Trial / Demo')" class="doc-btn-nav">Get Started</button>
+            <div class="doc-nav-actions">
+                <select id="hmsLangSwitcher" class="doc-lang-select notranslate" aria-label="Select Language" onchange="switchSiteLanguage(this.value)">
+                    <option value="en">EN &bull; English</option>
+                    <option value="fr">FR &bull; Fran&ccedil;ais</option>
+                </select>
+                <button type="button" onclick="openPlanInquiryModal('Free Trial / Demo')" class="doc-btn-nav">Get Started</button>
+            </div>
         </div>
     </header>
 
@@ -274,5 +307,45 @@
             document.getElementById('planInquiryModal').style.display = 'none';
         }
     </script>
+
+    <!-- #------ HMS.COREX.NG STANDALONE EN / FR TRANSLATOR ------# -->
+    <script>
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'en',
+                includedLanguages: 'en,fr',
+                autoDisplay: false
+            }, 'google_translate_element');
+        }
+        function applyGoogleLang(lang) {
+            const combo = document.querySelector('.goog-te-combo');
+            if (combo) {
+                combo.value = lang;
+                combo.dispatchEvent(new Event('change'));
+                return true;
+            }
+            return false;
+        }
+        function switchSiteLanguage(lang) {
+            localStorage.setItem('hms_landing_lang', lang);
+            document.cookie = 'googtrans=/en/' + lang + '; path=/';
+            if (!applyGoogleLang(lang)) {
+                let tries = 0;
+                const timer = setInterval(function () {
+                    tries++;
+                    if (applyGoogleLang(lang) || tries > 15) clearInterval(timer);
+                }, 200);
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            const saved = localStorage.getItem('hms_landing_lang') || 'en';
+            const sel = document.getElementById('hmsLangSwitcher');
+            if (sel) sel.value = saved;
+            if (saved === 'fr') {
+                switchSiteLanguage('fr');
+            }
+        });
+    </script>
+    <script src="https://google.com"></script>
 </body>
 </html>

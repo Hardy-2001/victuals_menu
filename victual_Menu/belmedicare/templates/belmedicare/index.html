@@ -93,6 +93,63 @@
 
         </div>
     </div>
+
+
+
+        <!-- #------ ADMIN DASHBOARD: LIVE STAFF DUTY & ATTENDANCE CARDS ------# -->
+    <div>
+        <div style="font-size: 13.5px; font-weight: 800; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <span style="display: inline-flex; align-items: center; gap: 7px;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Live Staff Duty &amp; Attendance
+            </span>
+            <a href="{% url 'staff_roster_attendance_view' slug=hospital_config.slug_name %}" style="font-size: 12px; font-weight: 800; color: #0d9488; text-decoration: none;">Open Weekly Roster &rarr;</a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+
+            <!-- Card 1: On Duty Now -->
+            <a href="{% url 'duty_attendance_board_view' slug=hospital_config.slug_name %}?tab=on_duty" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-top: 3px solid #0d9488; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.03);">
+                <div>
+                    <div style="font-size: 11.5px; font-weight: 700; color: #475569;">On Duty Now</div>
+                    <div style="font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1.15; margin-top: 3px;">{{ on_duty_now_count|default:"0" }}</div>
+                    <div style="font-size: 11px; color: #0d9488; font-weight: 700; margin-top: 4px;">View active staff &rarr;</div>
+                </div>
+                <div style="width: 40px; height: 40px; border-radius: 10px; background: #f0fdfa; color: #0d9488; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11.5px;">LIVE</div>
+            </a>
+
+            <!-- Card 2: Expected Today -->
+            <a href="{% url 'duty_attendance_board_view' slug=hospital_config.slug_name %}?tab=expected" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-top: 3px solid #2563eb; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.03);">
+                <div>
+                    <div style="font-size: 11.5px; font-weight: 700; color: #475569;">Expected Today</div>
+                    <div style="font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1.15; margin-top: 3px;">{{ expected_today_count|default:"0" }}</div>
+                    <div style="font-size: 11px; color: #2563eb; font-weight: 700; margin-top: 4px;">View today's list &rarr;</div>
+                </div>
+                <div style="width: 40px; height: 40px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11.5px;">DAY</div>
+            </a>
+
+            <!-- Card 3: Late (>30m Grace) -->
+            <a href="{% url 'duty_attendance_board_view' slug=hospital_config.slug_name %}?tab=late" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-top: 3px solid #f97316; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.03);">
+                <div>
+                    <div style="font-size: 11.5px; font-weight: 700; color: #475569;">Late (&gt;30m Grace)</div>
+                    <div style="font-size: 24px; font-weight: 900; color: #ea580c; line-height: 1.15; margin-top: 3px;">{{ late_count|default:"0" }}</div>
+                    <div style="font-size: 11px; color: #ea580c; font-weight: 700; margin-top: 4px;">View late staff &rarr;</div>
+                </div>
+                <div style="width: 40px; height: 40px; border-radius: 10px; background: #fff7ed; color: #ea580c; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11.5px;">30M</div>
+            </a>
+
+            <!-- Card 4: Absent Today -->
+            <a href="{% url 'duty_attendance_board_view' slug=hospital_config.slug_name %}?tab=absent" style="text-decoration: none; background: #ffffff; border: 1px solid #cbd5e1; border-top: 3px solid #dc2626; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.03);">
+                <div>
+                    <div style="font-size: 11.5px; font-weight: 700; color: #475569;">Absent Today</div>
+                    <div style="font-size: 24px; font-weight: 900; color: #dc2626; line-height: 1.15; margin-top: 3px;">{{ absent_count|default:"0" }}</div>
+                    <div style="font-size: 11px; color: #dc2626; font-weight: 700; margin-top: 4px;">View absent staff &rarr;</div>
+                </div>
+                <div style="width: 40px; height: 40px; border-radius: 10px; background: #fef2f2; color: #dc2626; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11.5px;">ABS</div>
+            </a>
+
+        </div>
+    </div>
+
     <!-- 📊 EXECUTIVE FINANCIAL, OPERATIONS & SECURITY SPEND CARDS -->
     <div class="admin-metrics-grid">
 

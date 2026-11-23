@@ -1,0 +1,253 @@
+<!-- ------ HTML SECTION 1 ------ -->
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+{% block title %}Staff Roster, Duty & Attendance | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Staff Roster, Duty &amp; Attendance{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'belmedicare/css/staff_roster.css' %}">
+<div class="sr-header-bar">
+    <div class="sr-header-title">
+        <h2>Staff Roster, Duty &amp; Attendance</h2>
+        <p>Manage staff schedules, duty shifts and live 30-minute grace attendance tracking</p>
+    </div>
+    <div class="sr-header-actions">
+        <a href="?week={{ this_week_iso }}" class="sr-btn-pill">Today</a>
+        <a href="?week={{ prev_week_iso }}" class="sr-btn-pill">&lsaquo; Prev Week</a>
+        <a href="?week={{ next_week_iso }}" class="sr-btn-pill">Next Week &rsaquo;</a>
+        <button type="button" class="sr-btn-pill sr-btn-smart" onclick="document.getElementById('autoBalanceModal').classList.add('open')">Auto-Balance Week</button>
+        <button type="button" class="sr-btn-pill sr-btn-primary" onclick="openShiftModal('', '{{ today_iso }}', 'morning')">+ Add Roster</button>
+    </div>
+</div>
+{% if roster_msg %}<div class="sr-alert-ok">{{ roster_msg }}</div>{% endif %}
+{% if roster_err %}<div class="sr-alert-err">{{ roster_err }}</div>{% endif %}
+<div class="sr-kpi-grid">
+    <div class="sr-kpi-card" style="border-top: 3px solid #0d9488;">
+        <div class="sr-kpi-top"><span style="color:#0d9488;">&#9679;</span> On Duty Now</div>
+        <div class="sr-kpi-num">{{ on_duty_now_count }}</div>
+        <div class="sr-kpi-sub" style="color:#0d9488;">Active in current shift window</div>
+    </div>
+    <div class="sr-kpi-card" style="border-top: 3px solid #2563eb;">
+        <div class="sr-kpi-top"><span style="color:#2563eb;">&#9679;</span> Expected Today</div>
+        <div class="sr-kpi-num">{{ expected_today_count }}</div>
+        <div class="sr-kpi-sub">Scheduled for {{ today_date|date:"D, d M" }}</div>
+    </div>
+    <div class="sr-kpi-card" style="border-top: 3px solid #f97316;">
+        <div class="sr-kpi-top"><span style="color:#f97316;">&#9679;</span> Late</div>
+        <div class="sr-kpi-num" style="color:#ea580c;">{{ late_count }}</div>
+        <div class="sr-kpi-sub">&gt; 30 mins after shift start</div>
+    </div>
+    <div class="sr-kpi-card" style="border-top: 3px solid #dc2626;">
+        <div class="sr-kpi-top"><span style="color:#dc2626;">&#9679;</span> Absent</div>
+        <div class="sr-kpi-num" style="color:#dc2626;">{{ absent_count }}</div>
+        <div class="sr-kpi-sub">Shift ended without clock-in</div>
+    </div>
+</div>
+
+
+<!-- #== SECTION 2 OF 3: LIVE DUTY TABLE & WEEKLY ROSTER GRID ==# -->
+<div class="sr-panel">
+    <div class="sr-panel-head">
+        <h3>WHO IS ON DUTY NOW <span class="sr-live-dot">&#9679; LIVE</span></h3>
+        <span style="font-size:12px;color:#64748b;font-weight:700;">Grace Period: 30 mins</span>
+    </div>
+    <div class="sr-table-wrap">
+        <table class="sr-table">
+            <thead>
+                <tr><th>Staff</th><th>Role</th><th>Shift</th><th>Time</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for row in live_duty_rows %}
+                <tr>
+                    <td>
+                        <div class="sr-staff-cell">
+                            <span class="sr-avatar">{{ row.initials }}</span>
+                            <div>
+                                <div style="font-weight:800;color:#0f172a;">{{ row.staff.staff_full_name }}</div>
+                                <div style="font-size:11.5px;color:#64748b;">{% if row.is_on_duty_window %}In active shift window{% else %}Scheduled today{% endif %}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ row.role_display }}</td>
+                    <td style="font-weight:700;">{{ row.shift_label }}</td>
+                    <td style="font-family:monospace;font-weight:700;">{{ row.shift_hours }}</td>
+                    <td>
+                        <span class="sr-status-pill {% if row.status_code == 'IN' %}sr-st-in{% elif row.status_code == 'LATE' %}sr-st-late{% elif row.status_code == 'ABSENT' %}sr-st-absent{% else %}sr-st-expected{% endif %}">
+                            {{ row.status_label }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if not row.roster.clocked_in_at %}
+                        <form method="post" style="margin:0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="roster_action" value="manual_clock_in">
+                            <input type="hidden" name="roster_id" value="{{ row.roster.id }}">
+                            <button type="submit" class="sr-btn-pill" style="padding:5px 10px;font-size:11.5px;">Clock In</button>
+                        </form>
+                        {% else %}
+                        <span style="font-size:11.5px;color:#16a34a;font-weight:700;">Checked In</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align:center;color:#64748b;padding:20px;">No shifts scheduled for today yet. Click <strong>+ Add Roster</strong> or <strong>Auto-Balance Week</strong>.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="sr-panel">
+    <div class="sr-panel-head">
+        <h3>Weekly Roster Grid</h3>
+        <span style="font-size:12px;color:#64748b;font-weight:700;">Week of {{ week_start|date:"M d" }} - {{ week_end|date:"M d, Y" }} (Click any pill to edit)</span>
+    </div>
+    <div class="sr-table-wrap">
+        <table class="sr-table">
+            <thead>
+                <tr>
+                    <th>Staff (Shifts/Wk)</th>
+                    {% for d in week_days %}<th>{{ d|date:"D d" }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for wrow in weekly_grid_rows %}
+                <tr>
+                    <td>
+                        <div class="sr-staff-cell">
+                            <span class="sr-avatar" style="background:#1e3a8a;">{{ wrow.initials }}</span>
+                            <div>
+                                <div style="font-weight:800;color:#0f172a;">{{ wrow.staff.staff_full_name }}</div>
+                                <div style="font-size:11px;color:#64748b;">{{ wrow.role_display }} &bull; <strong>{{ wrow.active_shifts_week }}/5 shifts</strong></div>
+                            </div>
+                        </div>
+                    </td>
+                    {% for cell in wrow.day_cells %}
+                    <td>
+                       <button type="button" class="sr-shift-chip sr-chip-{{ cell.shift_type }}" onclick="openShiftModal('{{ wrow.staff.id }}', '{{ cell.date_iso }}', '{{ cell.shift_type }}', '{{ cell.start_hhmm }}', '{{ cell.end_hhmm }}')">{{ cell.shift_label }}</button>
+
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" style="text-align:center;color:#64748b;padding:20px;">No staff accounts registered yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- #== SECTION 3 OF 3: ADD SHIFT & AUTO-BALANCE MODALS (CUSTOM TIMES) ==# -->
+<div id="shiftEditorModal" class="sr-modal-backdrop" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="sr-modal-box">
+        <h4>Assign / Edit Duty Shift</h4>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="roster_action" value="save_single_shift">
+            <div class="sr-field">
+                <label>Staff Member</label>
+                <select name="staff_id" id="modalStaffSelect" required>
+                    <option value="">-- Select Staff --</option>
+                    {% for st in all_staff_pool %}<option value="{{ st.id }}">{{ st.staff_full_name }} ({{ st.get_staff_functional_role_display }})</option>{% endfor %}
+                </select>
+            </div>
+            <div class="sr-field">
+                <label>Shift Date</label>
+                <input type="date" name="shift_date" id="modalDateInput" required>
+            </div>
+            <div class="sr-field">
+                <label>Shift Type Preset</label>
+                <select name="shift_type" id="modalShiftSelect" onchange="applyPresetTimes(this.value)">
+                    <option value="day">Day Shift (08:00 - 17:00)</option>
+                    <option value="night">Night Shift (17:00 - 08:00)</option>
+                    <option value="call24">24-Hour Call (08:00 - 08:00)</option>
+                    <option value="morning">Morning (07:00 - 14:00)</option>
+                    <option value="afternoon">Afternoon (14:00 - 22:00)</option>
+                    <option value="off">Off Duty</option>
+                </select>
+            </div>
+            <div class="sr-time-row" id="customTimeFields">
+                <div class="sr-field">
+                    <label>Start Time (Editable)</label>
+                    <input type="time" name="custom_start_time" id="modalStartTime" value="08:00">
+                </div>
+                <div class="sr-field">
+                    <label>End Time (Editable)</label>
+                    <input type="time" name="custom_end_time" id="modalEndTime" value="17:00">
+                </div>
+            </div>
+            <div class="sr-field">
+                <label>Optional Note</label>
+                <input type="text" name="notes" placeholder="e.g. Covering OPD / ICU">
+            </div>
+            <div class="sr-modal-footer">
+                <button type="button" class="sr-btn-pill" onclick="document.getElementById('shiftEditorModal').classList.remove('open')">Cancel</button>
+                <button type="submit" class="sr-btn-pill sr-btn-primary">Save Shift</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div id="autoBalanceModal" class="sr-modal-backdrop" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="sr-modal-box">
+        <h4>Smart Auto-Balance Weekly Roster</h4>
+        <p style="font-size:12.5px;color:#64748b;margin:-6px 0 14px;">Enforces <strong>Max 5 shifts/week</strong> per staff and <strong>12-hour rest gap</strong> after Night shifts.</p>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="roster_action" value="auto_balance_week">
+            <div class="sr-field">
+                <label>Department / Role Pool</label>
+                <select name="target_role">
+                    <option value="all">All Clinical &amp; Support Staff</option>
+                    {% for r_key, r_label in role_choices %}<option value="{{ r_key }}">{{ r_label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="sr-field">
+                <label>Hospital Shift Pattern</label>
+                <select name="shift_pattern">
+                    <option value="day_night">Day Shift + Night Shift (Nigerian Hospital Standard)</option>
+                    <option value="day_only">Day Shift Only</option>
+                    <option value="three_shift">3-Shift Rotation (Morning / Afternoon / Night)</option>
+                </select>
+            </div>
+            <div class="sr-time-row">
+                <div class="sr-field">
+                    <label>Day Shift Start</label>
+                    <input type="time" name="day_start_time" value="08:00">
+                </div>
+                <div class="sr-field">
+                    <label>Day Shift End</label>
+                    <input type="time" name="day_end_time" value="17:00">
+                </div>
+            </div>
+            <div class="sr-field">
+                <label>Staff Needed Per Day</label>
+                <input type="number" name="shifts_per_day" value="3" min="1" max="20" required>
+            </div>
+            <div class="sr-modal-footer">
+                <button type="button" class="sr-btn-pill" onclick="document.getElementById('autoBalanceModal').classList.remove('open')">Cancel</button>
+                <button type="submit" class="sr-btn-pill sr-btn-smart">Generate Fair Roster</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+const PRESET_TIMES = { day: ['08:00', '17:00'], night: ['17:00', '08:00'], call24: ['08:00', '08:00'], morning: ['07:00', '14:00'], afternoon: ['14:00', '22:00'] };
+function applyPresetTimes(type) {
+    const row = document.getElementById('customTimeFields');
+    if (type === 'off') { row.style.display = 'none'; return; }
+    row.style.display = 'grid';
+    if (PRESET_TIMES[type]) {
+        document.getElementById('modalStartTime').value = PRESET_TIMES[type];
+        document.getElementById('modalEndTime').value = PRESET_TIMES[type];
+    }
+}
+function openShiftModal(staffId, dateIso, shiftType, startHhmm, endHhmm) {
+    const selType = (!shiftType || shiftType === 'off') ? 'day' : shiftType;
+    if (staffId) document.getElementById('modalStaffSelect').value = staffId;
+    if (dateIso) document.getElementById('modalDateInput').value = dateIso;
+    document.getElementById('modalShiftSelect').value = selType;
+    applyPresetTimes(selType);
+    if (startHhmm) document.getElementById('modalStartTime').value = startHhmm;
+    if (endHhmm) document.getElementById('modalEndTime').value = endHhmm;
+    document.getElementById('shiftEditorModal').classList.add('open');
+}
+</script>
+{% endblock %}

@@ -127,6 +127,20 @@ urlpatterns = [
     path('<slug:slug>/belmedicare/management-dashboard/', views.management_dashboard_view,
          name='belmedicare_management_dashboard_middleware_fallback'),
 
+    path('<slug:slug>/staff-roster/', views.staff_roster_attendance_view, name='staff_roster_attendance_view'),
+    path('<slug:slug>/belmedicare/staff-roster/', views.staff_roster_attendance_view,
+         name='belmedicare_staff_roster_middleware_fallback'),
+
+    # ------ PATIENT RECORDS URLS ------#
+    path('<slug:slug>/patient-records/', views.patient_records_view, name='patient_records_view'),
+    path('<slug:slug>/belmedicare/patient-records/', views.patient_records_view,
+         name='belmedicare_patient_records_middleware_fallback'),
+
+    # ------ DUTY BOARD STEP 1B: DUTY & LOGIN LOG URLS ------#
+    path('<slug:slug>/duty-attendance/', views.duty_attendance_board_view, name='duty_attendance_board_view'),
+    path('<slug:slug>/belmedicare/duty-attendance/', views.duty_attendance_board_view,
+         name='belmedicare_duty_attendance_middleware_fallback'),
+
 ]
 
 

@@ -1,0 +1,56 @@
+<!-- #------ PATIENT RECORDS DIRECTORY (ADMIN, MANAGEMENT, RECEPTION ONLY - NO EDIT) ------# -->
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+{% block title %}Patient Records | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Patient Records ({{ total_records_count }}){% endblock %}
+{% block content %}
+<div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 16px 20px; box-shadow: var(--shadow-soft-elevation); margin-bottom: 20px;">
+    <form method="GET" action="" style="display: flex; gap: 10px; align-items: center; width: 100%; flex-wrap: wrap;">
+        <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search by name, folder ID, or phone..." style="flex: 1; min-width: 220px; padding: 10px 14px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
+        <button type="submit" style="background: var(--primary-blue); color: #ffffff; border: none; padding: 10px 18px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer;">Search</button>
+        {% if request.GET.q %}
+        <a href="?" style="text-decoration: none; background: var(--bg-canvas-gray); color: var(--text-navy-charcoal); padding: 10px 14px; font-size: 13px; font-weight: 600; border-radius: 8px; border: 1px solid var(--border-light-gray);">Clear</a>
+        {% endif %}
+        <a href="{% url 'patient_directory_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #0d9488; color: #ffffff; padding: 10px 16px; font-size: 12.5px; font-weight: 800; border-radius: 8px; margin-left: auto;">+ Register Patient</a>
+    </form>
+</div>
+<div class="emr-table-card-container" style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; box-shadow: var(--shadow-soft-elevation); overflow-x: auto;">
+    <table class="hms-data-table" style="width: 100%; border-collapse: collapse; text-align: left; min-width: 560px;">
+        <thead>
+            <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-light-gray);">
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Folder ID</th>
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Patient Identity</th>
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Age / Sex</th>
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Category</th>
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for patient in patients_registry %}
+            <tr class="table-row-hover" style="border-bottom: 1px solid var(--border-light-gray); font-size: 13px;">
+                <td style="padding: 14px 20px; font-family: monospace; font-weight: 700; color: var(--primary-blue);">{{ patient.folder_number }}</td>
+                <td style="padding: 14px 20px;">
+                    <strong style="display: block; color: var(--text-navy-charcoal); margin: 0 0 2px 0;">{{ patient.patient_full_name }}</strong>
+                    <span style="font-size: 11px; color: var(--sidebar-text-muted);">{{ patient.patient_phone|default:"No Phone" }}</span>
+                </td>
+                <td style="padding: 14px 20px; font-weight: 600;">
+                    <span style="display: block; color: var(--text-navy-charcoal);">{{ patient.patient_age|default:"--" }} Yrs</span>
+                    <span style="font-size: 11px; text-transform: uppercase; color: {% if patient.gender == 'M' %}#2563eb{% else %}#db2777{% endif %};">{{ patient.get_gender_display|default:"Unspecified" }}</span>
+                </td>
+                <td style="padding: 14px 20px; font-size: 12px; font-weight: 700; color: #475569;">
+                    {% if patient.account_type == 'hmo' %}HMO{% if patient.hmo_provider_name %} ({{ patient.hmo_provider_name }}){% endif %}{% elif patient.account_type == 'corporate' %}Corporate{% else %}Private{% endif %}
+                </td>
+                <td style="padding: 14px 20px; text-align: right;">
+                    <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=patient.id %}" style="text-decoration: none; background: #eff6ff; color: var(--primary-blue); padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 5px; border: 1px solid rgba(79,70,229,0.18); display: inline-flex; align-items: center; gap: 5px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                        View Dossier
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="padding: 36px; text-align: center; color: var(--sidebar-text-muted); font-style: italic;">No patient records found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

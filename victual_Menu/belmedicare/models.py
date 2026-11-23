@@ -868,3 +868,52 @@ class DoctorPatientInstructionNote(models.Model):
         return f"To {self.patient.patient_full_name}: {self.message_text[:30]}"
 
 
+
+
+# =========================================================================
+# [ROSTER ENGINE: STEP 1] STAFF DUTY ROSTER & LIVE ATTENDANCE MODEL
+# =========================================================================
+class StaffDutyRoster(models.Model):
+    SHIFT_CHOICES = [
+        ('day', 'Day Shift (08:00 - 17:00)'),
+        ('night', 'Night Shift (17:00 - 08:00)'),
+        ('call24', '24-Hour Call (08:00 - 08:00)'),
+        ('morning', 'Morning (07:00 - 14:00)'),
+        ('afternoon', 'Afternoon (14:00 - 22:00)'),
+        ('off', 'Off Duty'),
+    ]
+
+    profile = models.ForeignKey(BelmedicareHospitalProfile, on_delete=models.CASCADE, related_name='duty_rosters')
+    staff = models.ForeignKey(ClinicalStaffProfile, on_delete=models.CASCADE, related_name='shift_schedules')
+    shift_date = models.DateField(db_index=True)
+    shift_type = models.CharField(max_length=20, choices=SHIFT_CHOICES, default='day')
+    custom_start_time = models.TimeField(null=True, blank=True)
+    custom_end_time = models.TimeField(null=True, blank=True)
+    clocked_in_at = models.DateTimeField(null=True, blank=True)
+    clocked_out_at = models.DateTimeField(null=True, blank=True)
+    notes = models.CharField(max_length=200, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['shift_date', 'staff__staff_full_name']
+        unique_together = ('profile', 'staff', 'shift_date')
+        verbose_name = "Staff Duty Roster"
+        verbose_name_plural = "Staff Duty Rosters"
+
+    def __str__(self):
+        return f"{self.staff.staff_full_name} - {self.shift_date} ({self.shift_type})"
+
+
+#------ LOGIN ACTIVITY LOG MODEL (RECORDS ALL STAFF LOGINS EVEN IF OFF DUTY) ------#
+class StaffPortalLoginLog(models.Model):
+    profile = models.ForeignKey(BelmedicareHospitalProfile, on_delete=models.CASCADE, related_name='staff_login_logs')
+    staff = models.ForeignKey(ClinicalStaffProfile, on_delete=models.CASCADE, related_name='portal_login_entries')
+    logged_in_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-logged_in_at']
+        verbose_name = "Staff Portal Login Log"
+        verbose_name_plural = "Staff Portal Login Logs"
+
+    def __str__(self):
+        return f"{self.staff.staff_full_name} @ {self.logged_in_at:%Y-%m-%d %H:%M}"

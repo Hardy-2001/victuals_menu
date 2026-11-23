@@ -1,63 +1,51 @@
+<!-- #------ PATIENTS HTML SECTION 1 OF 4: HEADER & IDENTITY / CONTACT FIELDS ------# -->
 {% extends 'belmedicare/base.html' %}
 {% load static %}
-
-{% block title %}Patients Directory | Belmedicare HMS{% endblock %}
-{% block page_title %}Administrative Master Patients Directory{% endblock %}
-
+{% block title %}Register Patient | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Register Patient{% endblock %}
 {% block content %}
-
-<!-- 📝 COMPREHENSIVE RE-ARCHITECTED ONBOARDING SYSTEM DOSSIER FORM -->
-<div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation); margin-bottom: 30px;">
+<div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 24px; box-shadow: var(--shadow-soft-elevation); margin-bottom: 28px;">
     <div style="margin-bottom: 20px; border-bottom: 2px solid var(--bg-canvas-gray); padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <h3 style="font-size: 16px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0; display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-address-card" style="color: var(--primary-blue);"></i> Patient Intake Registry
+        <h3 style="font-size: 16px; font-weight: 800; color: var(--text-navy-charcoal); margin: 0; display: inline-flex; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            New Patient Registration
         </h3>
-             {% if hospital_config.allow_excel_bulk_import %}
-        {% if request.session.portal_auth_role == 'admin' or request.session.portal_auth_role == 'reception' or request.session.portal_auth_role == 'front_desk' %}
-        <button type="button" onclick="openPatientExcelImportModal()" style="background: #0d9488; color: #ffffff; border: none; border-radius: 9px; padding: 8px 15px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 3px 8px rgba(13,148,136,0.22);">
-            <i class="fa-solid fa-file-excel"></i> Upload Patient File
+              {% if hospital_config.allow_excel_bulk_import %}
+        {% if request.session.portal_auth_role == 'admin' or request.session.portal_auth_role == 'management' or request.session.portal_auth_role == 'reception' or request.session.portal_auth_role == 'front_desk' %}
+        <button type="button" onclick="openPatientExcelImportModal()" style="background: #0d9488; color: #ffffff; border: none; border-radius: 9px; padding: 8px 15px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+            Upload Excel File
         </button>
         {% endif %}
         {% endif %}
 
     </div>
-
-    <form method="POST" style="display: flex; flex-direction: column; gap: 24px;">
+    <form method="POST" style="display: flex; flex-direction: column; gap: 22px;">
         {% csrf_token %}
         <input type="hidden" name="action_type" value="onboard_patient">
-
-
-    <form method="POST" style="display: flex; flex-direction: column; gap: 24px;">
-        {% csrf_token %}
-        <input type="hidden" name="action_type" value="onboard_patient">
-
-        <!-- CARD ROW A: PRIMARY PERSONAL DEMOGRAPHICS (MANDATORY NAME, OTHERS DESIGNED OPTIONAL) -->
         <div>
-            <h4 style="font-size: 12px; font-weight: 700; color: var(--primary-blue); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 14px 0; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-circle-user"></i> Section I: Primary Personal Identity Cards
-            </h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+            <h4 style="font-size: 12px; font-weight: 800; color: var(--primary-blue); text-transform: uppercase; margin: 0 0 12px 0;">Section I: Personal Identity</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Patient Full Name *</label>
-                    <input type="text" name="patient_full_name" placeholder="e.g. Ibrahim Babangida" required style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Full Name *</label>
+                    <input type="text" name="patient_full_name" placeholder="Full name" required style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Date of Birth (Optional)</label>
-                    <input type="date" name="date_of_birth" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal); background: var(--surface-pure-white);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Date of Birth</label>
+                    <input type="date" name="date_of_birth" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Gender / Sex (Optional)</label>
-                    <select name="gender" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; background:var(--surface-pure-white); color: var(--text-navy-charcoal);">
-                        <option value="">-- Select Sex Allocation --</option>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Gender</label>
+                    <select name="gender" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px; background:#fff;">
+                        <option value="">Select</option>
                         <option value="M">Male</option>
                         <option value="F">Female</option>
                     </select>
-
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Marital Status (Optional)</label>
-                    <select name="marital_status" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; background:var(--surface-pure-white); color: var(--text-navy-charcoal);">
-                        <option value="">-- Select Status --</option>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Marital Status</label>
+                    <select name="marital_status" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px; background:#fff;">
+                        <option value="">Select</option>
                         <option value="single">Single</option>
                         <option value="married">Married</option>
                         <option value="divorced">Divorced</option>
@@ -65,607 +53,337 @@
                     </select>
                 </div>
             </div>
-
-            <!-- 🟢 HMO & INSURANCE SCHEME SELECTION CATEGORY GRID ROW -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 14px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 12px;">
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Account Billing Category</label>
-                    <select name="account_type" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; background:var(--surface-pure-white); color: var(--text-navy-charcoal);">
-                        <option value="private">Private Account (Self-Paying)</option>
-                        <option value="hmo">HMO / National Health Insurance Scheme</option>
-                        <option value="corporate">Corporate / Company Sponsorship</option>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Billing Category</label>
+                    <select name="account_type" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px; background:#fff;">
+                        <option value="private">Private (Self-Pay)</option>
+                        <option value="hmo">HMO / Insurance</option>
+                        <option value="corporate">Corporate</option>
                     </select>
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">HMO / Corporate Provider Name (Optional)</label>
-                    <input type="text" name="hmo_provider_name" placeholder="e.g. NHIS, Reliance HMO, Hygeia" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
-                </div>
-
-            </div>
-
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 14px;">
-                <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Occupation / Craft (Optional)</label>
-                    <input type="text" name="occupation" placeholder="e.g. Software Engineer" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">HMO / Corporate Name</label>
+                    <input type="text" name="hmo_provider_name" placeholder="Provider name" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Religion Beliefs (Optional)</label>
-                    <input type="text" name="religion" placeholder="e.g. Islam / Christianity" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Occupation</label>
+                    <input type="text" name="occupation" placeholder="Occupation" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Religion</label>
+                    <input type="text" name="religion" placeholder="Religion" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
             </div>
         </div>
-        <!-- CARD ROW B: LOCATIONALS, CONTACTS, & REGIONAL GEOGRAPHIES -->
-        <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 20px;">
-            <h4 style="font-size: 12px; font-weight: 700; color: var(--primary-blue); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 14px 0; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-map-location-dot"></i> Section II: Contacts & Regional Jurisdictions
-            </h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+<!-- #------ PATIENTS HTML SECTION 2 OF 4: CONTACTS, NEXT OF KIN & CLINICAL BASES ------# -->
+        <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 18px;">
+            <h4 style="font-size: 12px; font-weight: 800; color: var(--primary-blue); text-transform: uppercase; margin: 0 0 12px 0;">Section II: Contact &amp; Address</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Contact Phone Number</label>
-                    <input type="text" name="patient_phone" placeholder="e.g. 08031234567" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Phone Number</label>
+                    <input type="text" name="patient_phone" placeholder="080..." style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Email Address</label>
-                    <input type="email" name="patient_email" placeholder="e.g. ibrahim@example.com" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Email Address</label>
+                    <input type="email" name="patient_email" placeholder="Email" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">State of Origin</label>
-                    <input type="text" name="state_of_origin" placeholder="e.g. Lagos State" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">State of Origin</label>
+                    <input type="text" name="state_of_origin" placeholder="State" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Local Government Area (LGA)</label>
-                    <input type="text" name="lga" placeholder="e.g. Eti-Osa" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">LGA</label>
+                    <input type="text" name="lga" placeholder="LGA" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
             </div>
-            <div style="margin-top: 14px;">
-                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Residential Home Address</label>
-                <input type="text" name="residential_address" placeholder="e.g. Plot 14, Lekki Phase 1, Lagos" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+            <div style="margin-top: 12px;">
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Residential Address</label>
+                <input type="text" name="residential_address" placeholder="Street address" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
             </div>
         </div>
-
-        <!-- CARD ROW C: NEXT OF KIN RELATIONAL SYSTÈMES -->
-        <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 20px;">
-            <h4 style="font-size: 12px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 14px 0; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-people-roof"></i> Section III: Emergency Next of Kin Relational Matrix
-            </h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+        <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 18px;">
+            <h4 style="font-size: 12px; font-weight: 800; color: #b45309; text-transform: uppercase; margin: 0 0 12px 0;">Section III: Next of Kin</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Next of Kin Full Name</label>
-                    <input type="text" name="nok_name" placeholder="e.g. Fatima Babangida" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Next of Kin Name</label>
+                    <input type="text" name="nok_name" placeholder="Full name" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Relationship to Patient</label>
-                    <input type="text" name="nok_relationship" placeholder="e.g. Spouse / Sibling / Parent" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Relationship</label>
+                    <input type="text" name="nok_relationship" placeholder="Relationship" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Next of Kin Phone Number</label>
-                    <input type="text" name="nok_phone" placeholder="e.g. 08039876543" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Next of Kin Phone</label>
+                    <input type="text" name="nok_phone" placeholder="080..." style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Next of Kin Home Address</label>
-                    <input type="text" name="nok_address" placeholder="e.g. Same as patient residential address" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Next of Kin Address</label>
+                    <input type="text" name="nok_address" placeholder="Address" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
             </div>
         </div>
-
-        <!-- CARD ROW D: CLINICAL IDENTIFICATION ANCHORS -->
-        <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 20px;">
-            <h4 style="font-size: 12px; font-weight: 700; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 14px 0; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-dna"></i> Section IV: Permanent Clinical Biological Signatures
-            </h4>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 18px;">
+            <h4 style="font-size: 12px; font-weight: 800; color: #b91c1c; text-transform: uppercase; margin: 0 0 12px 0;">Section IV: Clinical Signatures</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Blood Group</label>
-                    <select name="blood_group" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; background:var(--surface-pure-white); color: var(--text-navy-charcoal);">
-                        <option value="">-- Choose Blood Type --</option>
-                        <option value="A+">A+</option>
-                        <option value="A-">A-</option>
-                        <option value="B+">B+</option>
-                        <option value="B-">B-</option>
-                        <option value="O+">O+</option>
-                        <option value="O-">O-</option>
-                        <option value="AB+">AB+</option>
-                        <option value="AB-">AB-</option>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Blood Group</label>
+                    <select name="blood_group" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px; background:#fff;">
+                        <option value="">Select</option>
+                        <option value="A+">A+</option><option value="A-">A-</option>
+                        <option value="B+">B+</option><option value="B-">B-</option>
+                        <option value="O+">O+</option><option value="O-">O-</option>
+                        <option value="AB+">AB+</option><option value="AB-">AB-</option>
                     </select>
                 </div>
                 <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:6px;">Genotype</label>
-                    <select name="genotype" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; background:var(--surface-pure-white); color: var(--text-navy-charcoal);">
-                        <option value="">-- Choose Genotype Allocation --</option>
-                        <option value="AA">AA</option>
-                        <option value="AS">AS</option>
-                        <option value="SS">SS</option>
-                        <option value="SC">SC</option>
-                        <option value="AC">AC</option>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Genotype</label>
+                    <select name="genotype" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px; background:#fff;">
+                        <option value="">Select</option>
+                        <option value="AA">AA</option><option value="AS">AS</option>
+                        <option value="SS">SS</option><option value="SC">SC</option><option value="AC">AC</option>
                     </select>
                 </div>
             </div>
-            <div style="margin-top: 14px;">
-                <label style="display:block; font-size:11px; font-weight:700; color:#b91c1c; text-transform:uppercase; margin-bottom:6px;"><i class="fa-solid fa-shrimp"></i> Known Drug / Environmental Allergies</label>
-                <input type="text" name="known_allergies" placeholder="e.g. Penicillin, Sulfa Drugs, Seafood allergies (Leave blank if none known)" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-family:inherit; font-size:13px; color: var(--text-navy-charcoal);">
+            <div style="margin-top: 12px;">
+                <label style="display:block; font-size:11px; font-weight:700; color:#b91c1c; text-transform:uppercase; margin-bottom:5px;">Known Allergies</label>
+                <input type="text" name="known_allergies" placeholder="None if blank" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
             </div>
         </div>
-
-        <div style="display: flex; justify-content: flex-end; margin-top: 10px; border-top: 1px solid var(--border-light-gray); padding-top: 16px;">
-            <button type="submit" style="background: #10b981; color: white; border: none; padding: 12px 28px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);">
-                <i class="fa-solid fa-address-book"></i> Validate & Open Medical Folder
+        <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border-light-gray); padding-top: 16px;">
+            <button type="submit" style="background: #10b981; color: #ffffff; border: none; padding: 12px 26px; font-size: 13px; font-weight: 800; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Register Patient
             </button>
         </div>
     </form>
 </div>
-<!-- 🔍 DYNAMIC SEARCH & FILTER PANEL COMPONENT BAR -->
-<div style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; padding: 16px 24px; box-shadow: var(--shadow-soft-elevation); margin-bottom: 24px;">
-    <form method="GET" action="" style="display: flex; gap: 12px; align-items: center; width: 100%; flex-wrap: wrap;">
-        <div style="position: relative; flex: 1; min-width: 260px;">
-            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--sidebar-text-muted); font-size: 14px;"></i>
-            <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search registry files by Patient Full Name or Folder ID token..." style="width: 100%; padding: 12px 12px 12px 40px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
-        </div>
-        <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 12px 24px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-filter"></i> Apply Filter
-        </button>
-        {% if request.GET.q %}
-        <a href="?" style="text-decoration: none; background: var(--bg-canvas-gray); color: var(--text-navy-charcoal); padding: 12px 18px; font-size: 13px; font-weight: 600; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-light-gray);">
-            <i class="fa-solid fa-xmark"></i> Clear
-        </a>
-        {% endif %}
-    </form>
-</div>
-
-<!-- 📊 PATIENTS REGISTRY MASTER DIRECTORY DATA TABLE -->
+<!-- #------ PATIENTS HTML SECTION 3 OF 4: LAST 3 REGISTERED PATIENTS & EXCEL MODAL ------# -->
 <div class="emr-table-card-container" style="background: var(--surface-pure-white); border: 1px solid var(--border-light-gray); border-radius: 12px; box-shadow: var(--shadow-soft-elevation); overflow: hidden;">
+    <div style="padding: 14px 20px; background: #f8fafc; border-bottom: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <span style="font-size: 13px; font-weight: 800; color: var(--text-navy-charcoal);">Recently Registered Patients (Last 3)</span>
+        {% if current_session_role == 'admin' or current_session_role == 'management' or current_session_role == 'front_desk' %}
+        <a href="{% url 'patient_records_view' slug=hospital_config.slug_name %}" style="text-decoration: none; font-size: 12px; font-weight: 800; color: var(--primary-blue);">Open Patient Records &rarr;</a>
+        {% endif %}
+    </div>
     <table class="hms-data-table" style="width: 100%; border-collapse: collapse; text-align: left;">
         <thead>
             <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-light-gray);">
-                <th style="padding: 16px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Folder ID</th>
-                <th style="padding: 16px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Patient Identity Details</th>
-                <th style="padding: 16px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Age / Sex</th>
-                <th style="padding: 16px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; text-align: right;">Actions</th>
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Folder ID</th>
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Patient Identity</th>
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase;">Age / Sex</th>
+                <th style="padding: 14px 20px; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; text-align: right;">Actions</th>
             </tr>
         </thead>
         <tbody>
-            {% for patient in patients_registry %}
+            {% for patient in patients_registry|slice:":3" %}
             <tr class="table-row-hover" style="border-bottom: 1px solid var(--border-light-gray); font-size: 13px;">
-                <!-- FOLDER ID -->
-                <td style="padding: 16px 20px; font-family: monospace; font-weight: 700; color: var(--primary-blue);">
-                    {{ patient.folder_number }}
-                </td>
-
-                <!-- IDENTITY DETAILS -->
-                <td style="padding: 16px 20px;">
+                <td style="padding: 14px 20px; font-family: monospace; font-weight: 700; color: var(--primary-blue);">{{ patient.folder_number }}</td>
+                <td style="padding: 14px 20px;">
                     <strong style="display: block; color: var(--text-navy-charcoal); margin: 0 0 2px 0;">{{ patient.patient_full_name }}</strong>
-                    <span style="font-size: 11px; color: var(--sidebar-text-muted);">{{ patient.patient_phone|default:"No Phone Recorded" }}</span>
+                    <span style="font-size: 11px; color: var(--sidebar-text-muted);">{{ patient.patient_phone|default:"No Phone" }}</span>
                 </td>
-
-                <!-- AGE / SEX -->
-                <td style="padding: 16px 20px; font-weight: 600;">
+                <td style="padding: 14px 20px; font-weight: 600;">
                     <span style="display: block; color: var(--text-navy-charcoal);">{{ patient.patient_age|default:"--" }} Yrs</span>
-                    <span style="font-size: 11px; text-transform: uppercase; color: {% if patient.gender == 'M' %}#2563eb{% else %}#db2777{% endif %};">
-                        {{ patient.get_gender_display|default:"Unspecified" }}
-                    </span>
+                    <span style="font-size: 11px; text-transform: uppercase; color: {% if patient.gender == 'M' %}#2563eb{% else %}#db2777{% endif %};">{{ patient.get_gender_display|default:"Unspecified" }}</span>
                 </td>
-
-                <!-- ACTION CONTROL HUB BUTTONS -->
-                <td style="padding: 16px 20px; text-align: right;">
-                    <div style="display: inline-flex; gap: 8px; justify-content: flex-end; align-items: center;">
-                        <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=patient.id %}" style="text-decoration: none; background: #eff6ff; color: var(--primary-blue); padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 4px; border: 1px solid rgba(79,70,229,0.15); display: inline-flex; align-items: center; gap: 4px;">
-                            <i class="fa-solid fa-folder-open"></i> View Dossier
-                        </a>
-                        <a href="#editModal-{{ patient.id }}" style="text-decoration: none; background: var(--surface-pure-white); color: var(--text-navy-charcoal); padding: 6px 12px; font-size: 12px; font-weight: 600; border-radius: 4px; border: 1px solid var(--border-light-gray); display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
-                            <i class="fa-solid fa-pen-to-square"></i> Edit
-                        </a>
-                    </div>
+                <td style="padding: 14px 20px; text-align: right;">
+                    <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=patient.id %}" style="text-decoration: none; background: #eff6ff; color: var(--primary-blue); padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 4px; border: 1px solid rgba(79,70,229,0.15); display: inline-flex; align-items: center; gap: 5px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                        View Dossier
+                    </a>
                 </td>
             </tr>
-            <!-- 🟢 EDIT PATIENT OVERLAY MODAL WINDOW (PURE CSS ENGINE - LINTER ERROR SAFE) -->
-            <div id="editModal-{{ patient.id }}" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px;">
-                <style>
-                    #editModal-{{ patient.id }}:target { display: flex !important; }
-                </style>
-                <div style="background: var(--surface-pure-white); border-radius: 12px; width: 100%; max-width: 520px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden;">
-                    <div style="padding: 18px 24px; border-bottom: 1px solid var(--border-light-gray); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
-                        <h3 style="font-size: 14px; font-weight: 700; color: var(--text-navy-charcoal); margin: 0; display: inline-flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-user-pen" style="color: var(--primary-blue);"></i> Modify Demographics: {{ patient.folder_number }}
-                        </h3>
-                        <a href="#" style="color: var(--sidebar-text-muted); text-decoration: none; font-size: 22px; line-height: 1;">&times;</a>
-                    </div>
-
-                    <form method="POST" action="" style="margin: 0; display: flex; flex-direction: column;">
-                        {% csrf_token %}
-                        <input type="hidden" name="action_type" value="update_patient">
-                        <input type="hidden" name="patient_id" value="{{ patient.id }}">
-
-                        <div style="padding: 24px; display: flex; flex-direction: column; gap: 14px; text-align: left; max-height: 65vh; overflow-y: auto;">
-                            <div>
-                                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Patient Full Name</label>
-                                <input type="text" name="edit_patient_full_name" value="{{ patient.patient_full_name }}" required style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                            </div>
-
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                                <div>
-                                    <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Contact Phone</label>
-                                    <input type="text" name="edit_patient_phone" value="{{ patient.patient_phone|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                                </div>
-                                <div>
-                                    <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Marital Status</label>
-                                    <select name="edit_marital_status" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; background: var(--surface-pure-white); color: var(--text-navy-charcoal);">
-                                        <option value="">-- Choose Status --</option>
-                                        <option value="single" {% if patient.marital_status == "single" %}selected{% endif %}>Single</option>
-                                        <option value="married" {% if patient.marital_status == "married" %}selected{% endif %}>Married</option>
-                                        <option value="divorced" {% if patient.marital_status == "divorced" %}selected{% endif %}>Divorced</option>
-                                        <option value="widowed" {% if patient.marital_status == "widowed" %}selected{% endif %}>Widowed</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                                <div>
-                                    <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Occupation</label>
-                                    <input type="text" name="edit_occupation" value="{{ patient.occupation|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                                </div>
-                                <div>
-                                    <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Religion</label>
-                                    <input type="text" name="edit_religion" value="{{ patient.religion|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                                </div>
-                            </div>
-
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                                <div>
-                                    <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">State of Origin</label>
-                                    <input type="text" name="edit_state_of_origin" value="{{ patient.state_of_origin|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                                </div>
-                                <div>
-                                    <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">LGA</label>
-                                    <input type="text" name="edit_lga" value="{{ patient.lga|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                                </div>
-                            </div>
-
-                            <div>
-                                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Home Address</label>
-                                <input type="text" name="edit_residential_address" value="{{ patient.residential_address|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                            </div>
-
-                            <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 10px;">
-                                <label style="display: block; font-size: 11px; font-weight: 700; color: #b45309; text-transform: uppercase; margin-bottom: 6px;">Next of Kin Name</label>
-                                <input type="text" name="edit_nok_name" value="{{ patient.nok_name|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                            </div>
-
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                                <div>
-                                    <label style="display: block; font-size: 11px; font-weight: 700; color: #b45309; text-transform: uppercase; margin-bottom: 6px;">NOK Relationship</label>
-                                    <input type="text" name="edit_nok_relationship" value="{{ patient.nok_relationship|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                                </div>
-                                <div>
-                                    <label style="display: block; font-size: 11px; font-weight: 700; color: #b45309; text-transform: uppercase; margin-bottom: 6px;">NOK Phone</label>
-                                                                    <input type="text" name="edit_nok_address" value="{{ patient.nok_address|default:'' }}" style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal);">
-                            </div>
-
-                            <div>
-                                <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; margin-bottom: 6px;">Sex / Gender</label>
-                                <select name="edit_gender" required style="width: 100%; padding: 10px; border: 1px solid var(--border-light-gray); border-radius: 6px; font-family: inherit; font-size: 13px; background: var(--surface-pure-white); color: var(--text-navy-charcoal);">
-                                    {% if patient.gender == "M" %}
-                                        <option value="M" selected>Male</option>
-                                        <option value="F">Female</option>
-                                    {% else %}
-                                        <option value="M">Male</option>
-                                        <option value="F" selected>Female</option>
-                                    {% endif %}
-                                </select>
-                            </div>
-                        </div>
-
-                        <div style="padding: 16px 24px; background: #f8fafc; border-top: 1px solid var(--border-light-gray); display: flex; justify-content: flex-end; gap: 10px;">
-                            <a href="#" style="text-decoration: none; background: var(--bg-canvas-gray); color: var(--text-navy-charcoal); padding: 10px 16px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border-light-gray);">Cancel</a>
-                            <button type="submit" style="background: var(--primary-blue); color: white; border: none; padding: 10px 20px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-cloud-arrow-up"></i> Save Updates
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
             {% empty %}
-            <tr>
-                <td colspan="4" style="padding: 40px; text-align: center; color: var(--sidebar-text-muted); font-style: italic; background: #fafafa;">
-                    No patient electronic medical records match that name or Folder tracking token inside this tenant hospital registry directory.
-                </td>
-            </tr>
+            <tr><td colspan="4" style="padding: 32px; text-align: center; color: var(--sidebar-text-muted); font-style: italic;">No patients registered yet.</td></tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
-
-<!-- 📊 BULK EXCEL PATIENT IMPORTER & COLUMN-MAPPER POPUP MODAL -->
 <style>
-    .pt-excel-map-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-        gap: 8px;
-        align-items: center;
-        background: #f8fafc;
-        padding: 8px 10px;
-        border-radius: 9px;
-        border: 1px solid #e2e8f0;
-        box-sizing: border-box;
-        width: 100%;
-    }
-    .pt-excel-map-row select {
-        width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-    }
-    @media (max-width: 600px) {
-        .pt-excel-map-row {
-            grid-template-columns: minmax(0, 1fr) auto;
-        }
-        .pt-excel-map-row .pt-map-arrow {
-            display: none;
-        }
-        .pt-excel-map-row .pt-map-dst {
-            grid-column: 1 / -1;
-        }
-    }
+    .pt-excel-map-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #f8fafc; padding: 8px 10px; border-radius: 9px; border: 1px solid #e2e8f0; box-sizing: border-box; width: 100%; }
+    .pt-excel-map-row select { width: 100%; min-width: 0; box-sizing: border-box; }
+    @media (max-width: 600px) { .pt-excel-map-row { grid-template-columns: minmax(0, 1fr) auto; } .pt-excel-map-row .pt-map-arrow { display: none; } .pt-excel-map-row .pt-map-dst { grid-column: 1 / -1; } }
 </style>
-
 <div id="ptExcelImportModal" onclick="if(event.target===this)closePatientExcelImportModal();" style="display: none; position: fixed; inset: 0; width: 100vw; max-width: 100%; height: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.72); z-index: 9999; align-items: center; justify-content: center; padding: 12px; overflow-y: auto; overflow-x: hidden;">
     <div style="background: #ffffff; border-radius: 16px; width: 100%; max-width: 580px; box-sizing: border-box; overflow: hidden; box-shadow: 0 25px 55px rgba(15,23,42,0.35); margin: auto;">
-
-        <div style="padding: 13px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; box-sizing: border-box;">
+        <div style="padding: 13px 16px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
             <div style="min-width: 0; flex: 1;">
-                <div style="font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.25;">Bulk Import Patients (.xlsx)</div>
-                <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">Upload spreadsheet &amp; map columns before importing</div>
+                <div style="font-size: 15px; font-weight: 800; color: #0f172a;">Bulk Import Patients (.xlsx)</div>
+                <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">Upload spreadsheet &amp; map columns</div>
             </div>
-            <button type="button" onclick="closePatientExcelImportModal()" style="background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; color: #475569; cursor: pointer; flex-shrink: 0;">&times;</button>
+            <button type="button" onclick="closePatientExcelImportModal()" style="background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; width: 32px; height: 32px; font-size: 20px; color: #475569; cursor: pointer;">&times;</button>
         </div>
-
-        <div style="padding: 14px 16px; max-height: 74vh; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
-
-            <!-- Step A: Download Sample Template or Pick File -->
-            <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 9px; box-sizing: border-box;">
+        <div style="padding: 14px 16px; max-height: 74vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;">
+            <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 9px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <span style="font-size: 12.5px; font-weight: 800; color: #0f172a;">1. Select Excel File (.xlsx)</span>
-                    <a href="{% url 'patient_excel_template_download_view' slug=hospital_config.slug_name %}" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 7px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; text-decoration: none;">
-                        <i class="fa-solid fa-download"></i> Download Template
-                    </a>
+                    <a href="{% url 'patient_excel_template_download_view' slug=hospital_config.slug_name %}" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 7px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; text-decoration: none;">Download Template</a>
                 </div>
-                <input type="file" id="ptExcelFileInput" accept=".xlsx" onchange="inspectSelectedPatientExcel()" style="width: 100%; max-width: 100%; box-sizing: border-box; font-size: 12.5px; background: #ffffff; padding: 7px; border: 1px solid #cbd5e1; border-radius: 8px;">
+                <input type="file" id="ptExcelFileInput" accept=".xlsx" onchange="inspectSelectedPatientExcel()" style="width: 100%; box-sizing: border-box; font-size: 12.5px; background: #ffffff; padding: 7px; border: 1px solid #cbd5e1; border-radius: 8px;">
             </div>
-
-            <!-- Step B: Dynamic Column Mapper -->
-            <div id="ptExcelMapperSection" style="display: none; flex-direction: column; gap: 10px; box-sizing: border-box;">
+            <div id="ptExcelMapperSection" style="display: none; flex-direction: column; gap: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                    <span style="font-size: 12.5px; font-weight: 800; color: #0f172a;">2. Map Columns to Belmedicare</span>
-                    <button type="button" onclick="addExtraColumnMapRow()" style="background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; border-radius: 7px; padding: 4px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;">
-                        + Add Mapping
-                    </button>
+                    <span style="font-size: 12.5px; font-weight: 800; color: #0f172a;">2. Map Columns</span>
+                    <button type="button" onclick="addExtraColumnMapRow()" style="background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; border-radius: 7px; padding: 4px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;">+ Add Mapping</button>
                 </div>
-
-                <div id="ptExcelMapRowsContainer" style="display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;"></div>
-
-                <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; font-weight: 700; color: #334155; background: #f8fafc; padding: 9px 11px; border-radius: 9px; border: 1px solid #e2e8f0; cursor: pointer; box-sizing: border-box;">
-                    <input type= id="ptExcelCreatePortalsAll" style="margin-top: 2px; flex-shrink: 0;">
-
-                    <span>Auto-create Personal Portal login (Username = Phone, Password = <strong>Belmed123</strong>) for rows with phone numbers</span>
+                <div id="ptExcelMapRowsContainer" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; font-weight: 700; color: #334155; background: #f8fafc; padding: 9px 11px; border-radius: 9px; border: 1px solid #e2e8f0; cursor: pointer;">
+                    <input type="checkbox" id="ptExcelCreatePortalsAll" style="margin-top: 2px;">
+                    <span>Auto-create Personal Portal login (Password = <strong>Belmed123</strong>) for rows with phone numbers</span>
                 </label>
-
-                <button type="button" onclick="runPatientExcelPreview()" style="width: 100%; background: #0b1444; color: #ffffff; border: none; border-radius: 9px; padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer;">
-                    Preview &amp; Validate Rows
-                </button>
+                <button type="button" onclick="runPatientExcelPreview()" style="width: 100%; background: #0b1444; color: #ffffff; border: none; border-radius: 9px; padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer;">Preview &amp; Validate Rows</button>
             </div>
-
-            <!-- Step C: Live Validation Preview Results -->
-            <div id="ptExcelPreviewSection" style="display: none; flex-direction: column; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; box-sizing: border-box;">
+            <div id="ptExcelPreviewSection" style="display: none; flex-direction: column; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;">
                 <div style="font-size: 12.5px; font-weight: 800; color: #0f172a;">3. Validation Summary</div>
                 <div id="ptExcelPreviewBadges" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
                 <div id="ptExcelSampleTable" style="font-size: 12px; color: #334155; overflow-x: auto;"></div>
-                <button type="button" id="ptExcelConfirmBtn" onclick="commitPatientExcelImport()" style="width: 100%; background: #0d9488; color: #ffffff; border: none; border-radius: 10px; padding: 11px 16px; font-size: 13px; font-weight: 800; cursor: pointer;">
-                    Confirm &amp; Import Patients Now
-                </button>
+                <button type="button" id="ptExcelConfirmBtn" onclick="commitPatientExcelImport()" style="width: 100%; background: #0d9488; color: #ffffff; border: none; border-radius: 10px; padding: 11px 16px; font-size: 13px; font-weight: 800; cursor: pointer;">Confirm &amp; Import Patients</button>
             </div>
-
-            <!-- Step D: Post-Import Results & Printable Portal Logins -->
-            <div id="ptExcelDoneSection" style="display: none; flex-direction: column; gap: 10px; box-sizing: border-box; overflow-x: auto;"></div>
-
-            <div id="ptExcelErrorBox" style="display: none; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 9px; padding: 10px 12px; font-size: 12px; font-weight: 700; word-break: break-word;"></div>
+            <div id="ptExcelDoneSection" style="display: none; flex-direction: column; gap: 10px; overflow-x: auto;"></div>
+            <div id="ptExcelErrorBox" style="display: none; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 9px; padding: 10px 12px; font-size: 12px; font-weight: 700;"></div>
         </div>
     </div>
 </div>
-
-
-        <script>
-    let ptExcelHeaders = [];
-
-    const PT_FIELD_OPTIONS = [
-        { val: '', label: '-- Ignore This Column --' },
-        { val: 'patient_full_name', label: 'Full Name (Required)' },
-        { val: 'patient_phone', label: 'Phone Number (Optional)' },
-        { val: 'folder_number', label: 'Patient ID / Folder No (Optional)' },
-        { val: 'age', label: 'Age (Optional)' },
-        { val: 'gender', label: 'Gender / Sex (Optional)' },
-        { val: 'genotype', label: 'Genotype (Optional)' },
-        { val: 'blood_group', label: 'Blood Group (Optional)' },
-        { val: 'hmo_provider_name', label: 'HMO / Insurance (Optional)' },
-        { val: 'residential_address', label: 'Address (Optional)' },
-        { val: 'follow_up', label: 'Follow Up Yes/No (Optional)' }
-    ];
-
-    function openPatientExcelImportModal() {
-        document.getElementById('ptExcelImportModal').style.display = 'flex';
-    }
-
-    function closePatientExcelImportModal() {
-        document.getElementById('ptExcelImportModal').style.display = 'none';
-    }
-
-    function showPtExcelError(msg) {
-        const errBox = document.getElementById('ptExcelErrorBox');
-        if (!msg) {
-            errBox.style.display = 'none';
-            errBox.textContent = '';
-        } else {
-            errBox.style.display = 'block';
-            errBox.textContent = msg;
-        }
-    }
-
-    function buildMappingRowHTML(colIdx, selectedField) {
-        const headerOptions = ptExcelHeaders.map(function (h, idx) {
-            return '<option value="' + idx + '" ' + (String(idx) === String(colIdx) ? 'selected' : '') + '>Excel: ' + h + '</option>';
+<!-- #------ PATIENTS HTML SECTION 4 OF 4: EXCEL IMPORTER SCRIPT & ENDBLOCK ------# -->
+<script>
+let ptExcelHeaders = [];
+const PT_FIELD_OPTIONS = [
+    { val: '', label: '-- Ignore --' },
+    { val: 'patient_full_name', label: 'Full Name (Required)' },
+    { val: 'patient_phone', label: 'Phone Number' },
+    { val: 'folder_number', label: 'Folder No' },
+    { val: 'age', label: 'Age' },
+    { val: 'gender', label: 'Gender' },
+    { val: 'genotype', label: 'Genotype' },
+    { val: 'blood_group', label: 'Blood Group' },
+    { val: 'hmo_provider_name', label: 'HMO / Insurance' },
+    { val: 'residential_address', label: 'Address' },
+    { val: 'follow_up', label: 'Follow Up Yes/No' }
+];
+function openPatientExcelImportModal() { document.getElementById('ptExcelImportModal').style.display = 'flex'; }
+function closePatientExcelImportModal() { document.getElementById('ptExcelImportModal').style.display = 'none'; }
+function showPtExcelError(msg) {
+    const errBox = document.getElementById('ptExcelErrorBox');
+    errBox.style.display = msg ? 'block' : 'none';
+    errBox.textContent = msg || '';
+}
+function buildMappingRowHTML(colIdx, selectedField) {
+    const headerOptions = ptExcelHeaders.map(function (h, idx) {
+        return '<option value="' + idx + '" ' + (String(idx) === String(colIdx) ? 'selected' : '') + '>Excel: ' + h + '</option>';
+    }).join('');
+    const targetOptions = PT_FIELD_OPTIONS.map(function (opt) {
+        return '<option value="' + opt.val + '" ' + (opt.val === selectedField ? 'selected' : '') + '>' + opt.label + '</option>';
+    }).join('');
+    return '<div class="pt-excel-map-row">' +
+        '<select class="pt-map-src" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px;font-weight:700;">' + headerOptions + '</select>' +
+        '<span class="pt-map-arrow" style="font-weight:800;color:#64748b;">&rarr;</span>' +
+        '<select class="pt-map-dst" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px;font-weight:700;">' + targetOptions + '</select>' +
+        '<button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;color:#dc2626;font-size:16px;font-weight:800;cursor:pointer;">&times;</button>' +
+    '</div>';
+}
+function addExtraColumnMapRow() {
+    if (!ptExcelHeaders.length) return;
+    document.getElementById('ptExcelMapRowsContainer').insertAdjacentHTML('beforeend', buildMappingRowHTML(0, ''));
+}
+function collectColumnMapping() {
+    const mapObj = {};
+    document.querySelectorAll('.pt-excel-map-row').forEach(function (row) {
+        const src = row.querySelector('.pt-map-src').value;
+        const dst = row.querySelector('.pt-map-dst').value;
+        if (dst) mapObj[src] = dst;
+    });
+    return mapObj;
+}
+function inspectSelectedPatientExcel() {
+    const fileInput = document.getElementById('ptExcelFileInput');
+    if (!fileInput.files.length) return;
+    showPtExcelError('');
+    document.getElementById('ptExcelPreviewSection').style.display = 'none';
+    document.getElementById('ptExcelDoneSection').style.display = 'none';
+    const fd = new FormData();
+    fd.append('excel_file', fileInput.files[0]);
+    fd.append('mode', 'inspect');
+    fetch("{% url 'patient_excel_bulk_import_api_view' slug=hospital_config.slug_name %}", { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' }, body: fd })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        if (!data.ok) { showPtExcelError(data.error || 'Could not inspect Excel file.'); return; }
+        ptExcelHeaders = data.headers || [];
+        document.getElementById('ptExcelMapRowsContainer').innerHTML = ptExcelHeaders.map(function (h, idx) {
+            return buildMappingRowHTML(idx, (data.guessed_map && data.guessed_map[String(idx)]) || '');
         }).join('');
-        const targetOptions = PT_FIELD_OPTIONS.map(function (opt) {
-            return '<option value="' + opt.val + '" ' + (opt.val === selectedField ? 'selected' : '') + '>' + opt.label + '</option>';
-        }).join('');
-        return '<div class="pt-excel-map-row" style="display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; background: #f8fafc; padding: 8px 10px; border-radius: 9px; border: 1px solid #e2e8f0;">' +
-            '<select class="pt-map-src" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12.5px; font-weight: 700;">' + headerOptions + '</select>' +
-            '<span style="font-weight: 800; color: #64748b;">&rarr;</span>' +
-            '<select class="pt-map-dst" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12.5px; font-weight: 700;">' + targetOptions + '</select>' +
-            '<button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #dc2626; font-size: 16px; font-weight: 800; cursor: pointer;">&times;</button>' +
-        '</div>';
-    }
-
-    function addExtraColumnMapRow() {
-        if (!ptExcelHeaders.length) return;
-        document.getElementById('ptExcelMapRowsContainer').insertAdjacentHTML('beforeend', buildMappingRowHTML(0, ''));
-    }
-
-    function collectColumnMapping() {
-        const mapObj = {};
-        document.querySelectorAll('.pt-excel-map-row').forEach(function (row) {
-            const src = row.querySelector('.pt-map-src').value;
-            const dst = row.querySelector('.pt-map-dst').value;
-            if (dst) mapObj[src] = dst;
-        });
-        return mapObj;
-    }
-    function inspectSelectedPatientExcel() {
-        const fileInput = document.getElementById('ptExcelFileInput');
-        if (!fileInput.files.length) return;
-        showPtExcelError('');
+        document.getElementById('ptExcelMapperSection').style.display = 'flex';
+    })
+    .catch(function () { showPtExcelError('Network error while reading Excel file.'); });
+}
+function runPatientExcelPreview() {
+    const fileInput = document.getElementById('ptExcelFileInput');
+    if (!fileInput.files.length) return;
+    const colMap = collectColumnMapping();
+    if (!Object.values(colMap).includes('patient_full_name')) { showPtExcelError('Map at least one column to Full Name.'); return; }
+    showPtExcelError('');
+    const fd = new FormData();
+    fd.append('excel_file', fileInput.files[0]);
+    fd.append('mode', 'preview');
+    fd.append('column_map', JSON.stringify(colMap));
+    fd.append('create_portals_all', document.getElementById('ptExcelCreatePortalsAll').checked ? '1' : '0');
+    fetch("{% url 'patient_excel_bulk_import_api_view' slug=hospital_config.slug_name %}", { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' }, body: fd })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        if (!data.ok) { showPtExcelError(data.error || 'Preview failed.'); return; }
+        document.getElementById('ptExcelPreviewBadges').innerHTML =
+            '<span style="background:#dcfce7;color:#15803d;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;">' + data.ready_count + ' Ready</span>' +
+            '<span style="background:#fef3c7;color:#b45309;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;">' + data.missing_phone_count + ' No Phone</span>' +
+            '<span style="background:#fee2e2;color:#b91c1c;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;">' + data.duplicate_phone_count + ' Duplicate Skipped</span>';
+        document.getElementById('ptExcelSampleTable').innerHTML = (data.sample_rows || []).map(function (s) {
+            return '<div style="padding:5px 0;border-bottom:1px solid #e2e8f0;"><strong>' + s.folder + '</strong> &bull; ' + s.name + ' &bull; ' + s.phone + '</div>';
+        }).join('') || '<div>No valid rows found.</div>';
+        document.getElementById('ptExcelConfirmBtn').disabled = data.ready_count === 0;
+        document.getElementById('ptExcelPreviewSection').style.display = 'flex';
+    })
+    .catch(function () { showPtExcelError('Network error during preview.'); });
+}
+function commitPatientExcelImport() {
+    const fileInput = document.getElementById('ptExcelFileInput');
+    if (!fileInput.files.length) return;
+    const btn = document.getElementById('ptExcelConfirmBtn');
+    btn.disabled = true;
+    btn.textContent = 'Importing...';
+    const fd = new FormData();
+    fd.append('excel_file', fileInput.files[0]);
+    fd.append('mode', 'commit');
+    fd.append('column_map', JSON.stringify(collectColumnMapping()));
+    fd.append('create_portals_all', document.getElementById('ptExcelCreatePortalsAll').checked ? '1' : '0');
+    fetch("{% url 'patient_excel_bulk_import_api_view' slug=hospital_config.slug_name %}", { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' }, body: fd })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        btn.disabled = false;
+        btn.textContent = 'Confirm & Import Patients';
+        if (!data.ok) { showPtExcelError(data.error || 'Import failed.'); return; }
         document.getElementById('ptExcelPreviewSection').style.display = 'none';
-        document.getElementById('ptExcelDoneSection').style.display = 'none';
-
-        const fd = new FormData();
-        fd.append('excel_file', fileInput.files[0]);
-        fd.append('mode', 'inspect');
-
-        fetch("{% url 'patient_excel_bulk_import_api_view' slug=hospital_config.slug_name %}", {
-            method: 'POST',
-            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
-            body: fd
-        })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            if (!data.ok) {
-                showPtExcelError(data.error || 'Could not inspect Excel file.');
-                return;
-            }
-            ptExcelHeaders = data.headers || [];
-            const container = document.getElementById('ptExcelMapRowsContainer');
-            container.innerHTML = ptExcelHeaders.map(function (h, idx) {
-                return buildMappingRowHTML(idx, (data.guessed_map && data.guessed_map[String(idx)]) || '');
+        let loginSlipHtml = '';
+        if (data.portal_logins && data.portal_logins.length) {
+            const rows = data.portal_logins.map(function (l) {
+                return '<tr><td style="border:1px solid #cbd5e1;padding:6px;">' + l.folder + '</td><td style="border:1px solid #cbd5e1;padding:6px;">' + l.name + '</td><td style="border:1px solid #cbd5e1;padding:6px;"><strong>' + l.username + '</strong></td><td style="border:1px solid #cbd5e1;padding:6px;"><strong>' + l.password + '</strong></td></tr>';
             }).join('');
-            document.getElementById('ptExcelMapperSection').style.display = 'flex';
-        })
-        .catch(function () { showPtExcelError('Network error while reading Excel file.'); });
-    }
-
-    function runPatientExcelPreview() {
-        const fileInput = document.getElementById('ptExcelFileInput');
-        if (!fileInput.files.length) return;
-        const colMap = collectColumnMapping();
-        if (!Object.values(colMap).includes('patient_full_name')) {
-            showPtExcelError('Please map at least one column to "Full Name (Required)".');
-            return;
+            loginSlipHtml = '<div id="ptPrintableLoginsArea" style="margin-top:10px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Generated Logins (' + data.portal_logins.length + ')</strong>' +
+                '<button type="button" onclick="printImportedPortalLogins()" style="background:#1e3a8a;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;">Print All</button></div>' +
+                '<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;">Folder</th><th style="border:1px solid #cbd5e1;padding:6px;">Patient</th><th style="border:1px solid #cbd5e1;padding:6px;">Username</th><th style="border:1px solid #cbd5e1;padding:6px;">Password</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
         }
-        showPtExcelError('');
-
-        const fd = new FormData();
-        fd.append('excel_file', fileInput.files[0]);
-        fd.append('mode', 'preview');
-        fd.append('column_map', JSON.stringify(colMap));
-        fd.append('create_portals_all', document.getElementById('ptExcelCreatePortalsAll').checked ? '1' : '0');
-
-        fetch("{% url 'patient_excel_bulk_import_api_view' slug=hospital_config.slug_name %}", {
-            method: 'POST',
-            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
-            body: fd
-        })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            if (!data.ok) {
-                showPtExcelError(data.error || 'Preview failed.');
-                return;
-            }
-            document.getElementById('ptExcelPreviewBadges').innerHTML =
-                '<span style="background:#dcfce7;color:#15803d;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;">' + data.ready_count + ' Ready to Import</span>' +
-                '<span style="background:#fef3c7;color:#b45309;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;">' + data.missing_phone_count + ' Missing Phone (Still Allowed)</span>' +
-                '<span style="background:#fee2e2;color:#b91c1c;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;">' + data.duplicate_phone_count + ' Duplicate Phones Skipped</span>';
-
-            const sampleHtml = (data.sample_rows || []).map(function (s) {
-                return '<div style="padding:5px 0;border-bottom:1px solid #e2e8f0;"><strong>' + s.folder + '</strong> &bull; ' + s.name + ' &bull; ' + s.phone + '</div>';
-            }).join('');
-            document.getElementById('ptExcelSampleTable').innerHTML = sampleHtml || '<div>No valid rows found to import.</div>';
-            document.getElementById('ptExcelConfirmBtn').disabled = data.ready_count === 0;
-            document.getElementById('ptExcelPreviewSection').style.display = 'flex';
-        })
-        .catch(function () { showPtExcelError('Network error during preview.'); });
-    }
-
-    function commitPatientExcelImport() {
-        const fileInput = document.getElementById('ptExcelFileInput');
-        if (!fileInput.files.length) return;
-        const btn = document.getElementById('ptExcelConfirmBtn');
-        btn.disabled = true;
-        btn.textContent = 'Importing Patients...';
-
-        const fd = new FormData();
-        fd.append('excel_file', fileInput.files[0]);
-        fd.append('mode', 'commit');
-        fd.append('column_map', JSON.stringify(collectColumnMapping()));
-        fd.append('create_portals_all', document.getElementById('ptExcelCreatePortalsAll').checked ? '1' : '0');
-
-        fetch("{% url 'patient_excel_bulk_import_api_view' slug=hospital_config.slug_name %}", {
-            method: 'POST',
-            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
-            body: fd
-        })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            btn.disabled = false;
-            btn.textContent = 'Confirm & Import Patients Now';
-            if (!data.ok) {
-                showPtExcelError(data.error || 'Import failed.');
-                return;
-            }
-            document.getElementById('ptExcelPreviewSection').style.display = 'none';
-            let loginSlipHtml = '';
-            if (data.portal_logins && data.portal_logins.length) {
-                const rows = data.portal_logins.map(function (l) {
-                    return '<tr><td style="border:1px solid #cbd5e1;padding:6px;">' + l.folder + '</td><td style="border:1px solid #cbd5e1;padding:6px;">' + l.name + '</td><td style="border:1px solid #cbd5e1;padding:6px;"><strong>' + l.username + '</strong></td><td style="border:1px solid #cbd5e1;padding:6px;"><strong>' + l.password + '</strong></td></tr>';
-                }).join('');
-                loginSlipHtml = '<div id="ptPrintableLoginsArea" style="margin-top:10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;">' +
-                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Generated Patient Portal Logins (' + data.portal_logins.length + ')</strong>' +
-                    '<button type="button" onclick="printImportedPortalLogins()" style="background:#1e3a8a;color:#ffffff;border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;">Print All Logins</button></div>' +
-                    '<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:6px;">Folder ID</th><th style="border:1px solid #cbd5e1;padding:6px;">Patient</th><th style="border:1px solid #cbd5e1;padding:6px;">Username</th><th style="border:1px solid #cbd5e1;padding:6px;">Password</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-            }
-            const doneBox = document.getElementById('ptExcelDoneSection');
-            doneBox.innerHTML = '<div style="background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:10px;padding:12px;font-size:13px;font-weight:800;">Successfully imported ' + data.imported_count + ' patient records! (' + data.missing_phone_count + ' without phone, ' + data.duplicate_phone_count + ' duplicate phones skipped)</div>' +
-                loginSlipHtml +
-                '<button type="button" onclick="window.location.reload()" style="background:#0d9488;color:#ffffff;border:none;border-radius:9px;padding:10px 16px;font-size:13px;font-weight:800;cursor:pointer;">Done &amp; Refresh Registry</button>';
-            doneBox.style.display = 'flex';
-        })
-        .catch(function () {
-            btn.disabled = false;
-            btn.textContent = 'Confirm & Import Patients Now';
-            showPtExcelError('Network error while saving patients.');
-        });
-    }
-
-    function printImportedPortalLogins() {
-        const html = document.getElementById('ptPrintableLoginsArea').innerHTML;
-        const win = window.open('', '_blank', 'width=800,height=700');
-        win.document.write('<html><head><title>Patient Portal Logins</title><style>body{font-family:Arial,sans-serif;padding:20px;}button{display:none;}</style></head><body>' + html + '</body></html>');
-        win.document.close();
-        win.print();
-    }
+        const doneBox = document.getElementById('ptExcelDoneSection');
+        doneBox.innerHTML = '<div style="background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:10px;padding:12px;font-size:13px;font-weight:800;">Imported ' + data.imported_count + ' patients! (' + data.missing_phone_count + ' no phone, ' + data.duplicate_phone_count + ' duplicates skipped)</div>' +
+            loginSlipHtml + '<button type="button" onclick="window.location.reload()" style="background:#0d9488;color:#fff;border:none;border-radius:9px;padding:10px 16px;font-size:13px;font-weight:800;cursor:pointer;">Done &amp; Refresh</button>';
+        doneBox.style.display = 'flex';
+    })
+    .catch(function () { btn.disabled = false; btn.textContent = 'Confirm & Import Patients'; showPtExcelError('Network error while saving patients.'); });
+}
+function printImportedPortalLogins() {
+    const html = document.getElementById('ptPrintableLoginsArea').innerHTML;
+    const win = window.open('', '_blank', 'width=800,height=700');
+    win.document.write('<!doctype html><html><head><title>Patient Logins</title></head><body style="font-family:Arial,sans-serif;padding:20px;">' + html + '</body></html>');
+    win.document.close();
+    win.print();
+}
 </script>
-
 {% endblock %}

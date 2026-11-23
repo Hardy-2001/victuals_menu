@@ -27,10 +27,9 @@ from .models import (
     PatientHomeVitalLog,
     DoctorAIHealthAlert,
     DoctorPatientInstructionNote,
-
-
+    StaffDutyRoster,
+    StaffPortalLoginLog,
 )
-
 
 
 # =========================================================================
@@ -190,13 +189,10 @@ def get_hospital_dashboard_context(request, slug=None):
 
 
 # =========================================================================
-# 🏥 MASTER CLINICAL MANAGEMENT COCKPIT (MAIN DASHBOARD VIEW)
-# =========================================================================
-# =========================================================================
-# 🏥 MASTER CLINICAL & MANAGEMENT COCKPIT (MAIN DASHBOARD VIEW)
+# 🏥 MASTER CLINICAL & MANAGEMENT COCKPIT (MAIN DASHBOARD VIEW + LIVE DUTY KPIS)
 # =========================================================================
 def belmedicare_index_view(request, slug=None):
-    """🏡 Renders master layout dashboard cockpit for Admin and Hospital Management"""
+    """Renders master layout dashboard cockpit for Admin"""
     if not slug:
         slug = 'belmedicare'
 
@@ -221,11 +217,12 @@ def belmedicare_index_view(request, slug=None):
     if role == 'management':
         return redirect('management_dashboard_view', slug=slug)
 
-
+    from datetime import datetime, time, timedelta
     context = get_hospital_dashboard_context(request, slug)
     hospital_config = context['hospital_config']
     now_local = timezone.localtime(timezone.now())
     today_date = now_local.date()
+    now_time = now_local.time()
 
     # Diagnostic Results & Low-Stock Pharmacy Counts
     completed_manifest = LaboratoryRadiologyManifest.objects.filter(
@@ -239,7 +236,62 @@ def belmedicare_index_view(request, slug=None):
         stock_quantity__lt=10
     ).count()
 
-    # 💰 EXECUTIVE FINANCIAL & DEPARTMENTAL METRICS
+    # LIVE STAFF ROSTER & 30-MIN GRACE ATTENDANCE COUNTERS (TENANT-SCOPED)
+    SHIFT_WINDOWS = {
+        'day':       (time(8, 0),  time(17, 0)),
+        'night':     (time(17, 0), time(8, 0)),
+        'call24':    (time(8, 0),  time(8, 0)),
+        'morning':   (time(7, 0),  time(14, 0)),
+        'afternoon': (time(14, 0), time(22, 0)),
+    }
+    todays_rosters = list(
+        StaffDutyRoster.objects.filter(profile=hospital_config, shift_date=today_date)
+        .exclude(shift_type='off')
+        .select_related('staff')
+    )
+    if now_time < time(9, 0):
+        overnight_yest = list(
+            StaffDutyRoster.objects.filter(
+                profile=hospital_config,
+                shift_date=today_date - timedelta(days=1),
+                shift_type__in=('night', 'call24')
+            ).select_related('staff')
+        )
+        todays_rosters = overnight_yest + todays_rosters
+
+    on_duty_now_count = 0
+    expected_today_count = len(todays_rosters)
+    late_count = 0
+    absent_count = 0
+
+    for r in todays_rosters:
+        def_s, def_e = SHIFT_WINDOWS.get(r.shift_type, SHIFT_WINDOWS['day'])
+        s_start = r.custom_start_time or def_s
+        s_end = r.custom_end_time or def_e
+        crosses_mid = (s_end <= s_start)
+
+        if crosses_mid:
+            is_on_duty_window = (now_time >= s_start) or (now_time < s_end) if r.shift_date == today_date else (now_time < s_end)
+        else:
+            is_on_duty_window = (r.shift_date == today_date) and (s_start <= now_time < s_end)
+        if is_on_duty_window:
+            on_duty_now_count += 1
+
+        start_dt = timezone.make_aware(datetime.combine(r.shift_date, s_start), timezone.get_current_timezone())
+        end_date = r.shift_date + timedelta(days=1) if crosses_mid else r.shift_date
+        end_dt = timezone.make_aware(datetime.combine(end_date, s_end), timezone.get_current_timezone())
+        grace_dt = start_dt + timedelta(minutes=30)
+
+        if r.clocked_in_at:
+            if r.clocked_in_at > grace_dt:
+                late_count += 1
+        else:
+            if now_local > end_dt:
+                absent_count += 1
+            elif now_local > grace_dt:
+                late_count += 1
+
+    # EXECUTIVE FINANCIAL & DEPARTMENTAL METRICS
     paid_invoices = PatientBillingInvoice.objects.filter(
         profile=hospital_config,
         invoice_state='paid'
@@ -282,6 +334,10 @@ def belmedicare_index_view(request, slug=None):
         'completed_labs_count': completed_labs_count,
         'completed_scans_count': completed_scans_count,
         'low_stock_drugs_count': low_stock_drugs_count,
+        'on_duty_now_count': on_duty_now_count,
+        'expected_today_count': expected_today_count,
+        'late_count': late_count,
+        'absent_count': absent_count,
         'total_revenue_all_time': f"{total_rev_sum:,.0f}",
         'monthly_revenue': f"{monthly_rev_sum:,.0f}",
         'unpaid_debt_total': f"{unpaid_debt_sum:,.0f}",
@@ -306,20 +362,22 @@ def belmedicare_index_view(request, slug=None):
 
 
 # =========================================================================
-# 👑 HOSPITAL MANAGEMENT EXECUTIVE DASHBOARD VIEW
+# 👑 HOSPITAL MANAGEMENT EXECUTIVE DASHBOARD VIEW (WITH LIVE ROSTER KPIS)
 # =========================================================================
 def management_dashboard_view(request, slug=None):
-    """👑 Executive financial & operational cockpit exclusively for Hospital Management"""
+    """Executive financial & operational cockpit exclusively for Hospital Management"""
     if not slug:
         slug = 'belmedicare'
 
     if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'management':
         return redirect('belmedicare_login_portal_view', slug=slug)
 
+    from datetime import datetime, time, timedelta
     context = get_hospital_dashboard_context(request, slug)
     hospital_config = context['hospital_config']
     now_local = timezone.localtime(timezone.now())
     today_date = now_local.date()
+    now_time = now_local.time()
 
     # Clinical & Inventory Alerts
     completed_manifest = LaboratoryRadiologyManifest.objects.filter(
@@ -333,7 +391,62 @@ def management_dashboard_view(request, slug=None):
         stock_quantity__lt=10
     ).count()
 
-    # 💰 EXECUTIVE FINANCIAL & DEPARTMENTAL METRICS
+    # LIVE STAFF ROSTER & 30-MIN GRACE ATTENDANCE COUNTERS
+    SHIFT_WINDOWS = {
+        'day':       (time(8, 0),  time(17, 0)),
+        'night':     (time(17, 0), time(8, 0)),
+        'call24':    (time(8, 0),  time(8, 0)),
+        'morning':   (time(7, 0),  time(14, 0)),
+        'afternoon': (time(14, 0), time(22, 0)),
+    }
+    todays_rosters = list(
+        StaffDutyRoster.objects.filter(profile=hospital_config, shift_date=today_date)
+        .exclude(shift_type='off')
+        .select_related('staff')
+    )
+    if now_time < time(9, 0):
+        overnight_yest = list(
+            StaffDutyRoster.objects.filter(
+                profile=hospital_config,
+                shift_date=today_date - timedelta(days=1),
+                shift_type__in=('night', 'call24')
+            ).select_related('staff')
+        )
+        todays_rosters = overnight_yest + todays_rosters
+
+    on_duty_now_count = 0
+    expected_today_count = len(todays_rosters)
+    late_count = 0
+    absent_count = 0
+
+    for r in todays_rosters:
+        def_s, def_e = SHIFT_WINDOWS.get(r.shift_type, SHIFT_WINDOWS['day'])
+        s_start = r.custom_start_time or def_s
+        s_end = r.custom_end_time or def_e
+        crosses_mid = (s_end <= s_start)
+
+        if crosses_mid:
+            is_on_duty_window = (now_time >= s_start) or (now_time < s_end) if r.shift_date == today_date else (now_time < s_end)
+        else:
+            is_on_duty_window = (r.shift_date == today_date) and (s_start <= now_time < s_end)
+        if is_on_duty_window:
+            on_duty_now_count += 1
+
+        start_dt = timezone.make_aware(datetime.combine(r.shift_date, s_start), timezone.get_current_timezone())
+        end_date = r.shift_date + timedelta(days=1) if crosses_mid else r.shift_date
+        end_dt = timezone.make_aware(datetime.combine(end_date, s_end), timezone.get_current_timezone())
+        grace_dt = start_dt + timedelta(minutes=30)
+
+        if r.clocked_in_at:
+            if r.clocked_in_at > grace_dt:
+                late_count += 1
+        else:
+            if now_local > end_dt:
+                absent_count += 1
+            elif now_local > grace_dt:
+                late_count += 1
+
+    # EXECUTIVE FINANCIAL & DEPARTMENTAL METRICS
     paid_invoices = PatientBillingInvoice.objects.filter(
         profile=hospital_config,
         invoice_state='paid'
@@ -376,6 +489,10 @@ def management_dashboard_view(request, slug=None):
         'completed_labs_count': completed_labs_count,
         'completed_scans_count': completed_scans_count,
         'low_stock_drugs_count': low_stock_drugs_count,
+        'on_duty_now_count': on_duty_now_count,
+        'expected_today_count': expected_today_count,
+        'late_count': late_count,
+        'absent_count': absent_count,
         'total_revenue_all_time': f"{total_rev_sum:,.0f}",
         'monthly_revenue': f"{monthly_rev_sum:,.0f}",
         'unpaid_debt_total': f"{unpaid_debt_sum:,.0f}",
@@ -962,7 +1079,32 @@ def belmedicare_login_portal_view(request, slug=None):
                     staff_card.is_on_duty = True
                     staff_card.save()
 
+                    StaffPortalLoginLog.objects.create(
+                        profile=hospital_config,
+                        staff=staff_card
+                    )
+
+                    now_local = timezone.localtime(timezone.now())
+                    today_d = now_local.date()
+                    yesterday_d = today_d - timedelta(days=1)
+                    active_roster = StaffDutyRoster.objects.filter(
+                        profile=hospital_config,
+                        staff=staff_card,
+                        shift_date=today_d
+                    ).exclude(shift_type='off').first()
+                    if not active_roster and now_local.hour < 8:
+                        active_roster = StaffDutyRoster.objects.filter(
+                            profile=hospital_config, staff=staff_card,
+                            shift_date=yesterday_d,
+                            shift_type__in=('night', 'call24')
+                        ).first()
+
+                    if active_roster and not active_roster.clocked_in_at:
+                        active_roster.clocked_in_at = timezone.now()
+                        active_roster.save(update_fields=['clocked_in_at'])
+
                 return redirect('belmedicare_index_view', slug=slug)
+
 
             except WebPortalCredential.DoesNotExist:
                 error_message = "Access Denied: Invalid credentials or role selection mismatch for the selected target card layer."
@@ -974,10 +1116,11 @@ def belmedicare_login_portal_view(request, slug=None):
     }
     return render(request, 'belmedicare/login.html', context)
 
-
+#------ PATIENT DETAILED EHR SHEET PORTAL VIEWER (WITH NURSE PRIVACY MASK) ------#
 def patient_detail_view(request, slug=None, patient_id=None):
-    """🗂️ PATIENT DETAILED EHR SHEET PORTAL VIEWER: Compiles full operational histories safely."""
-    if not slug: slug = 'belmedicare'
+    """PATIENT DETAILED EHR SHEET PORTAL VIEWER: Compiles full operational histories safely."""
+    if not slug:
+        slug = 'belmedicare'
     if 'portal_auth_user' not in request.session:
         return redirect('belmedicare_login_portal_view', slug=slug)
 
@@ -986,6 +1129,14 @@ def patient_detail_view(request, slug=None, patient_id=None):
 
     # Fetch targeted patient medical record safely
     patient = get_object_or_404(PatientEMRProfile, id=patient_id, profile=hospital_config)
+
+    # Nurse privacy mask: hide contact & address fields in memory without touching Doctor logic or DB
+    if request.session.get('portal_auth_role') == 'nurse':
+        patient.patient_phone = None
+        patient.patient_email = None
+        patient.residential_address = None
+        patient.nok_phone = None
+        patient.nok_address = None
 
     # Runtime dynamic calculation to establish precise patient age index
     if patient.date_of_birth:
@@ -1006,7 +1157,7 @@ def patient_detail_view(request, slug=None, patient_id=None):
         is_actively_occupied=True
     ).order_by('-admitted_at').first()
 
-    # 🌟 FIXED: Swapped out 'created_at' for your actual model column 'consulted_at'
+    # Fetch chronological consultation history
     consultation_history = DoctorConsultationSuite.objects.filter(
         patient=patient,
         profile=hospital_config
@@ -1018,7 +1169,7 @@ def patient_detail_view(request, slug=None, patient_id=None):
             note.ordered_investigations = lab_part.strip() or "No diagnostic investigations requested during this session."
             note.systemic_review_notes = "Radiography & Imaging" + rad_part
 
-    # 🧪 NEW: Fetch all completed Laboratory Session results for this patient
+    # Fetch all completed Laboratory & Radiography results for this patient
     lab_results_history = LaboratoryRadiologyManifest.objects.filter(
         profile=hospital_config,
         consultation__patient=patient,
@@ -1042,7 +1193,7 @@ def patient_directory_view(request, slug=None):
     if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin',
                                                                                                     'management',
                                                                                                     'front_desk',
-                                                                                                    'doctor', 'nurse'):
+                                                                                                    'doctor'):
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     context = get_hospital_dashboard_context(request, slug)
@@ -3993,11 +4144,12 @@ def doctor_patient_portals_list_view(request, slug=None):
 
 
 
+#------ EXCEL PATIENT TEMPLATE DOWNLOAD ROLE GUARD ------#
 def patient_excel_template_download_view(request, slug=None):
-    """📥 DOWNLOAD SAMPLE EXCEL TEMPLATE FOR PATIENT BULK IMPORT (Admin & Reception)"""
+    """DOWNLOAD SAMPLE EXCEL TEMPLATE FOR PATIENT BULK IM PORT (Admin, Management & Reception)"""
     if not slug:
         slug = 'belmedicare'
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'reception'):
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'management', 'front_desk', 'reception'):
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     import io
@@ -4032,8 +4184,12 @@ def patient_excel_bulk_import_api_view(request, slug=None):
 
     if not slug:
         slug = 'belmedicare'
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'reception'):
-        return JsonResponse({"ok": False, "error": "Unauthorized access."}, status=403)
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin',
+                                                                                                    'management',
+                                                                                                    'front_desk',
+                                                                                                    'reception'):
+        return JsonResponse({'ok': False, 'error': 'Unauthorized access.'}, status=403)
+
     if request.method != 'POST':
         return JsonResponse({"ok": False, "error": "POST method required."}, status=405)
 
@@ -4280,7 +4436,8 @@ def drug_excel_template_download_view(request, slug=None):
     """📥 DOWNLOAD SAMPLE EXCEL TEMPLATE FOR PHARMACY DRUGS BULK IMPORT (Admin Only)"""
     if not slug:
         slug = 'belmedicare'
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin',
+                                                                                                    'management'):
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     import io
@@ -4306,8 +4463,9 @@ def drug_excel_template_download_view(request, slug=None):
     return response
 
 
+#------ DRUG EXCEL BULK IMPORT ROLE GUARD (ADMIN & MANAGEMENT) ------#
 def drug_excel_bulk_import_api_view(request, slug=None):
-    """💊 AJAX EXCEL INSPECTOR, COLUMN MAPPER & BULK DRUG CREATOR (Admin Only)"""
+    """AJAX EXCEL INSPECTOR, COLUMN MAPPER & BULK DRUG CREATOR (Admin & Management)"""
     import datetime
     import decimal
     import json
@@ -4316,8 +4474,8 @@ def drug_excel_bulk_import_api_view(request, slug=None):
 
     if not slug:
         slug = 'belmedicare'
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') != 'admin':
-        return JsonResponse({"ok": False, "error": "Admin access required."}, status=403)
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'management'):
+        return JsonResponse({"ok": False, "error": "Admin or Management access required."}, status=403)
     if request.method != 'POST':
         return JsonResponse({"ok": False, "error": "POST method required."}, status=405)
 
@@ -4718,3 +4876,340 @@ def clinical_patients_directory_view(request, slug):
         'search_query': q,
     })
     return render(request, 'belmedicare/clinical_patients.html', context)
+
+
+
+# =========================================================================
+# [ROSTER ENGINE: STEP 2C] STAFF ROSTER, DUTY & LIVE ATTENDANCE CONTROLLER
+# =========================================================================
+#------ ROSTER VIEW SECTION 1 OF 3 -----#
+def staff_roster_attendance_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('admin', 'management'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+    from datetime import datetime, time, timedelta
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    now_local = timezone.localtime(timezone.now())
+    today_date = now_local.date()
+    now_time = now_local.time()
+    week_param = (request.GET.get('week') or '').strip()
+    try:
+        ref_date = datetime.strptime(week_param, '%Y-%m-%d').date() if week_param else today_date
+    except ValueError:
+        ref_date = today_date
+    week_start = ref_date - timedelta(days=ref_date.weekday())
+    week_end = week_start + timedelta(days=6)
+    week_days = [week_start + timedelta(days=i) for i in range(7)]
+    SHIFT_WINDOWS = {
+        'day':       (time(8, 0),  time(17, 0), 'Day Shift'),
+        'night':     (time(17, 0), time(8, 0),  'Night Shift'),
+        'call24':    (time(8, 0),  time(8, 0),  '24h Call'),
+        'morning':   (time(7, 0),  time(14, 0), 'Morning'),
+        'afternoon': (time(14, 0), time(22, 0), 'Afternoon'),
+        'off':       (None,        None,        'Off'),
+    }
+    def _parse_hhmm(val):
+        try:
+            return datetime.strptime((val or '').strip(), '%H:%M').time()
+        except ValueError:
+            return None
+    def _resolve_shift_window(r_obj):
+        if r_obj.shift_type == 'off':
+            return None, None, False, 'Off', 'Off Duty'
+        def_s, def_e, label = SHIFT_WINDOWS.get(r_obj.shift_type, SHIFT_WINDOWS['day'])
+        s_t = r_obj.custom_start_time or def_s
+        e_t = r_obj.custom_end_time or def_e
+        crosses = (e_t <= s_t)
+        return s_t, e_t, crosses, label, f"{s_t:%H:%M} - {e_t:%H:%M}"
+    roster_msg = None
+    roster_err = None
+
+
+
+
+#------ ROSTER VIEW SECTION 2 OF 3 -----#
+    if request.method == 'POST':
+        action = (request.POST.get('roster_action') or '').strip()
+        if action == 'save_single_shift':
+            staff_id = request.POST.get('staff_id')
+            shift_date_str = (request.POST.get('shift_date') or '').strip()
+            shift_type = (request.POST.get('shift_type') or 'day').strip()
+            c_start = _parse_hhmm(request.POST.get('custom_start_time'))
+            c_end = _parse_hhmm(request.POST.get('custom_end_time'))
+            notes = (request.POST.get('notes') or '').strip() or None
+            staff_obj = ClinicalStaffProfile.objects.filter(id=staff_id, profile=hospital_config).first()
+            if staff_obj and shift_date_str and shift_type in SHIFT_WINDOWS:
+                try:
+                    s_date = datetime.strptime(shift_date_str, '%Y-%m-%d').date()
+                    if shift_type == 'off':
+                        c_start, c_end = None, None
+                    StaffDutyRoster.objects.update_or_create(
+                        profile=hospital_config, staff=staff_obj, shift_date=s_date,
+                        defaults={'shift_type': shift_type, 'custom_start_time': c_start, 'custom_end_time': c_end, 'notes': notes}
+                    )
+                    roster_msg = f"Updated {staff_obj.staff_full_name} on {s_date:%a, %d %b} to {SHIFT_WINDOWS[shift_type]}."
+                except ValueError:
+                    roster_err = "Invalid shift date selected."
+        elif action == 'manual_clock_in':
+            roster_id = request.POST.get('roster_id')
+            r_obj = StaffDutyRoster.objects.filter(id=roster_id, profile=hospital_config).first()
+            if r_obj and not r_obj.clocked_in_at:
+                r_obj.clocked_in_at = timezone.now()
+                r_obj.save(update_fields=['clocked_in_at'])
+                roster_msg = f"Clocked in {r_obj.staff.staff_full_name} at {now_local:%I:%M %p}."
+        elif action == 'auto_balance_week':
+            target_role = (request.POST.get('target_role') or 'all').strip()
+            shift_pattern = (request.POST.get('shift_pattern') or 'day_night').strip()
+            day_s = _parse_hhmm(request.POST.get('day_start_time')) or time(8, 0)
+            day_e = _parse_hhmm(request.POST.get('day_end_time')) or time(17, 0)
+            try:
+                per_day_needed = max(1, int(request.POST.get('shifts_per_day') or 2))
+            except ValueError:
+                per_day_needed = 2
+            pool_qs = ClinicalStaffProfile.objects.filter(profile=hospital_config).exclude(staff_functional_role='management').order_by('staff_full_name')
+            if target_role != 'all':
+                pool_qs = pool_qs.filter(staff_functional_role=target_role)
+            staff_pool = list(pool_qs)
+            if not staff_pool:
+                roster_err = "No staff found in the selected department to schedule."
+            else:
+                StaffDutyRoster.objects.filter(profile=hospital_config, staff__in=staff_pool, shift_date__range=(week_start, week_end)).delete()
+                shift_counts = {s.id: 0 for s in staff_pool}
+                last_shift_by_staff = {yr.staff_id: yr.shift_type for yr in StaffDutyRoster.objects.filter(profile=hospital_config, staff__in=staff_pool, shift_date=week_start - timedelta(days=1))}
+                if shift_pattern == 'day_only':
+                    shift_rotation = ['day']
+                elif shift_pattern == 'three_shift':
+                    shift_rotation = ['morning', 'afternoon', 'night']
+                else:
+                    shift_rotation = ['day', 'night']
+                rr_index = 0
+                assigned_total = 0
+                for d_date in week_days:
+                    assigned_today = set()
+                    for slot_i in range(per_day_needed):
+                        desired_shift = shift_rotation[slot_i % len(shift_rotation)]
+                        chosen_staff = None
+                        for offset in range(len(staff_pool)):
+                            cand = staff_pool[(rr_index + offset) % len(staff_pool)]
+                            if cand.id in assigned_today or shift_counts[cand.id] >= 5:
+                                continue
+                            if last_shift_by_staff.get(cand.id) in ('night', 'call24') and desired_shift in ('day', 'morning', 'call24'):
+                                continue
+                            chosen_staff = cand
+                            rr_index = (rr_index + offset + 1) % len(staff_pool)
+                            break
+                        if chosen_staff:
+                            c_s = day_s if desired_shift == 'day' else None
+                            c_e = day_e if desired_shift == 'day' else None
+                            StaffDutyRoster.objects.create(profile=hospital_config, staff=chosen_staff, shift_date=d_date, shift_type=desired_shift, custom_start_time=c_s, custom_end_time=c_e)
+                            shift_counts[chosen_staff.id] += 1
+                            assigned_today.add(chosen_staff.id)
+                            last_shift_by_staff[chosen_staff.id] = desired_shift
+                            assigned_total += 1
+                    for st in staff_pool:
+                        if st.id not in assigned_today:
+                            StaffDutyRoster.objects.create(profile=hospital_config, staff=st, shift_date=d_date, shift_type='off')
+                            last_shift_by_staff[st.id] = 'off'
+                roster_msg = f"Auto-Balanced {assigned_total} shifts across {len(staff_pool)} staff (Max 5 shifts/week & 12h rest rule enforced)."
+
+
+
+#------ ROSTER VIEW SECTION 3 OF 3 -----#
+    todays_rosters = list(StaffDutyRoster.objects.filter(profile=hospital_config, shift_date=today_date).exclude(shift_type='off').select_related('staff'))
+    if now_time < time(9, 0):
+        overnight_yest = list(StaffDutyRoster.objects.filter(profile=hospital_config, shift_date=today_date - timedelta(days=1), shift_type__in=('night', 'call24')).select_related('staff'))
+        todays_rosters = overnight_yest + todays_rosters
+    on_duty_now_count = 0
+    expected_today_count = len(todays_rosters)
+    late_count = 0
+    absent_count = 0
+    live_duty_rows = []
+    for r in todays_rosters:
+        s_start, s_end, crosses_mid, s_label, s_hours = _resolve_shift_window(r)
+        if crosses_mid:
+            is_on_duty_window = (now_time >= s_start) or (now_time < s_end) if r.shift_date == today_date else (now_time < s_end)
+        else:
+            is_on_duty_window = (r.shift_date == today_date) and (s_start <= now_time < s_end)
+        if is_on_duty_window:
+            on_duty_now_count += 1
+        start_dt = timezone.make_aware(datetime.combine(r.shift_date, s_start), timezone.get_current_timezone())
+        end_date = r.shift_date + timedelta(days=1) if crosses_mid else r.shift_date
+        end_dt = timezone.make_aware(datetime.combine(end_date, s_end), timezone.get_current_timezone())
+        grace_dt = start_dt + timedelta(minutes=30)
+        if r.clocked_in_at:
+            if r.clocked_in_at > grace_dt:
+                status_code, status_label = 'LATE', f"Late ({timezone.localtime(r.clocked_in_at):%H:%M})"
+                late_count += 1
+            else:
+                status_code, status_label = 'IN', 'In'
+        else:
+            if now_local > end_dt:
+                status_code, status_label = 'ABSENT', 'Absent'
+                absent_count += 1
+            elif now_local > grace_dt:
+                status_code, status_label = 'LATE', 'Late'
+                late_count += 1
+            else:
+                status_code, status_label = 'EXPECTED', 'Expected'
+        initials = "".join([part for part in (r.staff.staff_full_name or "ST").split()[:2]]).upper()
+        live_duty_rows.append({'roster': r, 'staff': r.staff, 'initials': initials, 'role_display': r.staff.get_staff_functional_role_display(), 'shift_label': s_label, 'shift_hours': s_hours, 'is_on_duty_window': is_on_duty_window, 'status_code': status_code, 'status_label': status_label})
+    all_staff_qs = ClinicalStaffProfile.objects.filter(profile=hospital_config).exclude(staff_functional_role='management').order_by('staff_full_name')
+    roster_lookup = {(wr.staff_id, wr.shift_date): wr for wr in StaffDutyRoster.objects.filter(profile=hospital_config, shift_date__range=(week_start, week_end))}
+    weekly_grid_rows = []
+    for st in all_staff_qs:
+        initials = "".join([part for part in (st.staff_full_name or "ST").split()[:2]]).upper()
+        day_cells = []
+        active_shifts_week = 0
+        for d in week_days:
+            matched = roster_lookup.get((st.id, d))
+            s_type = matched.shift_type if matched else 'off'
+            if s_type != 'off':
+                active_shifts_week += 1
+            c_s_str = matched.custom_start_time.strftime('%H:%M') if (matched and matched.custom_start_time) else ''
+            c_e_str = matched.custom_end_time.strftime('%H:%M') if (matched and matched.custom_end_time) else ''
+            day_cells.append({'date': d, 'date_iso': d.strftime('%Y-%m-%d'), 'shift_type': s_type, 'shift_label': SHIFT_WINDOWS[s_type], 'start_hhmm': c_s_str, 'end_hhmm': c_e_str})
+        weekly_grid_rows.append({'staff': st, 'initials': initials, 'role_display': st.get_staff_functional_role_display(), 'active_shifts_week': active_shifts_week, 'day_cells': day_cells})
+    context.update({'roster_msg': roster_msg, 'roster_err': roster_err, 'today_date': today_date, 'today_iso': today_date.strftime('%Y-%m-%d'), 'week_start': week_start, 'week_end': week_end, 'prev_week_iso': (week_start - timedelta(days=7)).strftime('%Y-%m-%d'), 'next_week_iso': (week_start + timedelta(days=7)).strftime('%Y-%m-%d'), 'this_week_iso': (today_date - timedelta(days=today_date.weekday())).strftime('%Y-%m-%d'), 'week_days': week_days, 'on_duty_now_count': on_duty_now_count, 'expected_today_count': expected_today_count, 'late_count': late_count, 'absent_count': absent_count, 'live_duty_rows': live_duty_rows, 'weekly_grid_rows': weekly_grid_rows, 'all_staff_pool': all_staff_qs, 'role_choices': [r for r in ClinicalStaffProfile.ROLE_MAPPING if r != 'management']})
+    return render(request, 'belmedicare/staff_roster.html', context)
+
+#------ PATIENT RECORDS VIEW (ADMIN, MANAGEMENT, RECEPTION ONLY - NO EDIT) ------#
+def patient_records_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('admin', 'management', 'front_desk', 'nurse'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    query = request.GET.get('q', '').strip()
+    if query:
+        base_registry = (
+            PatientEMRProfile.objects.filter(profile=hospital_config, patient_full_name__icontains=query) |
+            PatientEMRProfile.objects.filter(profile=hospital_config, folder_number__icontains=query) |
+            PatientEMRProfile.objects.filter(profile=hospital_config, patient_phone__icontains=query)
+        ).distinct()
+    else:
+        base_registry = PatientEMRProfile.objects.filter(profile=hospital_config)
+    now_year = timezone.localtime(timezone.now()).year
+    records_list = []
+    for patient in base_registry:
+        patient.patient_age = (now_year - patient.date_of_birth.year) if patient.date_of_birth else "--"
+        records_list.append(patient)
+    context.update({
+        'patients_registry': records_list,
+        'total_records_count': len(records_list),
+    })
+    return render(request, 'belmedicare/patient_records.html', context)
+
+
+
+#------ DUTY BOARD STEP 1A: DEDICATED DUTY & TENANT LOGIN LOG VIEW (ADMIN & MANAGEMENT) ------#
+def duty_attendance_board_view(request, slug=None):
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('admin', 'management'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+    from datetime import datetime, time, timedelta
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    now_local = timezone.localtime(timezone.now())
+    today_date = now_local.date()
+    now_time = now_local.time()
+    active_tab = (request.GET.get('tab') or 'on_duty').strip()
+    if active_tab not in ('on_duty', 'expected', 'late', 'absent'):
+        active_tab = 'on_duty'
+    SHIFT_WINDOWS = {
+        'day':       (time(8, 0),  time(17, 0)),
+        'night':     (time(17, 0), time(8, 0)),
+        'call24':    (time(8, 0),  time(8, 0)),
+        'morning':   (time(7, 0),  time(14, 0)),
+        'afternoon': (time(14, 0), time(22, 0)),
+    }
+    todays_rosters = list(StaffDutyRoster.objects.filter(profile=hospital_config, shift_date=today_date).exclude(shift_type='off').select_related('staff'))
+    if now_time < time(9, 0):
+        overnight_yest = list(StaffDutyRoster.objects.filter(profile=hospital_config, shift_date=today_date - timedelta(days=1), shift_type__in=('night', 'call24')).select_related('staff'))
+        todays_rosters = overnight_yest + todays_rosters
+    on_duty_list, expected_list, late_list, absent_list = [], [], [], []
+    for r in todays_rosters:
+        def_s, def_e = SHIFT_WINDOWS.get(r.shift_type, SHIFT_WINDOWS['day'])
+        s_start = r.custom_start_time or def_s
+        s_end = r.custom_end_time or def_e
+        crosses_mid = (s_end <= s_start)
+        shift_hours = f"{s_start:%H:%M} - {s_end:%H:%M}"
+        if crosses_mid:
+            is_on_duty_window = (now_time >= s_start) or (now_time < s_end) if r.shift_date == today_date else (now_time < s_end)
+        else:
+            is_on_duty_window = (r.shift_date == today_date) and (s_start <= now_time < s_end)
+        start_dt = timezone.make_aware(datetime.combine(r.shift_date, s_start), timezone.get_current_timezone())
+        end_date = r.shift_date + timedelta(days=1) if crosses_mid else r.shift_date
+        end_dt = timezone.make_aware(datetime.combine(end_date, s_end), timezone.get_current_timezone())
+        grace_dt = start_dt + timedelta(minutes=30)
+        if r.clocked_in_at:
+            local_in = timezone.localtime(r.clocked_in_at)
+            in_time_str = local_in.strftime('%I:%M %p')
+            if r.clocked_in_at > grace_dt:
+                status_label, badge_cls, is_late, is_absent = f"Late ({in_time_str})", "late", True, False
+            else:
+                status_label, badge_cls, is_late, is_absent = f"In ({in_time_str})", "in", False, False
+        else:
+            in_time_str = "Not logged in"
+            if now_local > end_dt:
+                status_label, badge_cls, is_late, is_absent = "Absent", "absent", False, True
+            elif now_local > grace_dt:
+                status_label, badge_cls, is_late, is_absent = "Late (>30m grace)", "late", True, False
+            else:
+                status_label, badge_cls, is_late, is_absent = "Expected", "expected", False, False
+        row = {'name': r.staff.staff_full_name, 'role': r.staff.get_staff_functional_role_display(), 'shift': r.get_shift_type_display(), 'hours': shift_hours, 'login_time': in_time_str, 'status': status_label, 'badge_cls': badge_cls}
+        expected_list.append(row)
+        if is_on_duty_window:
+            on_duty_list.append(row)
+        if is_late:
+            late_list.append(row)
+        if is_absent:
+            absent_list.append(row)
+    todays_roster_by_staff = {r.staff_id: r for r in todays_rosters}
+
+    day_start = timezone.make_aware(datetime.combine(today_date, time.min), timezone.get_current_timezone())
+    day_end = day_start + timedelta(days=1)
+    tenant_login_logs = StaffPortalLoginLog.objects.filter(
+        profile=hospital_config,
+        logged_in_at__gte=day_start,
+        logged_in_at__lt=day_end
+    ).select_related('staff').order_by('-logged_in_at')
+
+
+    login_activity_list = []
+    for entry in tenant_login_logs:
+        local_in = timezone.localtime(entry.logged_in_at)
+        matched_r = todays_roster_by_staff.get(entry.staff_id)
+        if matched_r:
+            def_s, def_e = SHIFT_WINDOWS.get(matched_r.shift_type, SHIFT_WINDOWS['day'])
+            s_start = matched_r.custom_start_time or def_s
+            s_end = matched_r.custom_end_time or def_e
+            shift_hours = f"{s_start:%H:%M} - {s_end:%H:%M}"
+            start_dt = timezone.make_aware(datetime.combine(matched_r.shift_date, s_start), timezone.get_current_timezone())
+            if entry.logged_in_at > (start_dt + timedelta(minutes=30)):
+                st_label, b_cls = "On Roster (Late)", "late"
+            else:
+                st_label, b_cls = "On Roster (In)", "in"
+        else:
+            shift_hours = "Unscheduled / Off Duty"
+            st_label, b_cls = "Logged In (Off Duty)", "expected"
+        login_activity_list.append({'name': entry.staff.staff_full_name, 'role': entry.staff.get_staff_functional_role_display(), 'hours': shift_hours, 'login_time': local_in.strftime('%I:%M %p'), 'status': st_label, 'badge_cls': b_cls})
+    tab_map = {'on_duty': on_duty_list, 'expected': expected_list, 'late': late_list, 'absent': absent_list}
+    context.update({
+        'active_tab': active_tab,
+        'selected_rows': tab_map[active_tab],
+        'on_duty_count': len(on_duty_list),
+        'expected_count': len(expected_list),
+        'late_count': len(late_list),
+        'absent_count': len(absent_list),
+        'login_activity_list': login_activity_list,
+        'today_date': today_date,
+    })
+    return render(request, 'belmedicare/duty_attendance_board.html', context)

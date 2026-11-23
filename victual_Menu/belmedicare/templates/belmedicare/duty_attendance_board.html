@@ -1,0 +1,121 @@
+<!-- #------ DUTY BOARD STEP 2: 4 SUB-TABS & TODAY'S LOGIN ACTIVITY LOG ------# -->
+{% extends 'belmedicare/base.html' %}
+{% load static %}
+{% block title %}Duty &amp; Attendance Breakdown | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Live Staff Duty &amp; Attendance{% endblock %}
+{% block content %}
+<style>
+.dab-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.dab-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+.dab-tab { text-decoration: none; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; color: #334155; font-weight: 800; font-size: 13px; transition: all 0.15s ease; }
+.dab-tab:hover { border-color: #0d9488; background: #f8fafc; }
+.dab-tab.active-on_duty { background: #0d9488; border-color: #0d9488; color: #ffffff; }
+.dab-tab.active-expected { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+.dab-tab.active-late { background: #ea580c; border-color: #ea580c; color: #ffffff; }
+.dab-tab.active-absent { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+.dab-count { background: rgba(15, 23, 42, 0.08); padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; }
+.dab-tab[class*="active-"] .dab-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.dab-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; margin-bottom: 22px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); }
+.dab-card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
+.dab-card-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: #0f172a; }
+.dab-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.dab-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+.dab-table th { text-align: left; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+.dab-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: #1e293b; }
+.dab-pill { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+.dab-pill-in { background: #dcfce7; color: #15803d; }
+.dab-pill-late { background: #ffedd5; color: #c2410c; }
+.dab-pill-absent { background: #fee2e2; color: #b91c1c; }
+.dab-pill-expected { background: #e2e8f0; color: #334155; }
+@media (max-width: 760px) { .dab-tabs { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 460px) { .dab-tabs { grid-template-columns: 1fr; } }
+</style>
+
+<div class="dab-top-bar">
+    <div>
+        <h2 style="margin:0 0 3px;font-size:20px;font-weight:800;color:#0f172a;">Staff Duty &amp; Attendance Breakdown</h2>
+        <p style="margin:0;font-size:12.5px;color:#64748b;">{{ today_date|date:"l, d M Y" }} &bull; Live shift &amp; 30-minute grace tracker</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="{% url 'belmedicare_index_view' slug=hospital_config.slug_name %}" style="text-decoration:none;background:#ffffff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 14px;border-radius:9px;font-size:12.5px;font-weight:700;">&larr; Back to Dashboard</a>
+        <a href="{% url 'staff_roster_attendance_view' slug=hospital_config.slug_name %}" style="text-decoration:none;background:#0d9488;color:#ffffff;padding:8px 14px;border-radius:9px;font-size:12.5px;font-weight:800;">Edit Weekly Roster &rarr;</a>
+    </div>
+</div>
+
+<!-- 4 SUB-TABS -->
+<div class="dab-tabs">
+    <a href="?tab=on_duty" class="dab-tab {% if active_tab == 'on_duty' %}active-on_duty{% endif %}">
+        <span>On Duty Now</span><span class="dab-count">{{ on_duty_count }}</span>
+    </a>
+    <a href="?tab=expected" class="dab-tab {% if active_tab == 'expected' %}active-expected{% endif %}">
+        <span>Expected Today</span><span class="dab-count">{{ expected_count }}</span>
+    </a>
+    <a href="?tab=late" class="dab-tab {% if active_tab == 'late' %}active-late{% endif %}">
+        <span>Late (&gt;30m)</span><span class="dab-count">{{ late_count }}</span>
+    </a>
+    <a href="?tab=absent" class="dab-tab {% if active_tab == 'absent' %}active-absent{% endif %}">
+        <span>Absent</span><span class="dab-count">{{ absent_count }}</span>
+    </a>
+</div>
+
+<!-- SECTION 1: SELECTED SUB-TAB STAFF LIST -->
+<div class="dab-card">
+    <div class="dab-card-head">
+        <h3>
+            {% if active_tab == 'on_duty' %}Staff Currently On Duty Now ({{ on_duty_count }})
+            {% elif active_tab == 'expected' %}All Staff Scheduled Today ({{ expected_count }})
+            {% elif active_tab == 'late' %}Late Staff Today (&gt;30 Mins Past Shift Start) ({{ late_count }})
+            {% else %}Absent Staff Today (Shift Ended Without Login) ({{ absent_count }}){% endif %}
+        </h3>
+    </div>
+    <div class="dab-table-wrap">
+        <table class="dab-table">
+            <thead>
+                <tr><th>Staff Name</th><th>Department / Role</th><th>Scheduled Shift</th><th>Shift Window</th><th>Login Time</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for s in selected_rows %}
+                <tr>
+                    <td style="font-weight:800;color:#0f172a;">{{ s.name }}</td>
+                    <td>{{ s.role }}</td>
+                    <td style="font-weight:700;">{{ s.shift }}</td>
+                    <td style="font-family:monospace;font-weight:700;">{{ s.hours }}</td>
+                    <td style="font-weight:700;">{{ s.login_time }}</td>
+                    <td><span class="dab-pill dab-pill-{{ s.badge_cls }}">{{ s.status }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No staff members in this category right now.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- #------ SECTION 2: TODAY'S PORTAL LOGIN ACTIVITY LOG (ALL TENANT STAFF LOGINS) ------# -->
+<div class="dab-card">
+    <div class="dab-card-head">
+        <h3>Today's Portal Login Activity Log ({{ login_activity_list|length }})</h3>
+        <span style="font-size:12px;color:#64748b;font-weight:700;">All {{ hospital_config.hero_title }} staff logins today (including Off Duty)</span>
+    </div>
+    <div class="dab-table-wrap">
+        <table class="dab-table">
+            <thead>
+                <tr><th>Staff Name</th><th>Role</th><th>Shift Window</th><th>Exact Login Time</th><th>Attendance Status</th></tr>
+            </thead>
+            <tbody>
+                {% for log in login_activity_list %}
+                <tr>
+                    <td style="font-weight:800;color:#0f172a;">{{ log.name }}</td>
+                    <td>{{ log.role }}</td>
+                    <td style="font-family:monospace;font-weight:700;">{{ log.hours }}</td>
+                    <td style="font-weight:800;color:#0d9488;">{{ log.login_time }}</td>
+                    <td><span class="dab-pill dab-pill-{{ log.badge_cls }}">{{ log.status }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No staff members have logged into {{ hospital_config.hero_title }} today yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
