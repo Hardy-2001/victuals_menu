@@ -72,6 +72,49 @@
             .fdoc-toc-list { padding: 10px; overflow-y: auto; flex: 1; }
             .fdoc-toc a.fdoc-nav-item { background: #f8fafc; border-color: #e2e8f0; padding: 9px 10px; font-size: 12px; }
         }
+                .doc-mobile-menu-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0f172a;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .doc-mobile-dropdown {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #cbd5e1;
+            padding: 12px 16px 16px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+        }
+        .doc-mobile-dropdown.open {
+            display: flex;
+        }
+        .doc-mobile-dropdown a {
+            display: block;
+            padding: 10px 12px;
+            border-radius: 9px;
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .doc-mobile-dropdown a:hover {
+            background: #f1f5f9;
+            color: #0d9488;
+        }
+        @media (max-width: 860px) {
+            .doc-mobile-menu-btn { display: inline-flex; }
+        }
+
     </style>
 </head>
 <!-- #------ FULL DOC MOBILE-FRIENDLY SECTION 2 OF 3: NAVBAR, HERO & COMPACT DRAWER ------# -->
@@ -97,12 +140,20 @@
                     <option value="en" style="color:#0f172a;background:#ffffff;" selected>EN &bull; English</option>
                     <option value="fr" style="color:#0f172a;background:#ffffff;">FR &bull; Fran&ccedil;ais</option>
                 </select>
-                {% if landing_config.live_demo_url %}
-                <a href="{{ landing_config.live_demo_url }}" target="_blank" rel="noopener" class="doc-btn-nav" style="text-decoration:none;">Open Live Demo &rarr;</a>
-                {% endif %}
+                <button type="button" class="doc-mobile-menu-btn" onclick="toggleDocMobileMenu()" aria-label="Toggle Menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
             </div>
         </div>
+
+        <!-- MOBILE DROPDOWN MENU -->
+        <div id="docMobileNavDropdown" class="doc-mobile-dropdown">
+            <a href="/#features" onclick="toggleDocMobileMenu(false)">Features</a>
+            <a href="/#pricing" onclick="toggleDocMobileMenu(false)">Pricing</a>
+            <a href="/#contact" onclick="toggleDocMobileMenu(false)">Contact</a>
+        </div>
     </header>
+
     <!-- HERO HEADER -->
     <section class="fdoc-hero">
         <div class="doc-container">
@@ -186,6 +237,8 @@
             </div>
         </main>
     </div>
+
+
     <script>
     function filterDocArticles() {
         const q = (document.getElementById('fdocSearchInput').value || '').toLowerCase().trim();
@@ -204,6 +257,15 @@
         } else {
             drawer.classList.remove('open');
             backdrop.classList.remove('open');
+        }
+    }
+    function toggleDocMobileMenu(forceState) {
+        const menu = document.getElementById('docMobileNavDropdown');
+        if (!menu) return;
+        if (typeof forceState === 'boolean') {
+            menu.classList.toggle('open', forceState);
+        } else {
+            menu.classList.toggle('open');
         }
     }
     </script>

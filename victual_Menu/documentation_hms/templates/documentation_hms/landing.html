@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ tenant.brand_name|default:"Bluecare HMS" }} — Hospital Management Software</title>
     <link rel="stylesheet" href="{% static 'documentation_hms/css/landing.css' %}">
-    <style>
+       <style>
         .doc-nav-actions { display: flex; align-items: center; gap: 10px; }
         .doc-lang-select {
             appearance: none;
@@ -24,10 +24,61 @@
             transition: border-color 0.15s ease;
         }
         .doc-lang-select:hover, .doc-lang-select:focus { border-color: #0d9488; }
+        .doc-mobile-menu-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0f172a;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .doc-mobile-dropdown {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #cbd5e1;
+            padding: 12px 16px 16px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+        }
+        .doc-mobile-dropdown.open {
+            display: flex;
+        }
+        .doc-mobile-dropdown a {
+            display: block;
+            padding: 10px 12px;
+            border-radius: 9px;
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .doc-mobile-dropdown a:hover {
+            background: #f1f5f9;
+            color: #0d9488;
+        }
+        .doc-mobile-dropdown a.doc-mobile-cta {
+            background: #0b1444;
+            color: #ffffff;
+            text-align: center;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+        @media (max-width: 860px) {
+            .doc-mobile-menu-btn { display: inline-flex; }
+            .doc-brand span { white-space: nowrap; font-size: 15px; }
+        }
         @media (max-width: 520px) {
             .doc-lang-select { padding: 7px 26px 7px 9px; font-size: 11.5px; }
         }
     </style>
+
 </head>
 <body>
     <!-- TOP NAVBAR -->
@@ -52,10 +103,22 @@
                     <option value="en" style="color:#0f172a;background:#ffffff;" selected>EN &bull; English</option>
                     <option value="fr" style="color:#0f172a;background:#ffffff;">FR &bull; Fran&ccedil;ais</option>
                 </select>
-                <button type="button" onclick="openPlanInquiryModal('Free Trial / Demo')" class="doc-btn-nav">Get Started</button>
+                <button type="button" class="doc-mobile-menu-btn" onclick="toggleLandingMobileMenu()" aria-label="Toggle Menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
             </div>
         </div>
+
+        <!-- MOBILE DROPDOWN MENU -->
+        <div id="docMobileNavDropdown" class="doc-mobile-dropdown">
+            <a href="#features" onclick="toggleLandingMobileMenu(false)">Features</a>
+            <a href="#pricing" onclick="toggleLandingMobileMenu(false)">Pricing</a>
+            <a href="/documentation/" onclick="toggleLandingMobileMenu(false)">Documentation</a>
+            <a href="#contact" onclick="toggleLandingMobileMenu(false)">Contact</a>
+        </div>
     </header>
+
+
     {% if inquiry_success %}
     <div style="background:#dcfce7;color:#15803d;text-align:center;padding:12px;font-weight:700;font-size:14px;border-bottom:1px solid #86efac;">
         Thank you! Your subscription request has been received. Our team will reach out shortly.
@@ -271,6 +334,7 @@
             </form>
         </div>
     </div>
+
     <script>
         function openPlanInquiryModal(planName) {
             const isFr = (localStorage.getItem('corex_doc_lang') === 'fr');
@@ -281,6 +345,25 @@
         function closePlanInquiryModal() {
             document.getElementById('planInquiryModal').style.display = 'none';
         }
+        function toggleLandingMobileMenu(forceState) {
+            const menu = document.getElementById('docMobileNavDropdown');
+            if (!menu) return;
+            if (typeof forceState === 'boolean') {
+                menu.classList.toggle('open', forceState);
+            } else {
+                menu.classList.toggle('open');
+            }
+        }
+            function toggleDocMobileMenu(forceState) {
+        const menu = document.getElementById('docMobileNavDropdown');
+        if (!menu) return;
+        if (typeof forceState === 'boolean') {
+            menu.classList.toggle('open', forceState);
+        } else {
+            menu.classList.toggle('open');
+        }
+    }
+
     </script>
     {% include 'documentation_hms/_lang_script.html' %}
 </body>
