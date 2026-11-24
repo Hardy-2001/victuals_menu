@@ -1,0 +1,115 @@
+<!-- #------ INSTANT NATIVE EN / FR TRANSLATOR (ADMIN FIELDS + STATIC UI) ------# -->
+<script>
+(function () {
+    const FR_DICTIONARY = {
+        "Features": "Fonctionnalités",
+        "Pricing": "Tarifs",
+        "Documentation": "Documentation",
+        "Docs": "Docs",
+        "Contact": "Contact",
+        "Get Started": "Commencer",
+        "Start Free Trial": "Essai Gratuit",
+        "View Plans": "Voir les Offres",
+        "Today Overview": "Aperçu du Jour",
+        "Patients": "Patients",
+        "Appointments": "Rendez-vous",
+        "Admissions": "Admissions",
+        "Real-Time OPD, Lab & Pharmacy Sync Active": "Synchronisation Temps Réel OPD, Labo & Pharmacie Active",
+        "Active Beds: 42/50": "Lits Actifs : 42/50",
+        "OPD Consultation": "Consultation Externe",
+        "Lab Blood Panel": "Bilan Sanguin Labo",
+        "Verified & Sent": "Vérifié & Envoyé",
+        "Simple, Transparent Pricing": "Tarification Simple et Transparente",
+        "Choose the plan that fits your hospital. Upgrade or cancel anytime.": "Choisissez l'offre adaptée à votre hôpital. Évoluez ou annulez à tout moment.",
+        "Most Popular": "Plus Populaire",
+        "Choose Plan": "Choisir l'Offre",
+        "Advanced Features Built for Modern Hospitals": "Fonctionnalités Avancées pour les Hôpitaux Modernes",
+        "Everything you need to run operations smoothly and securely": "Tout ce dont vous avez besoin pour gérer vos opérations en toute sécurité",
+        "System Documentation & Workflow Guide": "Documentation Système & Guide des Flux",
+        "Explore how each department operates inside the platform": "Découvrez comment chaque service fonctionne dans la plateforme",
+        "View All Documentation →": "Voir Toute la Documentation →",
+        "Launch Live Software Demo →": "Lancer la Démo Logicielle →",
+        "Open Live Demo →": "Ouvrir la Démo en Direct →",
+        "Go to Live Software Demo →": "Accéder à la Démo Logicielle →",
+        "← Back to Overview": "← Retour à l'Aperçu",
+        "Complete System Documentation & User Manual": "Documentation Complète du Système et Manuel Utilisateur",
+        "Documentation Sections": "Sections de Documentation",
+        "Ready to Explore the Live Software?": "Prêt à Explorer le Logiciel en Direct ?",
+        "Open the interactive hospital login portal and test every department live.": "Ouvrez le portail de connexion hospitalier interactif et testez chaque service en direct.",
+        "Talk to Our Owner": "Parlez à Notre Équipe",
+        "Questions? We're here to help you get started.": "Des questions ? Nous sommes là pour vous accompagner.",
+        "24/7 Support": "Support 24h/24 et 7j/7",
+        "Email": "E-mail",
+        "Phone": "Téléphone",
+        "All rights reserved.": "Tous droits réservés.",
+        "Built for hospitals across Nigeria": "Conçu pour les hôpitaux en Afrique",
+        "Request Subscription": "Demander un Abonnement",
+        "Submit Request": "Envoyer la Demande"
+    };
+
+    const ORIGINAL_TEXT = new Map();
+
+    function scanStaticNodes(root) {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (node) {
+                const parent = node.parentElement;
+                if (!parent) return NodeFilter.FILTER_REJECT;
+                if (parent.closest('[data-en]')) return NodeFilter.FILTER_REJECT;
+                const tag = parent.tagName;
+                if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'OPTION') return NodeFilter.FILTER_REJECT;
+                if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+                return NodeFilter.FILTER_ACCEPT;
+            }
+        });
+        let n;
+        while ((n = walker.nextNode())) {
+            if (!ORIGINAL_TEXT.has(n)) {
+                ORIGINAL_TEXT.set(n, n.nodeValue);
+            }
+        }
+    }
+
+    window.switchDocLanguage = function (lang) {
+        localStorage.setItem('corex_doc_lang', lang);
+
+        document.querySelectorAll('[data-en]').forEach(function (el) {
+            const enVal = el.getAttribute('data-en') || '';
+            const frVal = (el.getAttribute('data-fr') || '').trim();
+            el.textContent = (lang === 'fr' && frVal) ? frVal : enVal;
+        });
+
+           scanStaticNodes(document.body);
+        ORIGINAL_TEXT.forEach(function (orig, node) {
+            let updated = orig;
+            const trimmed = orig.trim();
+            if (lang === 'fr') {
+                if (FR_DICTIONARY[trimmed]) {
+                    updated = updated.replace(trimmed, FR_DICTIONARY[trimmed]);
+                }
+                if (updated.includes('₦')) {
+                    updated = updated.replace(/₦/g, 'FCFA ');
+                }
+            }
+            node.nodeValue = updated;
+        });
+
+
+        const searchBox = document.getElementById('fdocSearchInput');
+        if (searchBox) {
+            searchBox.placeholder = (lang === 'fr')
+                ? "Rechercher dans la documentation..."
+                : "Search documentation...";
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        scanStaticNodes(document.body);
+        const saved = localStorage.getItem('corex_doc_lang') || 'en';
+        const sel = document.getElementById('hmsLangSwitcher');
+        if (sel) sel.value = saved;
+        if (saved === 'fr') {
+            window.switchDocLanguage('fr');
+        }
+    });
+})();
+</script>

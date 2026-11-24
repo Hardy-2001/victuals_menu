@@ -1,5 +1,5 @@
-{% load static %}
-{% load humanize %}
+<!-- #------ LANDING HTML SECTION 1 OF 4: HEAD, NAVBAR & HERO (EN + FR) ------# -->
+{% load static humanize %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,9 +8,6 @@
     <title>{{ tenant.brand_name|default:"Bluecare HMS" }} — Hospital Management Software</title>
     <link rel="stylesheet" href="{% static 'documentation_hms/css/landing.css' %}">
     <style>
-        /* Hide Google Translate top iframe bar & branding */
-        .goog-te-banner-frame.skiptranslate, .goog-te-gadget-icon, #goog-gt-tt { display: none !important; }
-        body { top: 0 !important; }
         .doc-nav-actions { display: flex; align-items: center; gap: 10px; }
         .doc-lang-select {
             appearance: none;
@@ -33,57 +30,48 @@
     </style>
 </head>
 <body>
-
-    <!-- Hidden Google Translate Mount -->
-    <div id="google_translate_element" style="display:none;"></div>
-
     <!-- TOP NAVBAR -->
     <header class="doc-navbar">
         <div class="doc-container doc-nav-inner">
-            <a href="#" class="doc-brand">
+            <a href="/" class="doc-brand">
                 {% if landing_config and landing_config.brand_logo %}
                     <img src="{{ landing_config.brand_logo.url }}" alt="{{ tenant.brand_name }}">
                 {% else %}
-                    <span class="doc-brand-icon"><i class="fa-solid fa-plus"></i></span>
+                    <span class="doc-brand-icon">+</span>
                 {% endif %}
                 <span>{{ tenant.brand_name|default:"Bluecare HMS" }}</span>
             </a>
-
             <nav class="doc-nav-links">
                 <a href="#features">Features</a>
                 <a href="#pricing">Pricing</a>
-                <a href="#documentation">Documentation</a>
+                <a href="/documentation/">Documentation</a>
                 <a href="#contact">Contact</a>
             </nav>
-
             <div class="doc-nav-actions">
-                <select id="hmsLangSwitcher" class="doc-lang-select notranslate" aria-label="Select Language" onchange="switchSiteLanguage(this.value)">
-                    <option value="en">EN &bull; English</option>
-                    <option value="fr">FR &bull; Fran&ccedil;ais</option>
+                <select id="hmsLangSwitcher" class="doc-lang-select" style="color:#0f172a;background-color:#f8fafc;" aria-label="Select Language" onchange="switchDocLanguage(this.value)">
+                    <option value="en" style="color:#0f172a;background:#ffffff;" selected>EN &bull; English</option>
+                    <option value="fr" style="color:#0f172a;background:#ffffff;">FR &bull; Fran&ccedil;ais</option>
                 </select>
                 <button type="button" onclick="openPlanInquiryModal('Free Trial / Demo')" class="doc-btn-nav">Get Started</button>
             </div>
         </div>
     </header>
-
     {% if inquiry_success %}
     <div style="background:#dcfce7;color:#15803d;text-align:center;padding:12px;font-weight:700;font-size:14px;border-bottom:1px solid #86efac;">
         Thank you! Your subscription request has been received. Our team will reach out shortly.
     </div>
     {% endif %}
-
     <!-- HERO SECTION -->
     <section class="doc-hero">
         <div class="doc-container doc-hero-grid">
             <div>
-                <h1>{{ landing_config.hero_headline|default:"Run Your Whole Hospital From One System" }}</h1>
-                <p>{{ landing_config.hero_subtext|default:"Manage patients, doctors, nurses, pharmacy, lab, billing, and appointments in one clean platform." }}</p>
+                <h1 data-en="{{ landing_config.hero_headline|default:'Run Your Whole Hospital From One System' }}" data-fr="{{ landing_config.hero_headline_fr }}">{{ landing_config.hero_headline|default:"Run Your Whole Hospital From One System" }}</h1>
+                <p data-en="{{ landing_config.hero_subtext|default:'Manage patients, doctors, nurses, pharmacy, lab, billing, and appointments in one clean platform.' }}" data-fr="{{ landing_config.hero_subtext_fr }}">{{ landing_config.hero_subtext|default:"Manage patients, doctors, nurses, pharmacy, lab, billing, and appointments in one clean platform." }}</p>
                 <div class="doc-hero-actions">
                     <button type="button" onclick="openPlanInquiryModal('Free Trial')" class="doc-btn-primary">Start Free Trial</button>
                     <a href="#pricing" class="doc-btn-outline">View Plans</a>
                 </div>
             </div>
-
             <!-- FLOATING DASHBOARD PREVIEW CARD -->
             <div class="doc-preview-card">
                 <div>
@@ -94,7 +82,7 @@
                         <div class="doc-kpi-box"><small>Admissions</small><strong>6</strong></div>
                     </div>
                     <div class="doc-chart-box">
-                        <i class="fa-solid fa-chart-line"></i> Real-Time OPD, Lab &amp; Pharmacy Sync Active
+                        Real-Time OPD, Lab &amp; Pharmacy Sync Active
                     </div>
                 </div>
                 <div class="doc-side-panel">
@@ -106,7 +94,7 @@
             </div>
         </div>
     </section>
-
+<!-- #------ LANDING HTML SECTION 2 OF 4: PRICING & ADVANCED FEATURES (EN + FR) ------# -->
     <!-- SIMPLE, TRANSPARENT PRICING -->
     <section id="pricing" class="doc-section">
         <div class="doc-container">
@@ -114,25 +102,24 @@
                 <h2>Simple, Transparent Pricing</h2>
                 <p>Choose the plan that fits your hospital. Upgrade or cancel anytime.</p>
             </div>
-
             <div class="doc-pricing-grid">
                 {% for plan in plans %}
                 <div class="doc-plan-card {% if plan.is_most_popular %}popular{% endif %}">
                     {% if plan.is_most_popular %}
                     <span class="doc-popular-badge">Most Popular</span>
                     {% endif %}
-                    <div class="doc-plan-title">{{ plan.plan_name }}</div>
+                    <div class="doc-plan-title" data-en="{{ plan.plan_name }}" data-fr="{{ plan.plan_name_fr }}">{{ plan.plan_name }}</div>
                     <div class="doc-plan-price">&#8358;{{ plan.monthly_price|floatformat:0|intcomma }}<span>/month</span></div>
                     <ul class="doc-plan-features">
-                        {% for feat in plan.get_features_list %}
-                        <li><i class="fa-solid fa-check"></i> <span>{{ feat }}</span></li>
+                        {% for pair in plan.get_features_pairs %}
+                        <li><i class="fa-solid fa-check"></i> <span data-en="{{ pair.en }}" data-fr="{{ pair.fr }}">{{ pair.en }}</span></li>
                         {% endfor %}
                     </ul>
                     <button type="button" onclick="openPlanInquiryModal('{{ plan.plan_name|escapejs }}')" class="doc-plan-btn">Choose Plan</button>
                 </div>
                 {% empty %}
                 <div class="doc-plan-card" style="grid-column:1/-1;text-align:center;">
-                    <p style="color:#64748b;">Add your subscription plans in Django Admin under <strong>Landing Page Visual Decks</strong> to display pricing tiers here.</p>
+                    <p style="color:#64748b;">Add your subscription plans in Django Admin under Landing Page Visual Decks to display pricing tiers here.</p>
                 </div>
                 {% endfor %}
             </div>
@@ -145,7 +132,6 @@
                 <h2>Advanced Features Built for Modern Hospitals</h2>
                 <p>Everything you need to run operations smoothly and securely</p>
             </div>
-
             <div class="doc-features-grid">
                 {% for feat in features %}
                 <div class="doc-feature-card">
@@ -162,32 +148,30 @@
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
                         {% endif %}
                     </div>
-                    <h3>{{ feat.feature_title }}</h3>
-                    <p>{{ feat.feature_description }}</p>
+                    <h3 data-en="{{ feat.feature_title }}" data-fr="{{ feat.feature_title_fr }}">{{ feat.feature_title }}</h3>
+                    <p data-en="{{ feat.feature_description }}" data-fr="{{ feat.feature_description_fr }}">{{ feat.feature_description }}</p>
                 </div>
                 {% empty %}
                 <div class="doc-feature-card" style="grid-column:1/-1;">
-                    <p>Add your hospital feature pillars in Django Admin under <strong>Landing Page Visual Decks</strong>.</p>
+                    <p>Add your hospital feature pillars in Django Admin under Landing Page Visual Decks.</p>
                 </div>
                 {% endfor %}
             </div>
         </div>
     </section>
-
-    <!-- SOFTWARE DOCUMENTATION & SCREENSHOTS -->
-    {% if docs %}
+<!-- #------ LANDING HTML SECTION 3 OF 4: DOCUMENTATION + VIEW ALL / LIVE DEMO + CONTACT (EN + FR) ------# -->
+    <!-- SOFTWARE DOCUMENTATION & SCREENSHOTS + VIEW ALL / LIVE DEMO CTA -->
     <section id="documentation" class="doc-section">
         <div class="doc-container">
             <div class="doc-sec-head">
                 <h2>System Documentation &amp; Workflow Guide</h2>
                 <p>Explore how each department operates inside the platform</p>
             </div>
-
-            {% for doc in docs %}
+    {% for doc in docs|slice:":5" %}
             <div class="doc-guide-card">
                 <div>
-                    <h3>{{ doc.section_title }}</h3>
-                    <p>{{ doc.guide_body }}</p>
+                    <h3 data-en="{{ doc.section_title }}" data-fr="{{ doc.section_title_fr }}">{{ doc.section_title }}</h3>
+                    <p data-en="{{ doc.guide_body }}" data-fr="{{ doc.guide_body_fr }}">{{ doc.guide_body }}</p>
                 </div>
                 {% if doc.screenshot_image %}
                 <div>
@@ -196,64 +180,57 @@
                 {% endif %}
             </div>
             {% endfor %}
+            <div style="margin-top: 28px; display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <a href="/documentation/" style="background: #0b1444; color: #ffffff; text-decoration: none; padding: 13px 24px; border-radius: 11px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 6px 18px rgba(11,20,68,0.18);">
+                    View All Documentation &rarr;
+                </a>
+                {% if landing_config.live_demo_url %}
+                <a href="{{ landing_config.live_demo_url }}" target="_blank" rel="noopener" style="background: #0d9488; color: #ffffff; text-decoration: none; padding: 13px 24px; border-radius: 11px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 6px 18px rgba(13,148,136,0.28);">
+                    Launch Live Software Demo &rarr;
+                </a>
+                {% endif %}
+            </div>
         </div>
     </section>
-    {% endif %}
-
-        <!-- TALK TO OUR OWNER BANNER & CONTACT BAR -->
+    <!-- TALK TO OUR OWNER BANNER & CONTACT BAR -->
     <section id="contact" class="doc-section" style="padding-bottom: 20px;">
         <div class="doc-container">
             <div class="doc-owner-banner">
-                <h2>{{ landing_config.owner_pitch_heading|default:"Talk to Our Owner" }}</h2>
-                <p>{{ landing_config.owner_pitch_subtext|default:"Questions? We're here to help you get started." }}</p>
+                <h2 data-en="{{ landing_config.owner_pitch_heading|default:'Talk to Our Owner' }}" data-fr="{{ landing_config.owner_pitch_heading_fr }}">{{ landing_config.owner_pitch_heading|default:"Talk to Our Owner" }}</h2>
+                <p data-en="{{ landing_config.owner_pitch_subtext|default:'Questions? We are here to help you get started.' }}" data-fr="{{ landing_config.owner_pitch_subtext_fr }}">{{ landing_config.owner_pitch_subtext|default:"Questions? We're here to help you get started." }}</p>
             </div>
-
             <div class="doc-contact-strip">
                 <div class="doc-contact-item">
                     <h4>Why Choose {{ tenant.brand_name|default:"Us" }}</h4>
-                    <p>{{ landing_config.why_choose_us_text|default:"HIPAA-grade data security and daily backups." }}</p>
+                    <p data-en="{{ landing_config.why_choose_us_text|default:'HIPAA-grade data security and daily backups.' }}" data-fr="{{ landing_config.why_choose_us_text_fr }}">{{ landing_config.why_choose_us_text|default:"HIPAA-grade data security and daily backups." }}</p>
                 </div>
-
                 <div class="doc-contact-item">
                     <h4>24/7 Support</h4>
-                    <p>{{ landing_config.support_hours_text|default:"Dedicated support line, active 24/7." }}</p>
+                    <p data-en="{{ landing_config.support_hours_text|default:'Dedicated support line, active 24/7.' }}" data-fr="{{ landing_config.support_hours_text_fr }}">{{ landing_config.support_hours_text|default:"Dedicated support line, active 24/7." }}</p>
                 </div>
-
                 <div class="doc-contact-item">
-                    <h4>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                        WhatsApp
-                    </h4>
-                    <a href="https://wa.me/{{ wa_digits }}" target="_blank">{{ landing_config.contact_whatsapp|default:"+234 801 234 5678" }}</a>
+                    <h4>WhatsApp</h4>
+                    <a href="https://wa.me{{ wa_digits }}" target="_blank">{{ landing_config.contact_whatsapp|default:"+234 801 234 5678" }}</a>
                 </div>
-
                 <div class="doc-contact-item">
-                    <h4>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                        Email
-                    </h4>
+                    <h4>Email</h4>
                     <a href="mailto:{{ landing_config.contact_email|default:'support@bluecare.org' }}">{{ landing_config.contact_email|default:"support@bluecare.org" }}</a>
                 </div>
-
                 <div class="doc-contact-item">
-                    <h4>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0b1942" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                        Phone
-                    </h4>
+                    <h4>Phone</h4>
                     <a href="tel:{{ landing_config.contact_phone|default:'+2349015550192' }}">{{ landing_config.contact_phone|default:"+234 901 555 0192" }}</a>
                 </div>
             </div>
-
             <!-- MULTI-CLIENT TESTIMONIALS GRID -->
             {% if testimonials %}
             <div class="doc-testimonials-grid">
                 {% for item in testimonials %}
                 <div class="doc-testimonial-card">
-                    <p>"{{ item.quote_text }}"</p>
+                    <p data-en="{{ item.quote_text }}" data-fr="{{ item.quote_text_fr }}">"{{ item.quote_text }}"</p>
                     <div>
                         <div class="doc-testimonial-author">— {{ item.author_name }}</div>
                         {% if item.hospital_location %}
-                        <div class="doc-testimonial-loc">{{ item.hospital_location }}</div>
+                        <div class="doc-testimonial-loc" data-en="{{ item.hospital_location }}" data-fr="{{ item.hospital_location_fr }}">{{ item.hospital_location }}</div>
                         {% endif %}
                     </div>
                 </div>
@@ -262,8 +239,7 @@
             {% endif %}
         </div>
     </section>
-
-
+<!-- #------ LANDING HTML SECTION 4 OF 4: FOOTER, SUBSCRIPTION MODAL & LANGUAGE INCLUDE ------# -->
     <!-- FOOTER -->
     <footer class="doc-footer">
         <div class="doc-container doc-footer-inner">
@@ -271,13 +247,12 @@
             <div class="doc-footer-links">
                 <a href="#features">Features</a>
                 <a href="#pricing">Pricing</a>
-                <a href="#documentation">Docs</a>
+<a href="/documentation/">Docs</a>
                 <a href="#contact">Contact</a>
             </div>
             <div>Built for hospitals across Nigeria</div>
         </div>
     </footer>
-
     <!-- SUBSCRIPTION / DEMO REQUEST MODAL -->
     <div id="planInquiryModal" class="doc-modal-backdrop" onclick="if(event.target===this)closePlanInquiryModal();">
         <div class="doc-modal-box">
@@ -296,10 +271,10 @@
             </form>
         </div>
     </div>
-
     <script>
         function openPlanInquiryModal(planName) {
-            document.getElementById('modalPlanHeading').textContent = 'Get Started — ' + planName;
+            const isFr = (localStorage.getItem('corex_doc_lang') === 'fr');
+            document.getElementById('modalPlanHeading').textContent = (isFr ? 'Commencer — ' : 'Get Started — ') + planName;
             document.getElementById('modalSelectedPlanInput').value = planName;
             document.getElementById('planInquiryModal').style.display = 'flex';
         }
@@ -307,45 +282,6 @@
             document.getElementById('planInquiryModal').style.display = 'none';
         }
     </script>
-
-    <!-- #------ HMS.COREX.NG STANDALONE EN / FR TRANSLATOR ------# -->
-    <script>
-        function googleTranslateElementInit() {
-            new google.translate.TranslateElement({
-                pageLanguage: 'en',
-                includedLanguages: 'en,fr',
-                autoDisplay: false
-            }, 'google_translate_element');
-        }
-        function applyGoogleLang(lang) {
-            const combo = document.querySelector('.goog-te-combo');
-            if (combo) {
-                combo.value = lang;
-                combo.dispatchEvent(new Event('change'));
-                return true;
-            }
-            return false;
-        }
-        function switchSiteLanguage(lang) {
-            localStorage.setItem('hms_landing_lang', lang);
-            document.cookie = 'googtrans=/en/' + lang + '; path=/';
-            if (!applyGoogleLang(lang)) {
-                let tries = 0;
-                const timer = setInterval(function () {
-                    tries++;
-                    if (applyGoogleLang(lang) || tries > 15) clearInterval(timer);
-                }, 200);
-            }
-        }
-        document.addEventListener('DOMContentLoaded', function () {
-            const saved = localStorage.getItem('hms_landing_lang') || 'en';
-            const sel = document.getElementById('hmsLangSwitcher');
-            if (sel) sel.value = saved;
-            if (saved === 'fr') {
-                switchSiteLanguage('fr');
-            }
-        });
-    </script>
-    <script src="https://google.com"></script>
+    {% include 'documentation_hms/_lang_script.html' %}
 </body>
 </html>

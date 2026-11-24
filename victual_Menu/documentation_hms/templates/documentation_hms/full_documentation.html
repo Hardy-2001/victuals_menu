@@ -1,0 +1,212 @@
+<!-- #------ FULL DOC MOBILE-FRIENDLY SECTION 1 OF 3: HEAD & RESPONSIVE CSS ------# -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Documentation | {{ tenant.brand_name|default:"Corex HMS" }}</title>
+    <link rel="stylesheet" href="{% static 'documentation_hms/css/landing.css' %}">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { max-width: 100%; overflow-x: hidden; margin: 0; padding: 0; }
+        .doc-container { width: 100%; max-width: 1180px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+        .doc-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+        .doc-brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; }
+        .doc-brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+        .doc-nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .doc-lang-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 9px center;
+            color: #0f172a;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 7px 26px 7px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            outline: none;
+        }
+        .fdoc-hero { background: linear-gradient(135deg, #0b1444 0%, #0f172a 100%); color: #ffffff; padding: 36px 0 32px; }
+        .fdoc-hero h1 { font-size: clamp(22px, 5.5vw, 36px); font-weight: 900; margin: 0 0 10px; line-height: 1.22; word-wrap: break-word; }
+        .fdoc-hero p { color: #cbd5e1; font-size: 14px; max-width: 660px; margin: 0 0 18px; line-height: 1.58; }
+        .fdoc-hero-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .fdoc-demo-btn { background: #0d9488; color: #ffffff; text-decoration: none; padding: 11px 18px; border-radius: 10px; font-weight: 800; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 18px rgba(13,148,136,0.35); }
+        .fdoc-demo-btn:hover { background: #0f766e; }
+        .fdoc-back-btn { background: rgba(255,255,255,0.1); color: #ffffff; border: 1px solid rgba(255,255,255,0.22); text-decoration: none; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; }
+        .fdoc-search-wrap { margin-top: 18px; width: 100%; max-width: 520px; }
+        .fdoc-search-input { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #ffffff; font-size: 14px; outline: none; }
+        .fdoc-search-input::placeholder { color: #94a3b8; }
+        .fdoc-search-input:focus { border-color: #14b8a6; background: rgba(255,255,255,0.13); }
+        .fdoc-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; padding: 28px 16px 56px; align-items: start; }
+        .fdoc-toc { position: sticky; top: 82px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; box-shadow: 0 4px 16px rgba(15,23,42,0.04); }
+        .fdoc-toc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+        .fdoc-toc-title { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin: 0; }
+        .fdoc-toc-close { display: none; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24); border-radius: 8px; width: 28px; height: 28px; font-size: 18px; font-weight: 700; color: #ffffff; cursor: pointer; line-height: 1; }
+        .fdoc-toc-list { display: flex; flex-direction: column; gap: 6px; }
+        .fdoc-toc a.fdoc-nav-item { display: flex; align-items: flex-start; gap: 9px; padding: 9px 10px; border-radius: 10px; border: 1px solid transparent; color: #1e293b; text-decoration: none; font-size: 12.5px; font-weight: 700; line-height: 1.35; transition: all 0.16s ease; }
+        .fdoc-toc a.fdoc-nav-item:hover, .fdoc-toc a.fdoc-nav-item.active { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
+        .fdoc-nav-num { flex-shrink: 0; background: #e2e8f0; color: #334155; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 6px; margin-top: 1px; }
+        .fdoc-toc a.fdoc-nav-item:hover .fdoc-nav-num, .fdoc-toc a.fdoc-nav-item.active .fdoc-nav-num { background: #0d9488; color: #ffffff; }
+        .fdoc-drawer-footer { display: none; margin-top: auto; padding: 12px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+        .fdoc-article { background: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid #0d9488; border-radius: 14px; padding: 20px 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(15,23,42,0.03); min-width: 0; }
+        .fdoc-badge { display: inline-block; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; margin-bottom: 8px; text-transform: uppercase; }
+        .fdoc-article h2 { font-size: clamp(16px, 4.2vw, 19px); font-weight: 800; color: #0f172a; margin: 0 0 8px; line-height: 1.3; word-wrap: break-word; }
+        .fdoc-article p { font-size: 13.5px; color: #475569; line-height: 1.65; margin: 0 0 10px; white-space: pre-line; word-wrap: break-word; }
+        .fdoc-shot { width: 100%; max-height: 360px; object-fit: contain; border-radius: 10px; border: 1px solid #e2e8f0; margin-top: 12px; background: #f8fafc; }
+        .fdoc-cta-banner { background: #0b1444; color: #ffffff; border-radius: 14px; padding: 22px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 22px; }
+        .fdoc-mobile-toc-btn { display: none; align-items: center; gap: 8px; background: #0b1444; color: #ffffff; border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(11,20,68,0.16); }
+        .fdoc-drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(2px); z-index: 998; }
+        .fdoc-drawer-backdrop.open { display: block; }
+        @media (max-width: 860px) {
+            .doc-nav-links, .doc-btn-nav { display: none !important; }
+            .fdoc-layout { grid-template-columns: minmax(0, 1fr); padding-top: 18px; }
+            .fdoc-mobile-toc-btn { display: inline-flex; }
+            .fdoc-toc-close { display: inline-flex; align-items: center; justify-content: center; }
+            .fdoc-drawer-footer { display: block; }
+            .fdoc-toc { position: fixed; top: 0; left: 0; bottom: 0; width: 245px; max-width: 72vw; z-index: 999; padding: 0; border: none; border-radius: 0 16px 16px 0; display: flex; flex-direction: column; overflow: hidden; transform: translateX(-105%); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 6px 0 24px rgba(15, 23, 42, 0.25); }
+            .fdoc-toc.open { transform: translateX(0); }
+            .fdoc-toc-header { background: linear-gradient(135deg, #0b1444 0%, #0f172a 100%); padding: 14px; margin-bottom: 0; border-bottom: none; }
+            .fdoc-toc-title { color: #ffffff; font-size: 11.5px; }
+            .fdoc-toc-list { padding: 10px; overflow-y: auto; flex: 1; }
+            .fdoc-toc a.fdoc-nav-item { background: #f8fafc; border-color: #e2e8f0; padding: 9px 10px; font-size: 12px; }
+        }
+    </style>
+</head>
+<!-- #------ FULL DOC MOBILE-FRIENDLY SECTION 2 OF 3: NAVBAR, HERO & COMPACT DRAWER ------# -->
+<body style="background:#f8fafc;">
+    <!-- TOP NAVBAR -->
+    <header class="doc-navbar">
+        <div class="doc-container doc-nav-inner">
+            <a href="/" class="doc-brand">
+                {% if landing_config and landing_config.brand_logo %}
+                    <img src="{{ landing_config.brand_logo.url }}" alt="{{ tenant.brand_name }}">
+                {% else %}
+                    <span class="doc-brand-icon">+</span>
+                {% endif %}
+                <span>{{ tenant.brand_name|default:"Corex HMS" }}</span>
+            </a>
+            <nav class="doc-nav-links">
+                <a href="/#features">Features</a>
+                <a href="/#pricing">Pricing</a>
+                <a href="/#contact">Contact</a>
+            </nav>
+            <div class="doc-nav-actions">
+                <select id="hmsLangSwitcher" class="doc-lang-select" style="color:#0f172a;background-color:#f8fafc;" aria-label="Select Language" onchange="switchDocLanguage(this.value)">
+                    <option value="en" style="color:#0f172a;background:#ffffff;" selected>EN &bull; English</option>
+                    <option value="fr" style="color:#0f172a;background:#ffffff;">FR &bull; Fran&ccedil;ais</option>
+                </select>
+                {% if landing_config.live_demo_url %}
+                <a href="{{ landing_config.live_demo_url }}" target="_blank" rel="noopener" class="doc-btn-nav" style="text-decoration:none;">Open Live Demo &rarr;</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+    <!-- HERO HEADER -->
+    <section class="fdoc-hero">
+        <div class="doc-container">
+            <h1>Complete System Documentation &amp; User Manual</h1>
+            <p data-en="Step-by-step operational guides and workflow documentation for {{ tenant.brand_name|default:'Corex HMS' }}." data-fr="Guides opérationnels étape par étape et documentation des flux de travail pour {{ tenant.brand_name|default:'Corex HMS' }}.">Step-by-step operational guides and workflow documentation for {{ tenant.brand_name|default:"Corex HMS" }}.</p>
+            <div class="fdoc-hero-bar">
+                {% if landing_config.live_demo_url %}
+                <a href="{{ landing_config.live_demo_url }}" target="_blank" rel="noopener" class="fdoc-demo-btn">
+                    Launch Live Software Demo &rarr;
+                </a>
+                {% endif %}
+                <a href="/" class="fdoc-back-btn">&larr; Back to Overview</a>
+            </div>
+            <div class="fdoc-search-wrap">
+                <input type="text" id="fdocSearchInput" class="fdoc-search-input" onkeyup="filterDocArticles()" placeholder="Search documentation...">
+            </div>
+        </div>
+    </section>
+    <!-- MOBILE DRAWER BACKDROP -->
+    <div id="fdocDrawerBackdrop" class="fdoc-drawer-backdrop" onclick="toggleDocDrawer(false)"></div>
+    <!-- MAIN DOCUMENTATION CONTENT (100% FROM DJANGO ADMIN EN + FR) -->
+    <div class="doc-container fdoc-layout">
+        <!-- LEFT TABLE OF CONTENTS (DESKTOP STICKY / COMPACT MOBILE SLIDE DRAWER) -->
+        <aside id="fdocSidebarDrawer" class="fdoc-toc">
+            <div class="fdoc-toc-header">
+                <div class="fdoc-toc-title">Documentation Sections</div>
+                <button type="button" class="fdoc-toc-close" onclick="toggleDocDrawer(false)" aria-label="Close Sections">&times;</button>
+            </div>
+            <div class="fdoc-toc-list">
+                {% for d in docs %}
+                <a href="#admin-doc-{{ d.id }}" class="fdoc-nav-item" onclick="toggleDocDrawer(false)">
+                    <span class="fdoc-nav-num">{{ forloop.counter|stringformat:"02d" }}</span>
+                    <span data-en="{{ d.section_title }}" data-fr="{{ d.section_title_fr }}">{{ d.section_title }}</span>
+                </a>
+                {% empty %}
+                <span style="font-size:12.5px;color:#64748b;">No sections added yet.</span>
+                {% endfor %}
+            </div>
+            {% if landing_config.live_demo_url %}
+            <div class="fdoc-drawer-footer">
+                <a href="{{ landing_config.live_demo_url }}" target="_blank" rel="noopener" class="fdoc-demo-btn" style="width:100%;justify-content:center;padding:10px 12px;font-size:12.5px;">
+                    Launch Live Demo &rarr;
+                </a>
+            </div>
+            {% endif %}
+        </aside>
+<!-- #------ FULL DOC MOBILE-FRIENDLY SECTION 3 OF 3: ARTICLES, LIVE DEMO BANNER & SCRIPTS ------# -->
+        <!-- RIGHT DOCUMENTATION ARTICLES -->
+        <main id="fdocArticlesContainer">
+            <!-- MOBILE SLIDE-OUT TRIGGER BUTTON -->
+            <button type="button" class="fdoc-mobile-toc-btn" onclick="toggleDocDrawer(true)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                <span>Documentation Sections</span>
+            </button>
+            {% for d in docs %}
+            <article id="admin-doc-{{ d.id }}" class="fdoc-article">
+                <span class="fdoc-badge">Guide {{ forloop.counter }}</span>
+                <h2 data-en="{{ d.section_title }}" data-fr="{{ d.section_title_fr }}">{{ d.section_title }}</h2>
+                <p data-en="{{ d.guide_body }}" data-fr="{{ d.guide_body_fr }}">{{ d.guide_body }}</p>
+                {% if d.screenshot_image %}
+                <img src="{{ d.screenshot_image.url }}" alt="{{ d.section_title }}" class="fdoc-shot">
+                {% endif %}
+            </article>
+            {% empty %}
+            <div class="fdoc-article">
+                <h2>Documentation Coming Soon</h2>
+                <p>Add documentation sections from the Admin Panel under <strong>Landing Page Visual Decks</strong> and they will appear here automatically.</p>
+            </div>
+            {% endfor %}
+            <!-- LIVE DEMO CTA BANNER -->
+            <div class="fdoc-cta-banner">
+                <div>
+                    <h3 style="margin:0 0 6px;font-size:18px;font-weight:900;">Ready to Explore the Live Software?</h3>
+                    <p style="margin:0;color:#cbd5e1;font-size:13px;">Open the interactive hospital login portal and test every department live.</p>
+                </div>
+                {% if landing_config.live_demo_url %}
+                <a href="{{ landing_config.live_demo_url }}" target="_blank" rel="noopener" class="fdoc-demo-btn">
+                    Go to Live Software Demo &rarr;
+                </a>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+    <script>
+    function filterDocArticles() {
+        const q = (document.getElementById('fdocSearchInput').value || '').toLowerCase().trim();
+        document.querySelectorAll('#fdocArticlesContainer .fdoc-article').forEach(function (art) {
+            const text = art.textContent.toLowerCase();
+            art.style.display = (!q || text.includes(q)) ? 'block' : 'none';
+        });
+    }
+    function toggleDocDrawer(open) {
+        const drawer = document.getElementById('fdocSidebarDrawer');
+        const backdrop = document.getElementById('fdocDrawerBackdrop');
+        if (!drawer || !backdrop) return;
+        if (open) {
+            drawer.classList.add('open');
+            backdrop.classList.add('open');
+        } else {
+            drawer.classList.remove('open');
+            backdrop.classList.remove('open');
+        }
+    }
+    </script>
+    {% include 'documentation_hms/_lang_script.html' %}
+</body>
+</html>

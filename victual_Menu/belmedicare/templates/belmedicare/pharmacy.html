@@ -327,38 +327,41 @@
         document.getElementById('hms-pharm-grand-total-display').textContent = '₦' + grandTotal.toLocaleString();
     }
 
-    // 6. Clean Isolated Print Receipt / Dosage Label
+       // 6. Clean Isolated Print Receipt / Dosage Label (EN / FR + FCFA)
     function printPharmacyDispensingReceipt() {
-        const patientName = document.getElementById('dispense-patient-name').value || 'Walk-In Customer';
+        const isFr = (localStorage.getItem('corex_hms_lang') === 'fr');
+        const currPrefix = isFr ? 'FCFA ' : '₦';
+        const patientName = document.getElementById('dispense-patient-name').value || (isFr ? 'Client Sans Ordonnance' : 'Walk-In Customer');
         const folderId = document.getElementById('dispense-folder-id').value || 'OTC';
         const doctorName = document.getElementById('dispense-doctor-name').value || 'N/A';
         const grandTotal = document.getElementById('hms-pharm-grand-total-display').textContent;
 
         let rowsHTML = '';
         document.querySelectorAll('#hms-pharm-drugs-tbody tr').forEach(row => {
-            const dName = row.querySelector('.row-drug-name-input').value || 'Medication';
+            const dName = row.querySelector('.row-drug-name-input').value || (isFr ? 'Médicament' : 'Medication');
             const uPrice = row.querySelector('.row-unit-price-text').textContent;
             const qty = row.querySelector('.row-qty-input').value;
             const sub = row.querySelector('.row-subtotal-text').textContent;
-            rowsHTML += `<tr><td style="padding:8px;border:1px solid #cbd5e1;">${dName}</td><td style="padding:8px;border:1px solid #cbd5e1;">₦${uPrice}</td><td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${qty}</td><td style="padding:8px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">₦${sub}</td></tr>`;
+            rowsHTML += `<tr><td style="padding:8px;border:1px solid #cbd5e1;">${dName}</td><td style="padding:8px;border:1px solid #cbd5e1;">${currPrefix}${uPrice}</td><td style="padding:8px;border:1px solid #cbd5e1;text-align:center;">${qty}</td><td style="padding:8px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">${currPrefix}${sub}</td></tr>`;
         });
 
         const pWin = window.open('', '_blank', 'width=800,height=700');
         pWin.document.write(`
-            <html><head><title>Pharmacy Receipt - ${patientName}</title>
+            <html><head><title>${isFr ? 'Reçu Pharmacie' : 'Pharmacy Receipt'} - ${patientName}</title>
             <style>body{font-family:'Helvetica Neue',Arial,sans-serif;padding:28px;color:#1e293b;} h2{color:#059669;margin:0 0 4px 0;text-transform:uppercase;} hr{border:none;border-top:2px solid #059669;margin:12px 0;} table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;} th{background:#f8fafc;padding:8px;border:1px solid #cbd5e1;text-align:left;}</style>
             </head><body>
-            <h2>BELMEDICARE PHARMACY DISPENSING RECEIPT</h2>
-            <p style="font-size:12px;color:#64748b;margin:0;">VAT Exempt &bull; Official Dispensary & Dosage Slip</p><hr/>
-            <p style="font-size:13px;"><strong>Patient:</strong> ${patientName} (${folderId}) &nbsp;|&nbsp; <strong>Prescribing Doctor:</strong> ${doctorName}</p>
-            <table><thead><tr><th>Medication</th><th>Unit Price</th><th>Qty</th><th style="text-align:right;">Total</th></tr></thead><tbody>${rowsHTML}</tbody></table>
-            <h3 style="text-align:right;margin-top:16px;">Total Prescription Bill: ${grandTotal}</h3>
+            <h2>{{ hospital_config.hero_title|default:"BELMEDICARE"|escapejs }} — ${isFr ? 'REÇU DE DISPENSATION PHARMACIE' : 'PHARMACY DISPENSING RECEIPT'}</h2>
+            <p style="font-size:12px;color:#64748b;margin:0;">${isFr ? 'Exonéré de TVA &bull; Fiche Officielle de Dispensation &amp; Posologie' : 'VAT Exempt &bull; Official Dispensary &amp; Dosage Slip'}</p><hr/>
+            <p style="font-size:13px;"><strong>${isFr ? 'Patient :' : 'Patient:'}</strong> ${patientName} (${folderId}) &nbsp;|&nbsp; <strong>${isFr ? 'Médecin Prescripteur :' : 'Prescribing Doctor:'}</strong> ${doctorName}</p>
+            <table><thead><tr><th>${isFr ? 'Médicament' : 'Medication'}</th><th>${isFr ? 'Prix Unitaire' : 'Unit Price'}</th><th style="text-align:center;">${isFr ? 'Qté' : 'Qty'}</th><th style="text-align:right;">Total</th></tr></thead><tbody>${rowsHTML}</tbody></table>
+            <h3 style="text-align:right;margin-top:16px;">${isFr ? 'Total Ordonnance :' : 'Total Prescription Bill:'} ${grandTotal}</h3>
             </body></html>
         `);
         pWin.document.close();
         pWin.focus();
         setTimeout(() => { pWin.print(); pWin.close(); }, 350);
     }
+
 
     // 7. Auto-Select First Queue Card on Page Load
     document.addEventListener('DOMContentLoaded', function() {

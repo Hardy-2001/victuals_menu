@@ -1,0 +1,737 @@
+<!-- #------ AUTOMATIC EN / FR HARDCODED UI TRANSLATOR FOR BELMEDICARE SOFTWARE ------# -->
+<script>
+(function () {
+    const HMS_FR_DICT = {
+        /* Sidebar & Masthead */
+        "Dashboard": "Tableau de Bord",
+        "Patients & Care": "Patients & Soins",
+        "Register Patient": "Enregistrer un Patient",
+        "Patient Records": "Dossiers Patients",
+        "Clinical Patients": "Patients Cliniques",
+        "Patient Profiles": "Profils Patients",
+        "Appointments": "Rendez-vous",
+        "Vitals Station": "Poste des Constantes",
+        "Consultations": "Consultations",
+        "Clinical": "Clinique",
+        "Laboratory": "Laboratoire",
+        "Radiography Desk": "Poste Radiographie",
+        "Pharmacy": "Pharmacie",
+        "Ward & ICU Inventory": "Inventaire Salle & Réa",
+        "Pharmacy Inventory": "Inventaire Pharmacie",
+        "Test Inventory": "Inventaire des Analyses",
+        "Radiography Inventory": "Inventaire Radiographie",
+        "Finance & Admin": "Finance & Admin",
+        "Billing Desk": "Caisse & Facturation",
+        "Security Log": "Journal de Sécurité",
+        "Team": "Équipe",
+        "Doctor": "Médecin",
+        "Staff": "Personnel",
+        "Roster, Duty & Attendance": "Planning, Garde & Présence",
+        "Profile": "Profil",
+        "System": "Système",
+        "Staff Accounts": "Comptes Personnel",
+        "Patient Accounts": "Comptes Patients",
+        "WhatsApp Broadcast": "Diffusion WhatsApp",
+        "Log Out": "Déconnexion",
+        "Hospital Management System Overview": "Aperçu du Système de Gestion Hospitalière",
+
+        "PRICE (₦)": "PRIX (FCFA)",
+        "Price (₦)": "Prix (FCFA)",
+        "PRICE (NAIRA) *": "PRIX (FCFA) *",
+        "Price (Naira) *": "Prix (FCFA) *",
+        "Scan Price (₦)": "Prix de l'Examen (FCFA)",
+        "DAILY RATE (₦)": "TARIF JOURNALIER (FCFA)",
+        "Daily Rate (₦)": "Tarif Journalier (FCFA)",
+        "EXPENSE AMOUNT (₦)": "MONTANT DE LA DÉPENSE (FCFA)",
+        "Expense Amount (₦)": "Montant de la Dépense (FCFA)",
+        "COST CHARGE (₦)": "MONTANT FACTURÉ (FCFA)",
+        "Cost Charge (₦)": "Montant Facturé (FCFA)",
+
+                "Billing Breakdown": "Détail de la Facturation",
+        "BILLING BREAKDOWN": "DÉTAIL DE LA FACTURATION",
+        "Subtotal": "Sous-total",
+        "Total Amount to Pay": "Montant Total à Payer",
+        "Print Receipt": "Imprimer le Reçu",
+        "Mark as Paid": "Marquer comme Payé",
+        "Mark as Unpaid": "Marquer comme Impayé",
+        "Official Patient Billing Receipt": "Reçu Officiel de Facturation Patient",
+        "Patient:": "Patient :",
+        "Folder ID:": "N° Dossier :",
+        "Account:": "Compte :",
+        "Date:": "Date :",
+        "Time:": "Heure :",
+        "Status:": "Statut :",
+        "TOTAL DUE": "TOTAL À PAYER",
+        "Thank you for choosing": "Merci d'avoir choisi",
+
+
+
+
+
+        /* Executive & Role Dashboards */
+        "Management Executive Dashboard": "Tableau de Bord Exécutif",
+        "Clinical & Inventory Alerts": "Alertes Cliniques & Inventaire",
+        "CLINICAL & INVENTORY ALERTS": "ALERTES CLINIQUES & INVENTAIRE",
+        "View Lab Reports →": "Voir Rapports Labo →",
+        "View Scan Reports →": "Voir Rapports Imagerie →",
+        "Open Pharmacy Stock →": "Ouvrir Stock Pharmacie →",
+        "Live Staff Duty & Attendance": "Garde & Présence du Personnel en Direct",
+        "LIVE STAFF DUTY & ATTENDANCE": "GARDE & PRÉSENCE DU PERSONNEL EN DIRECT",
+        "Open Weekly Roster →": "Ouvrir Planning Hebdo →",
+        "On Duty Now": "En Service Actuellement",
+        "View active staff →": "Voir personnel actif →",
+        "Expected Today": "Attendus Aujourd'hui",
+        "View today's list →": "Voir liste du jour →",
+        "Late (>30m Grace)": "En Retard (>30m Tolérance)",
+        "View late staff →": "Voir retardataires →",
+        "Absent Today": "Absents Aujourd'hui",
+        "View absent staff →": "Voir absents →",
+        "Executive Revenue & Receivables": "Revenus Exécutifs & Créances",
+        "EXECUTIVE REVENUE & RECEIVABLES": "REVENUS EXÉCUTIFS & CRÉANCES",
+        "Total Revenue (All-Time)": "Revenu Total (Cumulé)",
+        "Cumulative cleared": "Total encaissé cumulé",
+        "Monthly Revenue": "Revenu Mensuel",
+        "This month's cleared total": "Total encaissé ce mois",
+        "Daily Revenue": "Revenu Journalier",
+        "Cleared today at billing": "Encaissé aujourd'hui à la caisse",
+        "Unpaid Debt": "Dettes Impayées",
+        "Pending patient bills →": "Factures patients en attente →",
+        "Departmental Income Breakdown": "Répartition des Revenus par Service",
+        "DEPARTMENTAL INCOME BREAKDOWN": "RÉPARTITION DES REVENUS PAR SERVICE",
+                "Income from Lab": "Revenus du Laboratoire",
+        "Cleared laboratory revenue": "Revenus de laboratoire encaissés",
+        "Income from Scan": "Revenus de Radiographie",
+        "Cleared radiography revenue": "Revenus d'imagerie encaissés",
+        "Income from Pharmacy": "Revenus de la Pharmacie",
+        "Cleared dispensary sales": "Ventes pharmacie encaissées",
+        "Security Expenditure & Operations": "Dépenses de Sécurité & Opérations",
+        "SECURITY EXPENDITURE & OPERATIONS": "DÉPENSES DE SÉCURITÉ & OPÉRATIONS",
+        "Monthly Security Spend": "Dépenses Sécurité Mensuelles",
+        "View security log →": "Voir journal de sécurité →",
+        "Daily Security Spend": "Dépenses Sécurité Journalières",
+        "Today's fuel & expenses": "Carburant & dépenses du jour",
+        "Total Patients": "Total Patients",
+        "Open Patients Registry →": "Ouvrir registre patients →",
+        "Appointments Today": "Rendez-vous Aujourd'hui",
+        "View Today's Schedule →": "Voir planning du jour →",
+        "Incoming Messages Feed": "Fil des Messages Reçus",
+        "INCOMING MESSAGES FEED": "FIL DES MESSAGES REÇUS",
+        "Broadcast Terminal": "Terminal de Diffusion",
+        "BROADCAST TERMINAL": "TERMINAL DE DIFFUSION",
+        "Target Department Channel": "Canal du Service Cible",
+        "TARGET DEPARTMENT CHANNEL": "CANAL DU SERVICE CIBLE",
+        "All Staff • Every Department": "Tout le Personnel • Tous les Services",
+        "Shift Announcement / Alert": "Annonce / Alerte de Garde",
+        "SHIFT ANNOUNCEMENT / ALERT": "ANNONCE / ALERTE DE GARDE",
+                /* Patient Registration & Records */
+        "New Patient Registration": "Nouvel Enregistrement Patient",
+        "Upload Excel File": "Importer Fichier Excel",
+        "SECTION I: PERSONAL IDENTITY": "SECTION I : IDENTITÉ PERSONNELLE",
+        "Section I: Personal Identity": "Section I : Identité Personnelle",
+        "FULL NAME *": "NOM COMPLET *",
+        "Full Name *": "Nom Complet *",
+        "DATE OF BIRTH": "DATE DE NAISSANCE",
+        "Date of Birth": "Date de Naissance",
+        "MARITAL STATUS": "SITUATION MATRIMONIALE",
+        "Marital Status": "Situation Matrimoniale",
+        "BILLING CATEGORY": "CATÉGORIE DE FACTURATION",
+        "Billing Category": "Catégorie de Facturation",
+        "HMO / CORPORATE NAME": "NOM HMO / ENTREPRISE",
+        "HMO / Corporate Name": "Nom HMO / Entreprise",
+        "OCCUPATION": "PROFESSION",
+        "Occupation": "Profession",
+        "RELIGION": "RELIGION",
+        "SECTION II: CONTACT & ADDRESS": "SECTION II : CONTACT & ADRESSE",
+        "Section II: Contact & Address": "Section II : Contact & Adresse",
+        "EMAIL ADDRESS": "ADRESSE E-MAIL",
+        "Email Address": "Adresse E-mail",
+        "STATE OF ORIGIN": "ÉTAT D'ORIGINE",
+        "State of Origin": "État d'Origine",
+        "LGA": "COMMUNE (LGA)",
+        "RESIDENTIAL ADDRESS": "ADRESSE RÉSIDENTIELLE",
+        "Residential Address": "Adresse Résidentielle",
+        "SECTION III: NEXT OF KIN": "SECTION III : PERSONNE À CONTACTER",
+        "Section III: Next of Kin": "Section III : Personne à Contacter",
+        "NEXT OF KIN NAME": "NOM DU PROCHE",
+        "Next of Kin Name": "Nom du Proche",
+        "RELATIONSHIP": "LIEN DE PARENTÉ",
+        "Relationship": "Lien de Parenté",
+        "NEXT OF KIN PHONE": "TÉLÉPHONE DU PROCHE",
+        "Next of Kin Phone": "Téléphone du Proche",
+        "NEXT OF KIN ADDRESS": "ADRESSE DU PROCHE",
+        "Next of Kin Address": "Adresse du Proche",
+        "SECTION IV: CLINICAL SIGNATURES": "SECTION IV : DONNÉES CLINIQUES",
+        "Section IV: Clinical Signatures": "Section IV : Données Cliniques",
+        "BLOOD GROUP": "GROUPE SANGUIN",
+        "Blood Group": "Groupe Sanguin",
+        "GENOTYPE": "GÉNOTYPE",
+        "Genotype": "Génotype",
+        "KNOWN ALLERGIES": "ALLERGIES CONNUES",
+        "Known Allergies": "Allergies Connues",
+        "Recently Registered Patients (Last 3)": "Patients Récemment Enregistrés (3 Derniers)",
+        "Open Patient Records →": "Ouvrir Dossiers Patients →",
+        "FOLDER ID": "N° DOSSIER",
+        "Folder ID": "N° Dossier",
+        "PATIENT IDENTITY": "IDENTITÉ PATIENT",
+        "Patient Identity": "Identité Patient",
+        "AGE / SEX": "ÂGE / SEXE",
+        "Age / Sex": "Âge / Sexe",
+        "CATEGORY": "CATÉGORIE",
+        "Category": "Catégorie",
+        "+ Register Patient": "+ Enregistrer Patient",
+        "View Dossier": "Voir Dossier",
+        "No Phone": "Aucun Téléphone",
+        "Private": "Privé",
+
+        /* Patient Health Profiles */
+        "Patient Health Profiles": "Profils de Santé Patients",
+        "Select any patient below to inspect their daily vitals, trends, lab reports & AI health summary": "Sélectionnez un patient ci-dessous pour consulter ses constantes, tendances, bilans et résumé IA",
+        "View Patient Profile →": "Voir Profil Patient →",
+
+        /* Appointment & Clinic Scheduler */
+        "Appointment & Clinic Scheduler": "Planificateur de Rendez-vous & Clinique",
+        "Calendar & Time Slots": "Calendrier & Créneaux Horaires",
+        "Available Time Slots": "Créneaux Horaires Disponibles",
+        "Book Appointment": "Prendre Rendez-vous",
+        "Patient": "Patient",
+        "Time": "Heure",
+        "Reason": "Motif",
+                /* Diagnostic Laboratory Desk */
+        "Diagnostic Laboratory Desk": "Poste de Laboratoire Diagnostique",
+        "PATIENT FULL NAME": "NOM COMPLET DU PATIENT",
+        "PATIENT FOLDER ID": "N° DOSSIER PATIENT",
+        "Results Capture Sheets": "Fiches de Saisie des Résultats",
+        "SELECT TEST FROM TEST INVENTORY": "SÉLECTIONNER UNE ANALYSE",
+        "RESULT VALUE": "VALEUR DU RÉSULTAT",
+        "UNIT": "UNITÉ",
+        "REFERENCE RANGE": "VALEURS DE RÉFÉRENCE",
+        "STATUS / FLAG": "STATUT / ALERTE",
+        "+ Add Another Test Row": "+ Ajouter une Ligne d'Analyse",
+
+        /* Radiography & Imaging Desk */
+        "Radiography & Imaging Desk": "Poste de Radiographie & Imagerie",
+        "Incoming Radiography Queue": "File d'Attente Radiographie",
+        "No incoming radiography scans in queue right now.": "Aucun examen radiographique en attente pour le moment.",
+        "Radiography Report & Billing Sheet": "Compte-Rendu Radiographie & Facturation",
+        "Ordering Doctor": "Médecin Prescripteur",
+        "Select a patient card": "Sélectionnez un patient",
+        "Ordered Scans & Individual Study Questionnaires": "Examens Commandés & Questionnaires d'Étude",
+        "Each scan has its own Clinical Indication, Technique, Findings, and Impression • Prints on separate pages": "Chaque examen possède sa propre indication, technique, observation et conclusion • Impression sur pages séparées",
+        "EXAMINATION / SCAN PROCEDURE": "EXAMEN / PROCÉDURE D'IMAGERIE",
+        "IMAGING MODALITY": "MODALITÉ D'IMAGERIE",
+        "PRICE (₦)": "PRIX (₦)",
+        "Auto-Fill Protocol": "Remplir Protocole Auto",
+        "CLINICAL INDICATION (FOR THIS SCAN)": "INDICATION CLINIQUE (POUR CET EXAMEN)",
+        "TECHNIQUE & PROTOCOL": "TECHNIQUE & PROTOCOLE",
+
+        /* Pharmacy & Dispensary Desk */
+        "Pharmacy & Dispensary Desk": "Poste Pharmacie & Dispensaire",
+        "Incoming Prescriptions Queue": "File des Ordonnances Entrantes",
+        "Dispensing and Billing Sheet": "Fiche de Dispensation et Facturation",
+        "Prescribed Drugs": "Médicaments Prescrits",
+        "Automated from prescription • Check stock before dispensing": "Synchronisé depuis l'ordonnance • Vérifier le stock avant dispensation",
+        "Drug": "Médicament",
+        "Unit Price": "Prix Unitaire",
+        "Quantity": "Quantité",
+        "Stock": "Stock",
+        "Total": "Total",
+        "+ Add Drug Row for Walk-In OTC": "+ Ajouter Médicament (Vente Libre)",
+        "Total Prescription Bill": "Total Ordonnance",
+        "Dispense and Deduct Stock": "Dispenser et Déduire du Stock",
+        "Print Dispensing Receipt / Dosage Label": "Imprimer Reçu / Étiquette Posologie",
+
+        /* Ward & ICU Inventory */
+        "TOTAL WARDS & ICU UNITS": "TOTAL SALLES & UNITÉS RÉA",
+        "TOTAL BED CAPACITY": "CAPACITÉ TOTALE EN LITS",
+        "WARD / UNIT NAME": "NOM SALLE / UNITÉ",
+        "CLASSIFICATION": "CLASSIFICATION",
+        "DAILY RATE (₦)": "TARIF JOURNALIER (₦)",
+        "BEDS": "LITS",
+        "ACTION": "ACTION",
+
+        /* Drug Stock Inventory */
+        "Drug Stock Inventory Master Control": "Gestion Principale du Stock Pharmacie",
+        "TOTAL ACTIVE DRUGS": "TOTAL MÉDICAMENTS ACTIFS",
+        "Active rows in inventory": "Lignes actives en stock",
+        "LOW STOCK ALERTS": "ALERTES STOCK FAIBLE",
+        "Items below 150 units": "Articles sous 150 unités",
+        "OUT OF STOCK": "RUPTURE DE STOCK",
+        "Requires restock": "Réapprovisionnement requis",
+        "TOTAL STOCK VALUE": "VALEUR TOTALE DU STOCK",
+        "Asset financial assessment": "Évaluation financière du stock",
+        "Filter by Category": "Filtrer par Catégorie",
+        "Filter": "Filtrer",
+        "Pharmaceutical Catalog Registry": "Catalogue Pharmaceutique",
+        "Live Ledger": "Registre en Direct",
+        "Upload Drugs File": "Importer Fichier Médicaments",
+        "DRUG NAME": "NOM DU MÉDICAMENT",
+        "FORM": "FORME",
+        "STRENGTH": "DOSAGE",
+        "PRICE": "PRIX",
+        "Add New Drug": "Ajouter Nouveau Médicament",
+        "Create a new drug stock item record profile.": "Créer une nouvelle fiche de médicament en stock.",
+        "DRUG NAME *": "NOM DU MÉDICAMENT *",
+        "CATEGORY *": "CATÉGORIE *",
+        "DOSAGE FORM": "FORME GALÉNIQUE",
+        "PRICE (₦) *": "PRIX (₦) *",
+        "STOCK QUANTITY *": "QUANTITÉ EN STOCK *",
+        "EXPIRY DATE *": "DATE D'EXPIRATION *",
+        "SUPPLIER NAME": "NOM DU FOURNISSEUR",
+
+        /* Diagnostic Investigation Menu */
+        "Diagnostic Investigation Menu Registry": "Catalogue des Examens Diagnostiques",
+        "TOTAL TESTS": "TOTAL EXAMENS",
+        "LAB TESTS": "ANALYSES LABO",
+        "RADIOLOGY TESTS": "EXAMENS RADIOLOGIE",
+        "TOTAL VALUE": "VALEUR TOTALE",
+        "Filter Registry": "Filtrer le Catalogue",
+        "Tests List": "Liste des Examens",
+        "Active Catalog": "Catalogue Actif",
+        "TEST NAME": "NOM DE L'EXAMEN",
+        "SAMPLE TYPE": "TYPE D'ÉCHANTILLON",
+        "TURNAROUND TIME": "DÉLAI D'EXÉCUTION",
+        "+ Add New Test": "+ Ajouter Nouvel Examen",
+        "Configure a new diagnostic investigation procedure card profile.": "Configurer une nouvelle fiche d'examen diagnostique.",
+        "TEST NAME *": "NOM DE L'EXAMEN *",
+        "SAMPLE TYPE REQUIRED (OPTIONAL)": "TYPE D'ÉCHANTILLON REQUIS (OPTIONNEL)",
+        "PRICE (NAIRA) *": "PRIX (NAIRA) *",
+        "TURNAROUND TIME / REFERENCE RANGE": "DÉLAI / VALEURS DE RÉFÉRENCE",
+        "Save Test": "Enregistrer l'Examen",
+
+        /* Radiography Menu */
+        "Radiography & Imaging Menu Registry": "Catalogue Radiographie & Imagerie",
+        "Manage X-Ray, Ultrasound, CT Scan, MRI, and ECG pricing synced automatically to Doctor Consultation and Billing.": "Gérez les tarifs Radio, Échographie, Scanner, IRM et ECG synchronisés avec la consultation et la caisse.",
+        "Synced with Doctor Consultation & Billing": "Synchronisé avec Consultation & Caisse",
+        "TOTAL SCANS REGISTERED": "TOTAL EXAMENS ENREGISTRÉS",
+        "COMBINED MENU VALUE": "VALEUR TOTALE DU CATALOGUE",
+        "SCAN / PROCEDURE NAME": "NOM DE L'EXAMEN / PROCÉDURE",
+        "+ Add New Scan to Inventory": "+ Ajouter Examen au Catalogue",
+        "Added scans appear immediately in Doctor Consultation → Radiography Investigation.": "Les examens ajoutés apparaissent immédiatement dans Consultation → Examen Radiographique.",
+        "Scan / Investigation Name": "Nom de l'Examen / Exploration",
+        "Scan Price (₦)": "Prix de l'Examen (₦)",
+        "Save Scan": "Enregistrer l'Examen",
+
+
+        /* Nursing Triage Station */
+        "Nursing Triage Station": "Poste de Triage Infirmier",
+        "Apply Filter": "Appliquer Filtre",
+        "Vital Signs Log Archive": "Archive des Signes Vitaux",
+        "Review patient pre-consultation vitals history, blood pressures, and body metrics.": "Consultez l'historique des constantes pré-consultation, tensions et mesures corporelles.",
+        "Log Vitals Entry": "Saisir Constantes",
+        "PATIENT EMR FOLDER": "DOSSIER DME PATIENT",
+        "RECORDED DATE": "DATE D'ENREGISTREMENT",
+        "LOGGED BY": "ENREGISTRÉ PAR",
+        "Insert Vital": "Ajouter Constantes",
+                /* Billing Desk */
+        "Select or Tick Patient Bill Cards": "Sélectionnez ou Cochez les Factures Patients",
+        "Generate Receipt": "Générer le Reçu",
+
+        /* Security Log Terminal */
+        "Security Log Terminal": "Terminal du Journal de Sécurité",
+        "Fuel & Logistics Expenses": "Dépenses Carburant & Logistique",
+        "Visitor Registration Gate": "Portail d'Enregistrement des Visiteurs",
+        "Shift Handover Deck": "Poste de Relève de Garde",
+        "Security Incident Logs": "Journaux d'Incidents de Sécurité",
+        "Log New Facility Expense (Fuel / Maintenance)": "Enregistrer Nouvelle Dépense (Carburant / Entretien)",
+        "LOG SUB-CATEGORY": "SOUS-CATÉGORIE",
+        "ACTIVITY / ITEM PURCHASE DESCRIPTION": "DESCRIPTION DE L'ACTIVITÉ / ACHAT",
+        "EXPENSE AMOUNT (₦)": "MONTANT DE LA DÉPENSE (₦)",
+        "SAVE EXPENSE": "ENREGISTRER LA DÉPENSE",
+        "Save Expense": "Enregistrer la Dépense",
+        "TIMESTAMP": "HORODATAGE",
+        "EXPENSE TYPE": "TYPE DE DÉPENSE",
+        "ITEM / ACTIVITY DESCRIPTION": "DESCRIPTION DE L'ARTICLE / ACTIVITÉ",
+        "COST CHARGE (₦)": "MONTANT FACTURÉ (₦)",
+
+        /* Doctors Directory & Team Roster */
+        "Doctors Directory": "Annuaire des Médecins",
+        "Specialized Physicians On Call": "Médecins Spécialistes de Garde",
+        "Manage clinic shift schedules, specialty rosters, and board licenses verification.": "Gérez les plannings de consultation, tableaux de garde et licences médicales.",
+        "DOCTOR FULL NAME": "NOM COMPLET DU MÉDECIN",
+        "MDCN LICENSE NUMBER": "NUMÉRO DE LICENCE MÉDICALE",
+        "ASSIGNED HOSPITAL WORKSPACE": "SERVICE HOSPITALIER ASSIGNÉ",
+        "SHIFT STATUS": "STATUT DE GARDE",
+        "ON CLINIC DUTY": "EN SERVICE CLINIQUE",
+        "View": "Voir",
+        "Hospital Team Roster": "Répertoire de l'Équipe Hospitalière",
+        "Complete Clinical Staff Directory": "Répertoire Complet du Personnel Clinique",
+        "Monitor role mappings, permission gates tokens, and duty status configurations across all desks.": "Surveillez l'attribution des rôles, permissions d'accès et statuts de service.",
+        "STAFF FULL NAME": "NOM COMPLET DU PERSONNEL",
+        "ASSIGNED FUNCTIONAL DUTY DESK": "POSTE FONCTIONNEL ASSIGNÉ",
+        "SECURE ACCOUNT USERNAME": "IDENTIFIANT DE COMPTE SÉCURISÉ",
+        "Active Duty": "En Service Actif",
+
+        /* Staff Roster, Duty & Attendance */
+        "Staff Roster, Duty & Attendance": "Planning, Garde & Présence du Personnel",
+        "Manage staff schedules, duty shifts and live 30-minute grace attendance tracking": "Gérez les horaires, tours de garde et suivi de présence en direct",
+        "Today": "Aujourd'hui",
+        "‹ Prev Week": "‹ Sem. Préc.",
+        "Next Week ›": "Sem. Suiv. ›",
+        "Auto-Balance Week": "Équilibrer la Semaine",
+        "+ Add Roster": "+ Ajouter Garde",
+        "Active in current shift window": "Actif sur le créneau actuel",
+        "Late": "En Retard",
+        "Absent": "Absent",
+        "Shift ended without clock-in": "Garde terminée sans pointage",
+        "WHO IS ON DUTY NOW": "QUI EST EN SERVICE MAINTENANT",
+        "ROLE": "RÔLE",
+        "SHIFT": "GARDE",
+        "Morning": "Matin",
+        "Afternoon": "Après-midi",
+        "Night": "Nuit",
+        "Expected": "Attendu",
+        "Clock In": "Pointer Arrivée",
+
+        /* My Staff Profile */
+        "My Staff Profile": "Mon Profil Personnel",
+        "Change Profile Picture": "Changer Photo de Profil",
+        "ASSIGNED HOSPITAL ROLE (READ-ONLY)": "RÔLE HOSPITALIER ASSIGNÉ (LECTURE SEULE)",
+        "Managed by Admin": "Géré par l'Admin",
+        "FULL NAME": "NOM COMPLET",
+        "AGE (YEARS)": "ÂGE (ANS)",
+        "SEX": "SEXE",
+
+
+        /* Doctor's Consultation Deck */
+        "Doctor's Consultation Deck": "Poste de Consultation Médicale",
+        "Load": "Charger",
+        "Vitals Dashboard": "Tableau des Constantes",
+        "Temp": "Temp.",
+        "BP": "Tension (TA)",
+        "Pulse": "Pouls",
+        "SpO2": "SpO2",
+        "Sizing Metrics": "Mesures Corporelles",
+        "Triage BMI Captured": "IMC de Triage Enregistré",
+        "Bio Signatures": "Signatures Biologiques",
+        "Permanent Folder Records": "Données Permanentes du Dossier",
+        "History": "Anamnèse",
+        "Examination": "Examen Clinique",
+        "Diagnosis": "Diagnostic",
+        "Lab Investigation": "Examen de Laboratoire",
+        "Radiography Investigation": "Examen Radiographique",
+        "Prescription": "Ordonnance",
+        "Admit to Ward / ICU": "Hospitaliser en Salle / Réa",
+                /* Staff Accounts & Portal Access */
+        "Staff Accounts & Portal Access": "Comptes Personnel & Accès Portail",
+        "Create Clinical Staff Account & Login": "Créer Compte Personnel Clinique & Connexion",
+        "Creates both the Clinical Staff Card and Web Portal Login credential in one step": "Crée la fiche du personnel clinique et ses identifiants portail en une seule étape",
+        "DEPARTMENT / ROLE *": "SERVICE / RÔLE *",
+        "PORTAL LOGIN USERNAME *": "IDENTIFIANT PORTAIL *",
+        "PORTAL PASSWORD *": "MOT DE PASSE PORTAIL *",
+        "PHONE NUMBER (OPTIONAL)": "NUMÉRO DE TÉLÉPHONE (OPTIONNEL)",
+        "GENDER / SEX (OPTIONAL)": "GENRE / SEXE (OPTIONNEL)",
+        "AGE (OPTIONAL)": "ÂGE (OPTIONNEL)",
+        "MDCN / LICENSE NO (OPTIONAL)": "N° LICENCE MÉDICALE (OPTIONNEL)",
+        "OPTIONAL EXTRA DEPARTMENT TAB OVERRIDES": "ACCÈS SUPPLÉMENTAIRES AUX ONGLETS DE SERVICE",
+        "Laboratory Tab": "Onglet Laboratoire",
+        "Pharmacy Tab": "Onglet Pharmacie",
+        "Radiography Tab": "Onglet Radiographie",
+        "Billing Desk Tab": "Onglet Caisse & Facturation",
+        "Appointments Tab": "Onglet Rendez-vous",
+        "WhatsApp Broadcast Tab": "Onglet Diffusion WhatsApp",
+        "Save Staff Account": "Enregistrer Compte Personnel",
+        "STAFF NAME": "NOM DU PERSONNEL",
+        "ROLE / DEPARTMENT": "RÔLE / SERVICE",
+        "PORTAL USERNAME": "IDENTIFIANT PORTAIL",
+        "PASSWORD": "MOT DE PASSE",
+        "PHONE": "TÉLÉPHONE",
+        "DUTY STATUS": "STATUT DE GARDE",
+        "ACTIONS": "ACTIONS",
+        "ON DUTY": "EN SERVICE",
+        "Toggle Duty": "Basculer Garde",
+        "Delete": "Supprimer",
+
+        /* Patient Home-Monitoring Accounts */
+        "Patient Home-Monitoring Accounts": "Comptes Suivi Patient à Domicile",
+        "Create or Reset Patient Portal Login": "Créer ou Réinitialiser Accès Portail Patient",
+        "Select a registered patient, set their Login ID (Folder ID) and password, and assign their follow-up Doctor.": "Sélectionnez un patient enregistré, définissez son ID de connexion et son mot de passe, et assignez son médecin référent.",
+        "SELECT PATIENT": "SÉLECTIONNER UN PATIENT",
+        "PATIENT LOGIN ID": "ID CONNEXION PATIENT",
+        "MONITORING DOCTOR (RECEIVES AI ALERTS)": "MÉDECIN DE SUIVI (REÇOIT ALERTES IA)",
+        "DOCTOR'S HOME MONITORING INSTRUCTIONS": "INSTRUCTIONS DE SUIVI À DOMICILE DU MÉDECIN",
+        "Save Patient Account": "Enregistrer Compte Patient",
+        "LOGIN ID": "ID CONNEXION",
+        "ASSIGNED DOCTOR": "MÉDECIN ASSIGNÉ",
+        "ACTIVE": "ACTIF",
+        "Disable": "Désactiver",
+
+        /* WhatsApp Patient Broadcast */
+        "WhatsApp Patient Broadcast": "Diffusion WhatsApp Patients",
+        "Compose Patient WhatsApp Message": "Rédiger Message WhatsApp Patient",
+        "Zero API key required. Use {name} to automatically insert each patient's full name.": "Aucune clé API requise. Utilisez {name} pour insérer automatiquement le nom complet de chaque patient.",
+        "+ Clinic Reminder": "+ Rappel Consultation",
+        "+ Health Checkup": "+ Bilan de Santé",
+        "+ Test Result Ready": "+ Résultat Prêt",
+        "+ Holiday Notice": "+ Avis Jour Férié",
+        "Check All": "Tout Cocher",
+        "Uncheck All": "Tout Décocher",
+        "Copy Selected Numbers": "Copier Numéros Sélectionnés",
+        "Load Queue ↓": "Charger File ↓",
+        "Send Next Selected →": "Envoyer Suivant →",
+        "Select Patient Recipients": "Sélectionner Patients Destinataires",
+        "CATEGORY / HMO": "CATÉGORIE / HMO",
+        "BATCH STATUS": "STATUT D'ENVOI",
+                "Patient Full Name": "Nom Complet du Patient",
+                "Staff Full Name *": "Nom Complet du Personnel *",
+        "Department / Role *": "Service / Rôle *",
+        "Portal Login Username *": "Identifiant Portail *",
+        "Portal Password *": "Mot de Passe Portail *",
+        "Phone Number (Optional)": "Numéro de Téléphone (Optionnel)",
+        "Gender / Sex (Optional)": "Genre / Sexe (Optionnel)",
+        "Age (Optional)": "Âge (Optionnel)",
+        "MDCN / License No (Optional)": "N° Licence Médicale (Optionnel)",
+        "Optional Extra Department Tab Overrides": "Accès Supplémentaires aux Onglets de Service",
+        "Select Patient": "Sélectionner un Patient",
+        "Patient Login ID": "ID Connexion Patient",
+        "Portal Password": "Mot de Passe Portail",
+        "Monitoring Doctor (Receives AI Alerts)": "Médecin de Suivi (Reçoit Alertes IA)",
+        "Doctor's Home Monitoring Instructions": "Instructions de Suivi à Domicile du Médecin",
+        "Login ID": "ID Connexion",
+        "Password": "Mot de Passe",
+        "Assigned Doctor": "Médecin Assigné",
+        "Category / HMO": "Catégorie / HMO",
+        "Batch Status": "Statut d'Envoi",
+
+
+
+                 "Send Broadcast": "Envoyer la Diffusion",
+        "Manage →": "Gérer →",
+        "Doctors Roster": "Planning des Médecins",
+        "DOCTORS ROSTER": "PLANNING DES MÉDECINS",
+        "All Clinical Staff": "Tout le Personnel Clinique",
+        "ALL CLINICAL STAFF": "TOUT LE PERSONNEL CLINIQUE",
+
+                /* Radiography Report Preview & Print */
+        "Department of Radiology & Medical Imaging": "Département de Radiologie & Imagerie Médicale",
+        "Official Diagnostic Imaging Report": "Compte-Rendu Officiel d'Imagerie Diagnostique",
+        "Examination:": "Examen :",
+        "Modality:": "Modalité :",
+        "Clinical Indication:": "Indication Clinique :",
+        "Technique & Protocol:": "Technique & Protocole :",
+        "Findings:": "Observations :",
+        "Impression / Conclusion:": "Conclusion / Impression :",
+        "Reported By:": "Rédigé Par :",
+        "Consultant Radiologist / Sonographer": "Médecin Radiologue / Échographiste",
+                /* Radiology Report Preview & Print */
+        "RADIOLOGY REPORT": "COMPTE-RENDU DE RADIOLOGIE",
+        "Radiology Report": "Compte-Rendu de Radiologie",
+        "Department of Radiology & Medical Imaging • Official Diagnostic Report": "Département de Radiologie & Imagerie Médicale • Compte-Rendu Diagnostique Officiel",
+        "Patient ID:": "ID Patient :",
+        "Date of Exam:": "Date de l'Examen :",
+        "Referred By:": "Prescrit Par :",
+        "CLINICAL INDICATION": "INDICATION CLINIQUE",
+        "Clinical Indication": "Indication Clinique",
+        "TECHNIQUE": "TECHNIQUE",
+        "Technique": "Technique",
+        "FINDINGS": "OBSERVATIONS",
+        "Findings": "Observations",
+        "IMPRESSION": "CONCLUSION",
+        "Impression": "Conclusion",
+        "Electronically Signed By:": "Signé Électroniquement Par :",
+        "Report Status:": "Statut du Rapport :",
+        "Final": "Définitif",
+               "Examination / Scan Procedure": "Examen / Procédure d'Imagerie",
+        "Imaging Modality": "Modalité d'Imagerie",
+        "Clinical Indication (For This Scan)": "Indication Clinique (Pour Cet Examen)",
+        "Technique & Protocol": "Technique & Protocole",
+        "Detailed Anatomical Findings": "Observations Anatomiques Détaillées",
+        "DETAILED ANATOMICAL FINDINGS": "OBSERVATIONS ANATOMIQUES DÉTAILLÉES",
+        "Impression (Diagnostic Conclusion For This Scan)": "Conclusion (Interprétation Diagnostique)",
+        "IMPRESSION (DIAGNOSTIC CONCLUSION FOR THIS SCAN)": "CONCLUSION (INTERPRÉTATION DIAGNOSTIQUE)",
+
+                /* Patient Health Portal (/patient-home/) */
+        "Patient Health Portal": "Portail Santé Patient",
+        "Home": "Accueil",
+        "Upload Vitals": "Saisir Constantes",
+        "Health Graph": "Graphique Santé",
+        "My Appointments": "Mes Rendez-vous",
+        "Next Appointment": "Prochain Rendez-vous",
+        "No upcoming appointment": "Aucun rendez-vous à venir",
+        "Schedule a follow-up visit anytime": "Planifiez une visite de suivi à tout moment",
+        "Book Follow-Up": "Prendre Rendez-vous",
+        "Latest Home Vitals": "Dernières Constantes à Domicile",
+        "Sugar": "Glycémie",
+        "Weight": "Poids",
+        "Upload Today's Vitals →": "Saisir les Constantes du Jour →",
+        "Daily Health Trends (Last 14 Days)": "Tendances Santé Quotidiennes (14 Derniers Jours)",
+        "View All Graphs →": "Voir Tous les Graphiques →",
+        "My Sugar Trend — Last 14 Days": "Ma Courbe de Glycémie — 14 Derniers Jours",
+        "Blood Pressure Trend": "Courbe de Tension Artérielle",
+        "Systolic": "Systolique",
+        "Diastolic": "Diastolique",
+
+        /* Upload Vitals Tab */
+        "Upload Today's Home Vitals": "Saisir les Constantes à Domicile du Jour",
+        "Blood Sugar (mg/dL)": "Glycémie (mg/dL)",
+        "Systolic BP (Top)": "Tension Systolique (Max)",
+        "Diastolic BP (Bottom)": "Tension Diastolique (Min)",
+        "Temperature (°C)": "Température (°C)",
+        "Pulse (bpm)": "Pouls (bpm)",
+        "Weight (kg)": "Poids (kg)",
+        "Oxygen Saturation (%)": "Saturation en Oxygène (%)",
+        "Respiratory Rate (/min)": "Fréquence Respiratoire (/min)",
+        "Pain Level (0-10)": "Niveau de Douleur (0-10)",
+        "Peak Flow (L/min)": "Débit Expiratoire de Pointe (L/min)",
+        "Submit Readings": "Enregistrer les Mesures",
+        "Recent Self-Monitored Readings": "Mesures Récentes Enregistrées à Domicile",
+        "DATE & TIME": "DATE & HEURE",
+        "SUGAR": "GLYCÉMIE",
+        "WEIGHT": "POIDS",
+        "RESP": "RESP.",
+        "PAIN": "DOULEUR",
+        "PEAK FLOW": "DÉBIT POINTE",
+        "NOTE": "NOTE",
+
+        /* Health Graph Tab */
+        "14-Day Vitals Monitoring Chart": "Graphique de Suivi des Constantes sur 14 Jours",
+        "Blood Sugar": "Glycémie",
+        "Systolic BP": "Tension Systolique",
+        "Diastolic BP": "Tension Diastolique",
+        "Temperature": "Température",
+        "Oxygen Saturation": "Saturation en Oxygène",
+        "Respiratory Rate": "Fréquence Respiratoire",
+        "Pain Level": "Niveau de Douleur",
+        "Peak Flow": "Débit de Pointe",
+
+        /* My Lab Results & My Scans Tabs */
+        "Laboratory Diagnostic Results": "Résultats d'Analyses de Laboratoire",
+        "Click any laboratory session card below to view full patient report & print": "Cliquez sur une carte de laboratoire ci-dessous pour voir et imprimer le rapport complet",
+        "DIAGNOSTIC RESULT SNAPSHOT:": "APERÇU DES RÉSULTATS :",
+        "Radiography & Diagnostic Scan Results": "Résultats de Radiographie & Imagerie",
+        "Click any radiography session card below to view full report & print": "Cliquez sur une carte de radiographie ci-dessous pour voir et imprimer le rapport complet",
+        "IMAGING REPORT SNAPSHOT:": "APERÇU DU COMPTE-RENDU :",
+
+        /* My Appointments Tab */
+        "Book a Follow-Up Appointment": "Prendre un Rendez-vous de Suivi",
+        "Schedule a clinic visit directly onto your Doctor's and Reception's calendar.": "Planifiez une visite directement dans l'agenda de votre médecin et de l'accueil.",
+        "Select Doctor": "Sélectionner un Médecin",
+        "Preferred Date": "Date Souhaitée",
+        "Preferred Time": "Heure Souhaitée",
+        "Confirm Booking": "Confirmer le Rendez-vous",
+        "My Scheduled & Past Appointments": "Mes Rendez-vous Planifiés & Passés",
+
+                /* Patient Home Bottom Summary Cards */
+        "My Health Summary": "Mon Résumé de Santé",
+        "View All →": "Voir Tout →",
+        "View All": "Voir Tout",
+        "Blood Pressure": "Tension Artérielle",
+        "Heart Rate": "Fréquence Cardiaque",
+        "High": "Élevé",
+        "Low": "Bas",
+        "Normal": "Normal",
+        "Recent Lab Results": "Résultats Labo Récents",
+        "Verified": "Vérifié",
+        "Doctor's Plan": "Plan du Médecin",
+
+
+
+        /* Common Actions, Tables & Forms */
+        "Search": "Rechercher",
+        "Save": "Enregistrer",
+        "Cancel": "Annuler",
+        "Submit": "Valider",
+        "Close": "Fermer",
+        "Actions": "Actions",
+        "Status": "Statut",
+        "Date": "Date",
+        "Patient Name": "Nom du Patient",
+        "Phone Number": "Numéro de Téléphone",
+        "Gender": "Sexe",
+        "Age": "Âge",
+        "Paid": "Payé",
+        "Unpaid": "Impayé",
+        "Pending": "En attente",
+        "Completed": "Terminé"
+    };
+
+    const DYNAMIC_PATTERNS = [
+        [/^(\d+)\s+Completed Lab Results$/i, "$1 Résultats Labo Terminés"],
+        [/^(\d+)\s+Completed Scan Results$/i, "$1 Résultats Imagerie Terminés"],
+        [/^(\d+)\s+Medicine Low on Stock$/i, "$1 Médicament(s) en Stock Faible"],
+         [/^Patient Records\s*\((\d+)\)$/i, "Dossiers Patients ($1)"],
+        [/^Registered Patient Health Portals\s*\((\d+)\)$/i, "Portails Santé Patients Enregistrés ($1)"],
+         [/^(\d+)\s+in queue$/i, "$1 en file d'attente"],
+        [/^(\d+)\s+Beds$/i, "$1 Lits"],
+        [/^Registered Ward & ICU Menu\s*\((\d+)\)$/i, "Salles & Unités Réa Enregistrées ($1)"],
+        [/^Registered Radiography & Scan Menu\s*\((\d+)\)$/i, "Examens Radiographie Enregistrés ($1)"],
+                [/^Generate Receipt\s*\(\s*(\d+)\s+Selected\s*\)$/i, "Générer le Reçu ($1 Sélectionné(s))"],
+        [/^Grace Period:\s*(\d+)\s*mins$/i, "Délai de Tolérance : $1 min"],
+                [/^Registered Clinical Staff & Portal Logins\s*\((\d+)\)$/i, "Personnel Clinique & Connexions Enregistrés ($1)"],
+        [/^Registered Patient Home-Monitoring Accounts\s*\((\d+)\)$/i, "Comptes Suivi Patient Enregistrés ($1)"],
+        [/^(\d+)\s+Reachable Patients$/i, "$1 Patients Joignables"],
+        [/^(\d+)\s+Selected$/i, "$1 Sélectionné(s)"],
+                [/^Doctors Roster\s*\((\d+)\)$/i, "Planning des Médecins ($1)"],
+        [/^All Clinical Staff\s*\((\d+)\)$/i, "Tout le Personnel Clinique ($1)"],
+                [/^My Lab Results\s*\((\d+)\)$/i, "Mes Résultats Labo ($1)"],
+        [/^My Scans\s*\((\d+)\)$/i, "Mes Examens Imagerie ($1)"],
+
+
+
+
+
+
+    ];
+
+        function translateSubtree(root) {
+        if (!root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (node) {
+                const p = node.parentElement;
+                if (!p) return NodeFilter.FILTER_REJECT;
+                if (['SCRIPT', 'STYLE', 'INPUT', 'TEXTAREA', 'SELECT', 'OPTION'].includes(p.tagName)) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+                return NodeFilter.FILTER_ACCEPT;
+            }
+        });
+
+        let n;
+        while ((n = walker.nextNode())) {
+            let val = n.nodeValue;
+                       if (val.includes('₦')) {
+                val = val.replace(/\(₦\)/g, '(FCFA)').replace(/₦/g, 'FCFA ');
+            }
+
+            const trimmed = val.trim();
+            if (HMS_FR_DICT[trimmed]) {
+                val = val.replace(trimmed, HMS_FR_DICT[trimmed]);
+            } else {
+                for (let i = 0; i < DYNAMIC_PATTERNS.length; i++) {
+                    const [regex, replacement] = DYNAMIC_PATTERNS[i];
+                    if (regex.test(trimmed)) {
+                        val = val.replace(trimmed, trimmed.replace(regex, replacement));
+                        break;
+                    }
+                }
+            }
+            if (val !== n.nodeValue) {
+                n.nodeValue = val;
+            }
+        }
+    }
+
+       document.addEventListener('DOMContentLoaded', function () {
+        if (localStorage.getItem('corex_hms_lang') !== 'fr') return;
+
+        translateSubtree(document.body);
+
+        const observer = new MutationObserver(function (mutations) {
+            mutations.forEach(function (m) {
+                if (m.type === 'characterData' && m.target && m.target.parentElement) {
+                    translateSubtree(m.target.parentElement);
+                }
+                m.addedNodes.forEach(function (node) {
+                    if (node.nodeType === Node.ELEMENT_NODE) {
+                        translateSubtree(node);
+                    } else if (node.nodeType === Node.TEXT_NODE && node.parentElement) {
+                        translateSubtree(node.parentElement);
+                    }
+                });
+            });
+        });
+
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+})();
+</script>

@@ -3,7 +3,7 @@ from .models import DocumentationHmsTenant, LandingPageSetting, SubscriptionInqu
 
 
 def documentation_landing_view(request, slug=None):
-    """🌐 PUBLIC SUBSCRIPTION, PRICING & DOCUMENTATION PORTAL PER SLUG"""
+    """PUBLIC SUBSCRIPTION, PRICING & DOCUMENTATION PORTAL PER SLUG"""
     if not slug:
         tenant = DocumentationHmsTenant.objects.first()
     else:
@@ -50,3 +50,28 @@ def documentation_landing_view(request, slug=None):
         'inquiry_success': inquiry_success,
     }
     return render(request, 'documentation_hms/landing.html', context)
+
+
+def full_documentation_view(request, slug=None):
+    """Comprehensive feature-by-feature system documentation & live demo portal launcher"""
+    if not slug:
+        tenant = DocumentationHmsTenant.objects.first()
+    else:
+        tenant = get_object_or_404(DocumentationHmsTenant, slug_name=slug)
+
+    landing_config = None
+    if tenant:
+        landing_config, _ = LandingPageSetting.objects.get_or_create(tenant_identity=tenant)
+
+    docs = landing_config.docs.all() if landing_config else []
+    features = landing_config.features.all() if landing_config else []
+    wa_digits = "".join(ch for ch in (landing_config.contact_whatsapp if landing_config else "2348012345678") if ch.isdigit())
+
+    context = {
+        'tenant': tenant,
+        'landing_config': landing_config,
+        'docs': docs,
+        'features': features,
+        'wa_digits': wa_digits,
+    }
+    return render(request, 'documentation_hms/full_documentation.html', context)

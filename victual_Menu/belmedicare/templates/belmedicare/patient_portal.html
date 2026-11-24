@@ -91,9 +91,10 @@
                     <span style="background: #0d9488; color: #ffffff; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; margin-right: 8px;">DOCTOR REVIEW MODE</span>
                     Viewing <strong>{{ patient.patient_full_name }}</strong> ({{ patient.folder_number }})
                 </div>
-                <a href="{% if request.session.portal_auth_role == 'admin' %}{% url 'belmedicare_index_view' slug=hospital_config.slug_name %}{% else %}{% url 'doctor_dashboard_view' slug=hospital_config.slug_name %}{% endif %}" style="background: #dc2626; color: #ffffff; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(220,38,38,0.3);">
-                    &larr; Back to {% if request.session.portal_auth_role == 'admin' %}Admin Dashboard{% else %}Doctor Profile{% endif %}
+                              <a href="{% if request.session.portal_auth_role == 'admin' %}{% url 'belmedicare_index_view' slug=hospital_config.slug_name %}{% elif request.session.portal_auth_role == 'management' %}{% url 'management_dashboard_view' slug=hospital_config.slug_name %}{% else %}{% url 'doctor_dashboard_view' slug=hospital_config.slug_name %}{% endif %}" style="background: #dc2626; color: #ffffff; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(220,38,38,0.3);">
+                    &larr; Back to {% if request.session.portal_auth_role == 'admin' %}Admin Dashboard{% elif request.session.portal_auth_role == 'management' %}Management Dashboard{% else %}Doctor Profile{% endif %}
                 </a>
+
 
                 </a>
             </div>
@@ -1096,7 +1097,9 @@
             </div>
         </div>
     </div>
-
-
+{% include 'belmedicare/_software_lang_script.html' %}
 </body>
 </html>
+
+
+

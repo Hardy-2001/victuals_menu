@@ -319,12 +319,25 @@ document.addEventListener('DOMContentLoaded', function() {
         selectLabQueueOrderCard(firstCard);
     }
 });
+
 function printLaboratoryWorkbenchSheet() {
+    const isFr = (localStorage.getItem('corex_hms_lang') === 'fr');
     const patientName = document.getElementById('display-selected-patient-name').value || 'Patient';
     const folderId = document.getElementById('display-selected-folder-id').value || 'N/A';
     const collectedTime = (document.getElementById('badge-active-time').textContent || '').replace('Received:', '').trim() || new Date().toLocaleString();
     const reportTime = new Date().toLocaleString([], { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
     const scientistNote = document.querySelector('textarea[name="scientist_clinical_narrative_notes"]').value.trim();
+
+    const STATUS_FR = {
+        "Normal": "Normal",
+        "Negative": "Négatif",
+        "Positive": "Positif",
+        "Non-Reactive": "Non Réactif",
+        "Reactive": "Réactif",
+        "High": "Élevé",
+        "Low": "Bas",
+        "Abnormal": "Anormal"
+    };
 
     const groups = {};
     document.querySelectorAll('#hms-lab-cloner-rows-master-root .hms-cloned-lab-parameter-row').forEach(row => {
@@ -332,16 +345,17 @@ function printLaboratoryWorkbenchSheet() {
         const opt = (sel && sel.value) ? sel.options[sel.selectedIndex] : null;
         const rawLabel = opt ? opt.text : '';
         const cleanTestName = rawLabel.replace(/\s*\([^)]*\)\s*$/, '').trim();
-        const category = (opt && opt.getAttribute('data-category')) ? opt.getAttribute('data-category').toUpperCase() : 'CLINICAL PATHOLOGY';
+        const category = (opt && opt.getAttribute('data-category')) ? opt.getAttribute('data-category').toUpperCase() : (isFr ? 'BIOLOGIE MÉDICALE' : 'CLINICAL PATHOLOGY');
 
         const resVal = (row.querySelector('input[name="captured_test_result_metrics[]"]')?.value || '').trim();
         const unitVal = (row.querySelector('input[name="captured_test_units[]"]')?.value || '').trim() || '—';
         const rangeVal = (row.querySelector('input[name="captured_test_ranges[]"]')?.value || '').trim() || '—';
-        const statusVal = (row.querySelector('select[name="captured_test_statuses[]"]')?.value || 'Normal').trim();
+        const rawStatus = (row.querySelector('select[name="captured_test_statuses[]"]')?.value || 'Normal').trim();
+        const statusVal = isFr ? (STATUS_FR[rawStatus] || rawStatus) : rawStatus;
 
         if (cleanTestName || resVal) {
             if (!groups[category]) groups[category] = [];
-            groups[category].push({ test: cleanTestName || 'Diagnostic Test', result: resVal || '--', unit: unitVal, range: rangeVal, status: statusVal });
+            groups[category].push({ test: cleanTestName || (isFr ? 'Analyse Diagnostique' : 'Diagnostic Test'), result: resVal || '--', unit: unitVal, range: rangeVal, status: statusVal, rawStatus: rawStatus });
         }
     });
 
@@ -349,7 +363,7 @@ function printLaboratoryWorkbenchSheet() {
     Object.keys(groups).forEach(cat => {
         let rowsHTML = '';
         groups[cat].forEach(r => {
-            const isFlagged = ['Positive', 'Reactive', 'High', 'Low', 'Abnormal'].includes(r.status);
+            const isFlagged = ['Positive', 'Reactive', 'High', 'Low', 'Abnormal'].includes(r.rawStatus);
             const statusColor = isFlagged ? '#dc2626' : '#059669';
             rowsHTML += `
                 <tr>
@@ -366,11 +380,11 @@ function printLaboratoryWorkbenchSheet() {
                 <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
                     <thead>
                         <tr style="background:#1e3a8a;color:#ffffff;text-align:left;">
-                            <th style="padding:8px 10px;width:34%;">Test Description</th>
-                            <th style="padding:8px 10px;width:16%;">Result</th>
-                            <th style="padding:8px 10px;width:14%;">Unit</th>
-                            <th style="padding:8px 10px;width:22%;">Reference Range</th>
-                            <th style="padding:8px 10px;width:14%;">Status</th>
+                            <th style="padding:8px 10px;width:34%;">${isFr ? 'Description de l’Analyse' : 'Test Description'}</th>
+                            <th style="padding:8px 10px;width:16%;">${isFr ? 'Résultat' : 'Result'}</th>
+                            <th style="padding:8px 10px;width:14%;">${isFr ? 'Unité' : 'Unit'}</th>
+                            <th style="padding:8px 10px;width:22%;">${isFr ? 'Valeurs de Référence' : 'Reference Range'}</th>
+                            <th style="padding:8px 10px;width:14%;">${isFr ? 'Statut' : 'Status'}</th>
                         </tr>
                     </thead>
                     <tbody>${rowsHTML}</tbody>
@@ -379,7 +393,7 @@ function printLaboratoryWorkbenchSheet() {
     });
 
     const pWin = window.open('', '_blank', 'width=880,height=780');
-    pWin.document.write(`<html><head><title>Laboratory Report - ${patientName}</title><style>
+    pWin.document.write(`<html><head><title>${isFr ? 'Rapport de Laboratoire' : 'Laboratory Report'} - ${patientName}</title><style>
         @page { size: A4; margin: 14mm; }
         body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; }
         .top-hdr { text-align: center; border-bottom: 2.5px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px; }
@@ -394,28 +408,28 @@ function printLaboratoryWorkbenchSheet() {
     </style></head><body>
         <div class="top-hdr">
             <h1>{{ hospital_config.hero_title|escapejs }}</h1>
-            <p>Department of Clinical Pathology, Hematology &amp; Biochemistry | Official Laboratory Test Report</p>
+            <p>${isFr ? 'Département de Biologie Médicale, Hématologie &amp; Biochimie | Rapport Officiel d’Analyses de Laboratoire' : 'Department of Clinical Pathology, Hematology &amp; Biochemistry | Official Laboratory Test Report'}</p>
         </div>
         <table class="meta-tbl">
             <tr>
-                <td class="meta-lbl">Patient Name:</td><td><strong>${patientName}</strong></td>
-                <td class="meta-lbl">Date of Collection:</td><td>${collectedTime}</td>
+                <td class="meta-lbl">${isFr ? 'Nom du Patient :' : 'Patient Name:'}</td><td><strong>${patientName}</strong></td>
+                <td class="meta-lbl">${isFr ? 'Date de Prélèvement :' : 'Date of Collection:'}</td><td>${collectedTime}</td>
             </tr>
             <tr>
-                <td class="meta-lbl">Folder / Lab ID:</td><td><strong>${folderId}</strong></td>
-                <td class="meta-lbl">Date of Report:</td><td>${reportTime}</td>
+                <td class="meta-lbl">${isFr ? 'N° Dossier / Labo :' : 'Folder / Lab ID:'}</td><td><strong>${folderId}</strong></td>
+                <td class="meta-lbl">${isFr ? 'Date du Rapport :' : 'Date of Report:'}</td><td>${reportTime}</td>
             </tr>
             <tr>
-                <td class="meta-lbl">Sample Status:</td><td>Collected &amp; Verified</td>
-                <td class="meta-lbl">Processed By:</td><td>{{ current_staff_card.staff_full_name|default:"Laboratory Scientist"|escapejs }}</td>
+                <td class="meta-lbl">${isFr ? 'Statut Échantillon :' : 'Sample Status:'}</td><td>${isFr ? 'Prélevé &amp; Vérifié' : 'Collected &amp; Verified'}</td>
+                <td class="meta-lbl">${isFr ? 'Traité Par :' : 'Processed By:'}</td><td>{{ current_staff_card.staff_full_name|default:"Laboratory Scientist"|escapejs }}</td>
             </tr>
         </table>
-        ${sectionsHTML || '<p style="color:#64748b;font-style:italic;">No test results entered yet.</p>'}
-        ${scientistNote ? `<div class="remarks"><strong>Pathologist / Scientist Remarks:</strong> ${scientistNote}</div>` : ''}
+        ${sectionsHTML || (isFr ? '<p style="color:#64748b;font-style:italic;">Aucun résultat d’analyse saisi pour le moment.</p>' : '<p style="color:#64748b;font-style:italic;">No test results entered yet.</p>')}
+        ${scientistNote ? `<div class="remarks"><strong>${isFr ? 'Observations du Biologiste / Pathologiste :' : 'Pathologist / Scientist Remarks:'}</strong> ${scientistNote}</div>` : ''}
         <div class="sig-box">
             <div class="sig-inner">
                 <strong>{{ current_staff_card.staff_full_name|default:"Authorized Lab Scientist"|escapejs }}</strong><br/>
-                <span style="color:#475569;font-size:11px;">Medical Laboratory Scientist / Pathology</span>
+                <span style="color:#475569;font-size:11px;">${isFr ? 'Biologiste Médical / Pathologie' : 'Medical Laboratory Scientist / Pathology'}</span>
             </div>
         </div>
     </body></html>`);
@@ -423,5 +437,6 @@ function printLaboratoryWorkbenchSheet() {
     pWin.focus();
     setTimeout(() => { pWin.print(); }, 300);
 }
+
 </script>
 {% endblock %}

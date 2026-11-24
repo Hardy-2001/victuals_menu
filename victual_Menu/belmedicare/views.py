@@ -3557,7 +3557,8 @@ def patient_portal_dashboard_view(request, slug=None):
 
     is_doctor_review = False
     if view_patient_id and view_patient_id.isdigit() and 'portal_auth_user' in request.session and staff_role in (
-            'doctor', 'admin'):
+            'doctor', 'admin', 'management'):
+
         target_pt = get_object_or_404(PatientEMRProfile, id=int(view_patient_id), profile=hospital_config)
         patient_acct = PatientPortalAccount.objects.filter(patient=target_pt, profile=hospital_config).select_related(
             'patient', 'assigned_doctor').first()

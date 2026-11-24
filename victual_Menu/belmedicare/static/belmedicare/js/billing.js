@@ -269,13 +269,14 @@ function renderConsolidatedBillingDetail(itemsList) {
     document.getElementById("detail-grand-total-amount").textContent = `\u20A6${grandTotal.toLocaleString()}`;
 }
 
-
 function printConsolidatedPatientReceipt() {
     if (!currentConsolidatedItems || currentConsolidatedItems.length === 0) {
         alert("Please select or merge a patient bill first before printing.");
         return;
     }
 
+    const isFr = (localStorage.getItem("corex_hms_lang") === "fr");
+    const currPrefix = isFr ? "FCFA " : "&#8358;";
     const primary = currentConsolidatedItems.at(0);
     const allPaid = currentConsolidatedItems.every((x) => x.invoice_state === "paid");
 
@@ -283,11 +284,12 @@ function printConsolidatedPatientReceipt() {
     const dateStr = dateParts[0] || new Date().toLocaleDateString();
     const timeStr = dateParts[1] || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
+
     const sections = [
-        { key: "front_desk", title: "Section: Ward & Emergency", prefixRe: /^(Front Desk|Ward & Emergency):\s*/i },
-        { key: "radiography", title: "Section: Radiography", prefixRe: /^Radiography:\s*/i },
-        { key: "lab", title: "Section: Lab", prefixRe: /^Lab:\s*/i },
-        { key: "pharmacy", title: "Section: Pharmacy", prefixRe: /^Pharmacy:\s*/i }
+        { key: "front_desk", title: isFr ? "Service : Urgences & Hospitalisation" : "Section: Ward & Emergency", prefixRe: /^(Front Desk|Ward & Emergency):\s*/i },
+        { key: "radiography", title: isFr ? "Service : Radiographie" : "Section: Radiography", prefixRe: /^Radiography:\s*/i },
+        { key: "lab", title: isFr ? "Service : Laboratoire" : "Section: Lab", prefixRe: /^Lab:\s*/i },
+        { key: "pharmacy", title: isFr ? "Service : Pharmacie" : "Section: Pharmacy", prefixRe: /^Pharmacy:\s*/i }
     ];
 
     let grandSubtotal = 0;
@@ -324,14 +326,14 @@ function printConsolidatedPatientReceipt() {
         const rowsHtml = lineItems.map((li) => `
             <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; font-size: 13px; color: #1e293b;">
                 <span style="text-transform: capitalize;">${li.label}</span>
-                <span style="font-weight: 600; color: #0f172a;">&#8358;${li.price.toLocaleString()}</span>
+                <span style="font-weight: 600; color: #0f172a;">${currPrefix}${li.price.toLocaleString()}</span>
             </div>
         `).join("");
 
         const subtotalRowHtml = lineItems.length > 1 ? `
             <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 4px; margin-top: 2px; font-size: 13.5px; font-weight: 800; color: #0f172a;">
-                <span>Subtotal</span>
-                <span>&#8358;${sectionSubtotal.toLocaleString()}</span>
+                <span>${isFr ? "Sous-total" : "Subtotal"}</span>
+                <span>${currPrefix}${sectionSubtotal.toLocaleString()}</span>
             </div>
         ` : "";
 
@@ -349,14 +351,14 @@ function printConsolidatedPatientReceipt() {
     const discount = primary.is_hmo ? grandSubtotal : 0;
     const finalPayable = Math.max(0, grandSubtotal - discount);
     const statusHtml = allPaid
-        ? `<span style="font-weight: 800; color: #0f172a;">PAID</span> <span style="display: inline-block; width: 13px; height: 13px; line-height: 13px; text-align: center; border-radius: 50%; background: #16a34a; color: #ffffff; font-size: 9px; font-weight: 900; vertical-align: middle;">&#10003;</span>`
-        : `<span style="font-weight: 800; color: #b91c1c;">UNPAID</span>`;
+        ? `<span style="font-weight: 800; color: #0f172a;">${isFr ? "PAYÉ" : "PAID"}</span> <span style="display: inline-block; width: 13px; height: 13px; line-height: 13px; text-align: center; border-radius: 50%; background: #16a34a; color: #ffffff; font-size: 9px; font-weight: 900; vertical-align: middle;">&#10003;</span>`
+        : `<span style="font-weight: 800; color: #b91c1c;">${isFr ? "IMPAYÉ" : "UNPAID"}</span>`;
     const receiptWin = window.open("", "_blank", "width=460,height=740");
 
     receiptWin.document.write(`
         <html>
         <head>
-            <title>Receipt - ${primary.patient_name}</title>
+            <title>${isFr ? "Reçu" : "Receipt"} - ${primary.patient_name}</title>
             <style>
                 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 18px; color: #0f172a; background: #ffffff; margin: 0; }
                 .receipt-frame { border: 2px solid #0f172a; border-radius: 4px; padding: 18px 20px; max-width: 370px; margin: 0 auto; background: #ffffff; }
@@ -366,28 +368,28 @@ function printConsolidatedPatientReceipt() {
             <div class="receipt-frame">
                 <div style="text-align: center; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 10px;">
                     <div style="font-size: 16px; font-weight: 800; color: #0f172a; text-transform: uppercase;">${window.HOSPITAL_NAME || "Medical Centre"}</div>
-                    <div style="font-size: 12.5px; font-weight: 700; color: #1e293b; margin-top: 2px;">Official Patient Billing Receipt</div>
+                    <div style="font-size: 12.5px; font-weight: 700; color: #1e293b; margin-top: 2px;">${isFr ? "Reçu Officiel de Facturation Patient" : "Official Patient Billing Receipt"}</div>
                     <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${window.HOSPITAL_ADDRESS || ""}</div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; font-size: 12.5px; line-height: 1.55;">
                     <div>
-                        <div><strong>Patient:</strong></div>
+                        <div><strong>${isFr ? "Patient :" : "Patient:"}</strong></div>
                         <div style="color: #1e293b; margin-bottom: 3px;">${primary.patient_name}</div>
-                        <div><strong>Folder ID:</strong> ${primary.folder_number}</div>
-                        <div><strong>Account:</strong> ${primary.hmo_label}</div>
+                        <div><strong>${isFr ? "N° Dossier :" : "Folder ID:"}</strong> ${primary.folder_number}</div>
+                        <div><strong>${isFr ? "Compte :" : "Account:"}</strong> ${primary.hmo_label}</div>
                     </div>
                     <div>
                         <div style="display: flex; justify-content: space-between;">
-                            <strong>Date:</strong>
+                            <strong>${isFr ? "Date :" : "Date:"}</strong>
                             <span>${dateStr}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; margin-top: 6px;">
-                            <strong>Time:</strong>
+                            <strong>${isFr ? "Heure :" : "Time:"}</strong>
                             <span>${timeStr}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                            <strong>Status:</strong>
+                            <strong>${isFr ? "Statut :" : "Status:"}</strong>
                             <span>${statusHtml}</span>
                         </div>
                     </div>
@@ -397,22 +399,22 @@ function printConsolidatedPatientReceipt() {
 
                 <div style="padding-top: 10px;">
                     <div style="display: flex; justify-content: space-between; font-size: 13.5px; color: #1e293b; margin-bottom: 4px;">
-                        <span>Subtotal</span>
-                        <span style="font-weight: 700;">&#8358;${grandSubtotal.toLocaleString()}</span>
+                        <span>${isFr ? "Sous-total" : "Subtotal"}</span>
+                        <span style="font-weight: 700;">${currPrefix}${grandSubtotal.toLocaleString()}</span>
                     </div>
                     ${primary.is_hmo ? `
                     <div style="display: flex; justify-content: space-between; font-size: 13px; color: #059669; margin-bottom: 4px;">
-                        <span>HMO Coverage</span>
-                        <span style="font-weight: 700;">-&#8358;${discount.toLocaleString()}</span>
+                        <span>${isFr ? "Couverture HMO" : "HMO Coverage"}</span>
+                        <span style="font-weight: 700;">-${currPrefix}${discount.toLocaleString()}</span>
                     </div>` : ""}
                     <div style="display: flex; justify-content: space-between; align-items: baseline; border-top: 1.5px solid #cbd5e1; padding-top: 7px; margin-top: 4px; font-size: 16.5px; font-weight: 900; color: #0f172a;">
-                        <span>TOTAL DUE</span>
-                        <span>&#8358;${finalPayable.toLocaleString()}</span>
+                        <span>${isFr ? "TOTAL À PAYER" : "TOTAL DUE"}</span>
+                        <span>${currPrefix}${finalPayable.toLocaleString()}</span>
                     </div>
                 </div>
 
                 <div style="text-align: center; margin-top: 12px; font-size: 11.5px; font-style: italic; color: #64748b;">
-                    Thank you for choosing ${window.HOSPITAL_NAME || "us"}!
+                    ${isFr ? "Merci d'avoir choisi" : "Thank you for choosing"} ${window.HOSPITAL_NAME || "us"}!
                 </div>
             </div>
             <script>window.onload = function() { window.print(); };<\/script>
@@ -421,6 +423,8 @@ function printConsolidatedPatientReceipt() {
     `);
     receiptWin.document.close();
 }
+
+
 // =========================================================================
 // 🏥 ADD HOSPITAL SERVICES - WARD & EMERGENCY MODAL CONTROLLER
 // =========================================================================

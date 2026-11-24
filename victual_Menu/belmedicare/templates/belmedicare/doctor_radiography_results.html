@@ -156,12 +156,13 @@ function filterDoctorRadCards() {
 }
 
 function buildDoctorRadiologyReportHTML(cardEl) {
+    const isFr = (localStorage.getItem('corex_hms_lang') === 'fr');
     const patientName = cardEl.getAttribute('data-patient-name') || cardEl.getAttribute('data-patient') || 'Patient';
     const folderId = cardEl.getAttribute('data-folder-id') || 'N/A';
     const ageSex = cardEl.getAttribute('data-age-sex') || '--';
-    const radiographer = cardEl.getAttribute('data-radiographer') || 'Radiographer';
+    const radiographer = cardEl.getAttribute('data-radiographer') || (isFr ? 'Radiologue' : 'Radiographer');
     const dt = cardEl.getAttribute('data-date') || '';
-    const defaultExam = cardEl.getAttribute('data-panel') || 'Diagnostic Scan';
+    const defaultExam = cardEl.getAttribute('data-panel') || (isFr ? 'Examen Diagnostique' : 'Diagnostic Scan');
     const findingsEl = cardEl.querySelector('.doc-full-rad-findings');
     const rawAll = findingsEl ? findingsEl.textContent : '';
 
@@ -169,11 +170,11 @@ function buildDoctorRadiologyReportHTML(cardEl) {
     if (scanChunks.length === 0) scanChunks.push(rawAll);
 
     return scanChunks.map((chunk, chunkIdx) => {
-        let modality = 'Digital Radiography (DR)';
+        let modality = isFr ? 'Radiographie Numérique (DR)' : 'Digital Radiography (DR)';
         let examTitle = defaultExam;
-        let indication = 'Diagnostic imaging evaluation.';
-        let technique = 'Standard diagnostic imaging acquisition protocol.';
-        let impression = 'No acute abnormality identified.';
+        let indication = isFr ? 'Évaluation diagnostique par imagerie.' : 'Diagnostic imaging evaluation.';
+        let technique = isFr ? 'Protocole standard d’acquisition d’imagerie diagnostique.' : 'Standard diagnostic imaging acquisition protocol.';
+        let impression = isFr ? 'Aucune anomalie aiguë identifiée.' : 'No acute abnormality identified.';
         const findingBullets = [];
         let inFindingsSection = false;
 
@@ -226,60 +227,61 @@ function buildDoctorRadiologyReportHTML(cardEl) {
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;">
                     <div>
                         <div style="font-size:19px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.4px;">{{ hospital_config.hero_title|escapejs }}</div>
-                        <div style="font-size:11.5px;color:#475569;margin-top:2px;">Department of Radiology &amp; Medical Imaging &bull; Official Diagnostic Report</div>
+                        <div style="font-size:11.5px;color:#475569;margin-top:2px;">${isFr ? 'Département de Radiologie &amp; Imagerie Médicale &bull; Compte-Rendu Diagnostique Officiel' : 'Department of Radiology &amp; Medical Imaging &bull; Official Diagnostic Report'}</div>
                     </div>
-                    <div style="font-size:14px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;">RADIOLOGY REPORT</div>
+                    <div style="font-size:14px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;">${isFr ? 'COMPTE-RENDU DE RADIOLOGIE' : 'RADIOLOGY REPORT'}</div>
                 </div>
 
                 <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
                     <tr>
-                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;width:17%;">Patient Name:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;width:17%;">${isFr ? 'Nom du Patient :' : 'Patient Name:'}</td>
                         <td style="border:1px solid #cbd5e1;padding:7px 10px;width:33%;"><strong>${patientName}</strong></td>
-                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;width:17%;">Patient ID:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;width:17%;">${isFr ? 'ID Patient :' : 'Patient ID:'}</td>
                         <td style="border:1px solid #cbd5e1;padding:7px 10px;width:33%;"><strong>${folderId}</strong></td>
                     </tr>
                     <tr>
-                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Age / Sex:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">${isFr ? 'Âge / Sexe :' : 'Age / Sex:'}</td>
                         <td style="border:1px solid #cbd5e1;padding:7px 10px;">${ageSex}</td>
-                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Date of Exam:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">${isFr ? 'Date de l’Examen :' : 'Date of Exam:'}</td>
                         <td style="border:1px solid #cbd5e1;padding:7px 10px;">${dt}</td>
                     </tr>
                     <tr>
-                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Examination:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">${isFr ? 'Examen :' : 'Examination:'}</td>
                         <td style="border:1px solid #cbd5e1;padding:7px 10px;"><strong>${examTitle}</strong></td>
-                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Date of Report:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">${isFr ? 'Date du Rapport :' : 'Date of Report:'}</td>
                         <td style="border:1px solid #cbd5e1;padding:7px 10px;">${dt}</td>
                     </tr>
                     <tr>
-                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Processed By:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">${isFr ? 'Traité Par :' : 'Processed By:'}</td>
                         <td style="border:1px solid #cbd5e1;padding:7px 10px;">${radiographer}</td>
-                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">Modality:</td>
+                        <td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f1f5f9;font-weight:700;color:#1e293b;">${isFr ? 'Modalité :' : 'Modality:'}</td>
                         <td style="border:1px solid #cbd5e1;padding:7px 10px;">${modality}</td>
                     </tr>
                 </table>
 
-                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">CLINICAL INDICATION</div>
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">${isFr ? 'INDICATION CLINIQUE' : 'CLINICAL INDICATION'}</div>
                 <p style="font-size:12.5px;color:#1e293b;margin:0 0 10px 0;line-height:1.5;">${indication}</p>
 
-                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">TECHNIQUE</div>
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">${isFr ? 'TECHNIQUE' : 'TECHNIQUE'}</div>
                 <p style="font-size:12.5px;color:#1e293b;margin:0 0 10px 0;line-height:1.5;">${technique}</p>
 
-                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">FINDINGS</div>
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">${isFr ? 'OBSERVATIONS' : 'FINDINGS'}</div>
                 <ul style="margin:4px 0 12px 18px;padding:0;font-size:12.5px;color:#1e293b;line-height:1.55;">
-                    ${findingBullets.join('') || '<li>Normal study.</li>'}
+                    ${findingBullets.join('') || (isFr ? '<li>Examen normal.</li>' : '<li>Normal study.</li>')}
                 </ul>
 
-                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">IMPRESSION</div>
+                <div style="font-size:12px;font-weight:800;color:#1e3a8a;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 5px 0;">${isFr ? 'CONCLUSION' : 'IMPRESSION'}</div>
                 <div style="border-left:3.5px solid #1e3a8a;background:#f8fafc;padding:10px 14px;margin-top:6px;font-size:12.5px;line-height:1.5;">${impressionHTML}</div>
 
                 <div style="margin-top:24px;border-top:1px solid #cbd5e1;padding-top:10px;font-size:12px;color:#1e293b;">
-                    <strong>Electronically Signed By:</strong> ${radiographer}<br/>
-                    <strong>Report Status:</strong> Final
+                    <strong>${isFr ? 'Signé Électroniquement Par :' : 'Electronically Signed By:'}</strong> ${radiographer}<br/>
+                    <strong>${isFr ? 'Statut du Rapport :' : 'Report Status:'}</strong> ${isFr ? 'Définitif' : 'Final'}
                 </div>
             </div>
         `;
     }).join('');
 }
+
 
 function openDoctorFullRadReport(cardEl) {
     const radId = cardEl.getAttribute('data-rad-id');
