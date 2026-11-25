@@ -23,7 +23,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-&lz)6!t2ikt-q!3zd*na=dxotv(cu^v#%ua*&(z-za318*^e*l'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+
+DEBUG = False
 
 # 🎯 Update this block inside your victual_Menu/settings.py file
 # 🎯 ALLOW DJANGO TO ACCEPT ANY SUBDOMAINS RUNNING ON LOCALHOST:
@@ -40,7 +41,7 @@ ALLOWED_HOSTS = [
     '.ngrok-free.dev',
     'corex.ng',
     '.corex.ng' ,
-     '*'
+
 ]
 # Application definition
 

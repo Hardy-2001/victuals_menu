@@ -1,0 +1,157 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corex Server | Address Not Found</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #050814;
+            background-image: radial-gradient(circle at 50% 0%, #111936 0%, #050814 70%);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .server-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 16px;
+            padding: 48px 40px;
+            max-width: 480px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+        }
+        .brand-header {
+            margin-bottom: 24px;
+        }
+        .corex-wordmark {
+            font-size: 40px;
+            font-weight: 800;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+        }
+        .server-welcome {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #38bdf8;
+            margin-top: 6px;
+            display: block;
+        }
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.2), transparent);
+            margin: 24px 0;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 18px;
+        }
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #ef4444;
+        }
+        h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 12px;
+            letter-spacing: -0.3px;
+        }
+        p {
+            font-size: 14px;
+            line-height: 1.65;
+            color: #94a3b8;
+            margin-bottom: 32px;
+        }
+        .action-btn {
+            display: block;
+            width: 100%;
+            background: #2563eb;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 14px 24px;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .action-btn:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+        .footer-note {
+            margin-top: 24px;
+            font-size: 11px;
+            color: #475569;
+        }
+        @media (max-width: 480px) {
+            .server-card {
+                padding: 36px 24px;
+            }
+            .corex-wordmark {
+                font-size: 34px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="server-card">
+        <div class="brand-header">
+            <span class="corex-wordmark">COREX</span>
+            <span class="server-welcome">Welcome to Corex Server</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="status-pill">
+            <span class="status-dot"></span>
+            Error 404 • Route Unresolved
+        </div>
+
+        <h1>Address or Domain Not Found</h1>
+        <p>
+            Please verify the URL or subdomain you entered. The requested workspace address does not exist on this server.
+        </p>
+
+        <a href="https://corex.ng" class="action-btn">Visit Corex Server to Contact Admin</a>
+
+        <div class="footer-note">
+            Corex Cloud Infrastructure &bull; Secure Multi-Tenant Gateway
+        </div>
+    </main>
+
+</body>
+</html>
