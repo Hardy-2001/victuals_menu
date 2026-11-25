@@ -20,6 +20,7 @@ ALLOWED_HOSTS = [
     '.ngrok-free.dev',
     'corex.ng',
     '.corex.ng',
+    '.onrender.com'
 ]
 
 CSRF_TRUSTED_ORIGINS = [
@@ -159,6 +160,10 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
+
+# Required for django-cloudinary-storage compatibility on Django 6.1
+STATICFILES_STORAGE = "whitenoise.storage.CompressedStaticFilesStorage"
+
 
 # Ensures WhiteNoise serves files even if collectstatic wasn't re-run locally
 WHITENOISE_USE_FINDERS = True
