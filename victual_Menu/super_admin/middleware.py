@@ -1,5 +1,6 @@
 from django.http import HttpResponse
 from django.apps import apps
+from django.shortcuts import render
 
 class MultiTenantSubdomainRouterMiddleware:
     def __init__(self, get_response):
@@ -45,9 +46,6 @@ class MultiTenantSubdomainRouterMiddleware:
             request.custom_slug = formatted_slug
             request.restaurant_slug = formatted_slug
 
-            # Set default fallbacks so the variable always exists
-            slugs = 'modern5'
-
             try:
                 # Dynamically fetch the model mapping from your super_admin app setup
                 DomainEngineModel = apps.get_model(app_label='super_admin', model_name='DomainEngine')
@@ -55,10 +53,12 @@ class MultiTenantSubdomainRouterMiddleware:
 
                 if router_record:
                     slugs = router_record.app_target  # Inject 'store', 'modern', etc.
+                else:
+                    # 🛡️ Unknown subdomain: immediately show branded Corex 404 page
+                    return render(request, '404.html', status=404)
 
             except Exception:
-                # Safe fallback if database queries fail entirely
-                slugs = 'modern5'
+                return render(request, '404.html', status=404)
 
             # DYNAMIC PATH ROUTING TRANSFORMATION RAIL:
             # FIXED: Checks if the path already contains the slug prefix to prevent doubling!

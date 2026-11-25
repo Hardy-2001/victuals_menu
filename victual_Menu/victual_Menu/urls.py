@@ -3,6 +3,11 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from django.urls import path, include, re_path
+from django.shortcuts import render
+
+
+
 urlpatterns = [
     # 🎯 Single unique administration portal path entry
     path('admin/', admin.site.urls),
@@ -30,6 +35,8 @@ urlpatterns = [
     path('email_sender_app/', include('email_sender_app.urls')),
     path('belmedicare/', include('belmedicare.urls')),
     path('documentation_hms/',include('documentation_hms.urls')),
+    # 🛡️ CATCH-ALL FALLBACK: Catches any wrong path even when DEBUG = True!
+    re_path(r'^.*$', lambda request: render(request, '404.html', status=404)),
 
 ]
 

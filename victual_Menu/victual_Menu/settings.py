@@ -10,7 +10,7 @@ SECRET_KEY = 'django-insecure-&lz)6!t2ikt-q!3zd*na=dxotv(cu^v#%ua*&(z-za318*^e*l
 
 
 
-DEBUG = False
+DEBUG = True
 
 ALLOWED_HOSTS = [
     '127.0.0.1',
@@ -20,7 +20,7 @@ ALLOWED_HOSTS = [
     '.ngrok-free.dev',
     'corex.ng',
     '.corex.ng',
-    '.onrender.com'
+
 ]
 
 CSRF_TRUSTED_ORIGINS = [
