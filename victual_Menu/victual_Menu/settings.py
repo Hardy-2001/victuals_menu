@@ -24,7 +24,7 @@ SECRET_KEY = 'django-insecure-&lz)6!t2ikt-q!3zd*na=dxotv(cu^v#%ua*&(z-za318*^e*l
 
 # SECURITY WARNING: don't run with debug turned on in production!
 
-DEBUG = False
+DEBUG = True
 
 # 🎯 Update this block inside your victual_Menu/settings.py file
 # 🎯 ALLOW DJANGO TO ACCEPT ANY SUBDOMAINS RUNNING ON LOCALHOST:
@@ -82,23 +82,27 @@ INSTALLED_APPS = [
 
 ]
 
+# 🎯 INJECT THIS CUSTOM ROUTER ENGINE INSIDE YOUR settings.py MIDDLEWARE ARRAY:
 MIDDLEWARE = [
-    # 1. Security and WhiteNoise MUST run first so /static/ files aren't rewritten by subdomain routing
-    'django.middleware.security.SecurityMiddleware',
+    # 🌐 POSITION #1: CAPTURES RAW CUSTOM SUBDOMAINS INSTANTLY BEFORE COMMONMIDDLEWARE
+    'super_admin.middleware.MultiTenantSubdomainRouterMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
 
-    # 2. Your custom multi-tenant subdomain router runs right after static files are handled
-    'super_admin.middleware.MultiTenantSubdomainRouterMiddleware',
-
-    # 3. Standard Django middlewares
+    # Standard Internal Django Security & Framework Layers Follow Below Safely
+    'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+
+    # 🟢 FIXED: Clean, standard security token alignment
     'django.middleware.csrf.CsrfViewMiddleware',
+
+    # Commented out clean code archive for system housekeeping
+    # 'super_admin.middleware.CorexUniversalSubdomainRouterMiddleware',
+
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-
 
 # ==============================================================================
 # 🔐 STANDARD NATIVE AUTHENTICATION BACKENDS
