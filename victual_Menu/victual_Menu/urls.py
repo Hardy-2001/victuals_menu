@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.shortcuts import render
+
 urlpatterns = [
     # 🎯 Single unique administration portal path entry
     path('admin/', admin.site.urls),
@@ -30,8 +30,6 @@ urlpatterns = [
     path('email_sender_app/', include('email_sender_app.urls')),
     path('belmedicare/', include('belmedicare.urls')),
     path('documentation_hms/',include('documentation_hms.urls')),
-    path('test-404/', lambda request: render(request, '404.html')),
-    path('test-500/', lambda request: render(request, '500.html')),
 
 ]
 
