@@ -82,27 +82,23 @@ INSTALLED_APPS = [
 
 ]
 
-# 🎯 INJECT THIS CUSTOM ROUTER ENGINE INSIDE YOUR settings.py MIDDLEWARE ARRAY:
 MIDDLEWARE = [
-    # 🌐 POSITION #1: CAPTURES RAW CUSTOM SUBDOMAINS INSTANTLY BEFORE COMMONMIDDLEWARE
-    'super_admin.middleware.MultiTenantSubdomainRouterMiddleware',
+    # 1. Security and WhiteNoise MUST run first so /static/ files aren't rewritten by subdomain routing
+    'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
 
-    # Standard Internal Django Security & Framework Layers Follow Below Safely
-    'django.middleware.security.SecurityMiddleware',
+    # 2. Your custom multi-tenant subdomain router runs right after static files are handled
+    'super_admin.middleware.MultiTenantSubdomainRouterMiddleware',
+
+    # 3. Standard Django middlewares
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-
-    # 🟢 FIXED: Clean, standard security token alignment
     'django.middleware.csrf.CsrfViewMiddleware',
-
-    # Commented out clean code archive for system housekeeping
-    # 'super_admin.middleware.CorexUniversalSubdomainRouterMiddleware',
-
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
 
 # ==============================================================================
 # 🔐 STANDARD NATIVE AUTHENTICATION BACKENDS

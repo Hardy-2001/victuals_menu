@@ -32,9 +32,6 @@ urlpatterns = [
     path('documentation_hms/',include('documentation_hms.urls')),
 
 
-
-
-
 ]
 
 # Append dynamic physical system media file pathways when debugging locally
