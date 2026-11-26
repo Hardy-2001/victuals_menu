@@ -85,7 +85,7 @@
             </div>
             <button type="button" class="hms-drawer-close-btn" onclick="closeHmsDrawer()" aria-label="Close Menu">&times;</button>
         </div>
-        <nav class="hms-nav-scroller" id="hmsMobileScrollContainer">
+       <nav class="hms-nav-scroller" id="hmsMobileScrollContainer">
 <!-- #------ BASE HTML SECTION 3 OF 5: GROUP 1 (DASHBOARD) & GROUP 2 (PATIENTS & CARE) ------# -->
             <a href="{% if current_session_role == 'front_desk' %}{% url 'reception_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'doctor' %}{% url 'doctor_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'nurse' %}{% url 'nurse_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'laboratory' %}{% url 'lab_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'pharmacy' %}{% url 'pharmacy_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'radiography' %}{% url 'radiography_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'security' %}{% url 'security_dashboard_view' slug=hospital_config.slug_name %}{% elif current_session_role == 'management' %}{% url 'management_dashboard_view' slug=hospital_config.slug_name %}{% else %}{% url 'belmedicare_index_view' slug=hospital_config.slug_name %}{% endif %}" class="hms-nav-link {% if request.resolver_match.url_name == 'belmedicare_index_view' or request.resolver_match.url_name == 'management_dashboard_view' or request.resolver_match.url_name == 'reception_dashboard_view' or request.resolver_match.url_name == 'doctor_dashboard_view' or request.resolver_match.url_name == 'nurse_dashboard_view' or request.resolver_match.url_name == 'lab_dashboard_view' or request.resolver_match.url_name == 'pharmacy_dashboard_view' or request.resolver_match.url_name == 'radiography_dashboard_view' or request.resolver_match.url_name == 'security_dashboard_view' %}active-link{% endif %}">
                 <span class="hms-nav-link-left">
@@ -94,7 +94,7 @@
                 </span>
             </a>
             {% if current_session_role != 'security' %}
-            <div class="hms-nav-group {% if request.resolver_match.url_name == 'patient_directory_view' or request.resolver_match.url_name == 'patient_records_view' or request.resolver_match.url_name == 'clinical_patients_directory_view' or request.resolver_match.url_name == 'doctor_patient_portals_list_view' or request.resolver_match.url_name == 'appointments_manifest_view' or request.resolver_match.url_name == 'clinical_vitals_view' or request.resolver_match.url_name == 'doctor_consultation_view' %}open{% endif %}">
+            <div class="hms-nav-group {% if request.resolver_match.url_name == 'patient_directory_view' or request.resolver_match.url_name == 'patient_records_view' or request.resolver_match.url_name == 'clinical_patients_directory_view' or request.resolver_match.url_name == 'doctor_patient_portals_list_view' or request.resolver_match.url_name == 'appointments_manifest_view' or request.resolver_match.url_name == 'clinical_vitals_view' or request.resolver_match.url_name == 'doctor_consultation_view' or request.resolver_match.url_name == 'doctor_inpatients_view' %}open{% endif %}">
                 <button type="button" class="hms-nav-group-btn" onclick="toggleHmsGroup(this)">
                     <span class="hms-nav-link-left">
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -124,9 +124,13 @@
                     {% if current_session_role == 'admin' or current_session_role == 'management' or current_session_role == 'doctor' %}
                     <a href="{% url 'doctor_consultation_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'doctor_consultation_view' %}active-link{% endif %}">Consultations</a>
                     {% endif %}
+                    {% if current_session_role == 'admin' or current_session_role == 'management' or current_session_role == 'doctor' or current_session_role == 'nurse' %}
+                    <a href="{% url 'doctor_inpatients_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'doctor_inpatients_view' %}active-link{% endif %}">Inpatient / Beds</a>
+                    {% endif %}
                 </div>
             </div>
             {% endif %}
+
 <!-- #------ BASE HTML SECTION 4 OF 5: GROUP 3 (CLINICAL) & GROUP 4 (FINANCE & ADMIN) ------# -->
             {% if current_session_role == 'admin' or current_session_role == 'management' or current_session_role == 'laboratory' or current_session_role == 'radiography' or current_session_role == 'pharmacy' or current_staff_card.portal_account.has_laboratory_access or current_staff_card.portal_account.has_radiography_access or current_staff_card.portal_account.has_pharmacy_access %}
             <div class="hms-nav-group {% if request.resolver_match.url_name == 'laboratory_radiology_view' or request.resolver_match.url_name == 'radiography_workbench_view' or request.resolver_match.url_name == 'pharmacy_inventory_view' or request.resolver_match.url_name == 'ward_inventory_view' or request.resolver_match.url_name == 'drug_inventory_view' or request.resolver_match.url_name == 'test_inventory_view' or request.resolver_match.url_name == 'radiography_catalog_view' %}open{% endif %}">

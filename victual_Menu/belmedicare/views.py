@@ -22,6 +22,7 @@ from .models import (
     DrugStockCatalogMaster,
     RadiographyCatalogMaster,
     WardBedCatalogMaster,
+    HospitalBedUnit,
     HospitalShiftBroadcast,
     PatientPortalAccount,
     PatientHomeVitalLog,
@@ -350,6 +351,11 @@ def belmedicare_index_view(request, slug=None):
             profile=hospital_config,
             is_actively_occupied=True
         ).count(),
+        'active_inpatients_count': InpatientWardAdmission.objects.filter(
+            profile=hospital_config,
+            is_actively_occupied=True
+        ).count(),
+
         'doctors_list': ClinicalStaffProfile.objects.filter(
             profile=hospital_config,
             staff_functional_role='doctor'
@@ -501,6 +507,11 @@ def management_dashboard_view(request, slug=None):
         'pharmacy_income_total': f"{pharmacy_income_sum:,.0f}",
         'security_today_spend': f"{security_today_spend:,.0f}",
         'security_monthly_spend': f"{security_monthly_spend:,.0f}",
+        'active_inpatients_count': InpatientWardAdmission.objects.filter(
+            profile=hospital_config,
+            is_actively_occupied=True
+        ).count(),
+
         'doctors_list': ClinicalStaffProfile.objects.filter(
             profile=hospital_config,
             staff_functional_role='doctor'
@@ -925,11 +936,12 @@ def doctor_pending_diagnostics_view(request, slug=None):
     return render(request, 'belmedicare/doctor_pending_diagnostics.html', context)
 
 def doctor_inpatients_view(request, slug=None):
+    """🏥 VISUAL INPATIENT ROOM & BED WORKSPACE: Doctor, Nurse, Admin & Management"""
     if not slug:
         slug = 'belmedicare'
 
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('doctor', 'nurse',
-                                                                                                    'admin'):
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('doctor', 'nurse', 'admin', 'management'):
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     context = get_hospital_dashboard_context(request, slug)
@@ -937,85 +949,173 @@ def doctor_inpatients_view(request, slug=None):
     now_dt = timezone.now()
 
     def resolve_admission_rate(adm_item):
+        if adm_item.bed_unit and float(adm_item.bed_unit.daily_rate or 0) > 0:
+            return float(adm_item.bed_unit.daily_rate)
         rate = float(adm_item.daily_rate_snapshot or 0)
         if rate <= 0 and adm_item.ward_catalog:
             rate = float(adm_item.ward_catalog.daily_bed_rate or 0)
-        if rate <= 0:
-            cat_match = WardBedCatalogMaster.objects.filter(
-                profile=hospital_config, ward_category=adm_item.ward_type_category
-            ).first()
-            if cat_match:
-                rate = float(cat_match.daily_bed_rate or 0)
         return rate
 
-    if request.method == 'POST' and request.POST.get('action_type') == 'discharge_inpatient':
-        adm_id = request.POST.get('admission_id')
-        adm_obj = InpatientWardAdmission.objects.filter(
-            id=adm_id, profile=hospital_config, is_actively_occupied=True
-        ).select_related('patient', 'ward_catalog').first()
+    if request.method == 'POST':
+        action_type = (request.POST.get('action_type') or '').strip()
 
-        if adm_obj:
-            adm_obj.is_actively_occupied = False
-            adm_obj.discharged_at = now_dt
-            adm_obj.save(update_fields=['is_actively_occupied', 'discharged_at'])
+        # 1. ADMIT PATIENT TO SELECTED PHYSICAL BED
+        if action_type == 'admit_patient':
+            patient_id = request.POST.get('patient_id')
+            bed_id = request.POST.get('bed_unit_id')
+            doctor_id = request.POST.get('attending_doctor_id')
+            adm_reason = (request.POST.get('admission_reason') or '').strip() or 'Inpatient clinical observation & care'
+            adm_notes = (request.POST.get('admission_notes') or '').strip()
 
-            delta = now_dt - adm_obj.admitted_at
-            days_stayed = max(1, delta.days + (1 if delta.seconds > 3600 else 0))
-            daily_rate = resolve_admission_rate(adm_obj)
-            total_stay_bill = days_stayed * daily_rate
-            ward_title = adm_obj.ward_catalog.ward_name if adm_obj.ward_catalog else adm_obj.get_ward_type_category_display()
+            patient_obj = PatientEMRProfile.objects.filter(id=patient_id, profile=hospital_config).first()
+            bed_obj = HospitalBedUnit.objects.filter(id=bed_id, profile=hospital_config, is_active=True).first()
+            doctor_obj = ClinicalStaffProfile.objects.filter(
+                id=doctor_id, profile=hospital_config, staff_functional_role='doctor'
+            ).first() or context.get('current_staff_card') or ClinicalStaffProfile.objects.filter(
+                profile=hospital_config, staff_functional_role='doctor'
+            ).first()
 
-            if adm_obj.patient:
-                PatientBillingInvoice.objects.create(
+            if patient_obj and bed_obj and not bed_obj.is_occupied and doctor_obj:
+                full_notes = adm_reason + (f"\n[Notes]: {adm_notes}" if adm_notes else "")
+                cat_map = {
+                    'ICU': 'icu',
+                    'Private Ward': 'private',
+                }
+                InpatientWardAdmission.objects.create(
                     profile=hospital_config,
-                    patient=adm_obj.patient,
-                    invoice_description=(
-                        f"Ward & emergency services: {ward_title} ({adm_obj.get_ward_type_category_display()}) "
-                        f"• Bed {adm_obj.assigned_bed_number} • {days_stayed} Day(s) @ ₦{daily_rate:,.0f}/day - ₦{total_stay_bill:,.0f}"
-                    ),
-                    bill_total_amount=total_stay_bill,
-                    invoice_state='unpaid'
+                    patient=patient_obj,
+                    admitting_clinician=doctor_obj,
+                    ward_type_category=cat_map.get(bed_obj.ward_name, 'general'),
+                    bed_unit=bed_obj,
+                    daily_rate_snapshot=bed_obj.daily_rate,
+                    assigned_bed_number=f"{bed_obj.ward_name} • Room {bed_obj.room_number} • {bed_obj.bed_code}",
+                    clinical_admission_reason=full_notes,
+                    is_actively_occupied=True,
                 )
-        return redirect('doctor_inpatients_view', slug=slug)
+            return redirect('doctor_inpatients_view', slug=slug)
 
-    all_admissions = InpatientWardAdmission.objects.filter(
-        profile=hospital_config
-    ).select_related('patient', 'ward_catalog', 'admitting_clinician').order_by('-admitted_at')
+        # 2. TRANSFER PATIENT TO ANOTHER AVAILABLE BED
+        elif action_type == 'transfer_bed':
+            adm_id = request.POST.get('admission_id')
+            new_bed_id = request.POST.get('new_bed_unit_id')
+            adm_obj = InpatientWardAdmission.objects.filter(
+                id=adm_id, profile=hospital_config, is_actively_occupied=True
+            ).first()
+            new_bed = HospitalBedUnit.objects.filter(id=new_bed_id, profile=hospital_config, is_active=True).first()
+            if adm_obj and new_bed and not new_bed.is_occupied:
+                old_label = adm_obj.assigned_bed_number
+                adm_obj.bed_unit = new_bed
+                adm_obj.daily_rate_snapshot = new_bed.daily_rate
+                adm_obj.assigned_bed_number = f"{new_bed.ward_name} • Room {new_bed.room_number} • {new_bed.bed_code}"
+                adm_obj.clinical_admission_reason += f"\n[Bed Transfer]: Moved from {old_label} to {adm_obj.assigned_bed_number}"
+                adm_obj.save()
+            return redirect('doctor_inpatients_view', slug=slug)
 
-    active_list = []
-    history_list = []
-    icu_count = 0
+        # 3. ADD WARD / NURSING ROUND NOTES
+        elif action_type == 'add_ward_note':
+            adm_id = request.POST.get('admission_id')
+            note_txt = (request.POST.get('ward_note_text') or '').strip()
+            adm_obj = InpatientWardAdmission.objects.filter(
+                id=adm_id, profile=hospital_config, is_actively_occupied=True
+            ).first()
+            if adm_obj and note_txt:
+                author = context['current_staff_card'].staff_full_name if context.get('current_staff_card') else request.session.get('portal_auth_user', 'Staff')
+                stamp = timezone.localtime(now_dt).strftime('%d %b %H:%M')
+                adm_obj.clinical_admission_reason = (adm_obj.clinical_admission_reason or '') + f"\n[{stamp} • {author}]: {note_txt}"
+                adm_obj.save(update_fields=['clinical_admission_reason'])
+            return redirect('doctor_inpatients_view', slug=slug)
 
-    for adm in all_admissions:
-        end_dt = adm.discharged_at if (not adm.is_actively_occupied and adm.discharged_at) else now_dt
-        delta = end_dt - adm.admitted_at
-        days_stayed = max(1, delta.days + (1 if delta.seconds > 3600 else 0))
-        daily_rate = resolve_admission_rate(adm)
-        adm.days_stayed = days_stayed
-        adm.daily_rate_num = daily_rate
-        adm.accrued_total = days_stayed * daily_rate
-        adm.ward_display_name = adm.ward_catalog.ward_name if adm.ward_catalog else adm.get_ward_type_category_display()
+        # 4. DISCHARGE PATIENT -> CALCULATE STAY & DISPATCH BILL TO RECEPTION BILLING DESK
+        elif action_type == 'discharge_inpatient':
+            adm_id = request.POST.get('admission_id')
+            discharge_note = (request.POST.get('discharge_summary_note') or '').strip()
+            adm_obj = InpatientWardAdmission.objects.filter(
+                id=adm_id, profile=hospital_config, is_actively_occupied=True
+            ).select_related('patient', 'bed_unit', 'ward_catalog').first()
 
-        triage = NursingStationIntake.objects.filter(
-            profile=hospital_config, patient=adm.patient
-        ).order_by('-recorded_at').first()
-        adm.latest_bp = triage.blood_pressure if (triage and triage.blood_pressure) else "--/--"
-        adm.latest_temp = f"{triage.body_temperature_celsius}°C" if (triage and triage.body_temperature_celsius) else "--"
+            if adm_obj:
+                adm_obj.is_actively_occupied = False
+                adm_obj.discharged_at = now_dt
+                if discharge_note:
+                    adm_obj.clinical_admission_reason = (adm_obj.clinical_admission_reason or '') + f"\n[Discharge Note]: {discharge_note}"
+                adm_obj.save()
 
-        if adm.is_actively_occupied:
-            active_list.append(adm)
-            if adm.ward_type_category == 'icu':
-                icu_count += 1
+                delta = now_dt - adm_obj.admitted_at
+                days_stayed = max(1, delta.days + (1 if delta.seconds > 3600 else 0))
+                daily_rate = resolve_admission_rate(adm_obj)
+                total_stay_bill = days_stayed * daily_rate
+                ward_title = adm_obj.bed_unit.ward_name if adm_obj.bed_unit else (
+                    adm_obj.ward_catalog.ward_name if adm_obj.ward_catalog else adm_obj.get_ward_type_category_display()
+                )
+                bed_label = adm_obj.bed_unit.bed_code if adm_obj.bed_unit else adm_obj.assigned_bed_number
+
+                if adm_obj.patient:
+                    PatientBillingInvoice.objects.create(
+                        profile=hospital_config,
+                        patient=adm_obj.patient,
+                        invoice_description=(
+                            f"Ward & Emergency: {ward_title} ({bed_label}) "
+                            f"• {days_stayed} Day(s) @ ₦{daily_rate:,.0f}/day - ₦{total_stay_bill:,.0f}"
+                        ),
+                        bill_total_amount=total_stay_bill,
+                        invoice_state='unpaid'
+                    )
+            return redirect('doctor_inpatients_view', slug=slug)
+
+    all_beds = list(HospitalBedUnit.objects.filter(profile=hospital_config, is_active=True).order_by('ward_name', 'room_number', 'bed_code'))
+
+    # Group physical beds by Ward -> Room for the visual grid
+    ward_groups_map = {}
+    available_beds_list = []
+    occupied_count = 0
+
+    for b in all_beds:
+        adm = b.active_admission
+        b.live_adm = adm
+        if adm:
+            occupied_count += 1
+            delta = now_dt - adm.admitted_at
+            days_stayed = max(1, delta.days + (1 if delta.seconds > 3600 else 0))
+            rate = resolve_admission_rate(adm)
+            b.days_stayed = days_stayed
+            b.accrued_bill = days_stayed * rate
+            triage = NursingStationIntake.objects.filter(profile=hospital_config, patient=adm.patient).order_by('-recorded_at').first()
+            b.latest_bp = triage.blood_pressure if (triage and triage.blood_pressure) else '--/--'
+            b.latest_temp = f"{triage.body_temperature_celsius}°C" if (triage and triage.body_temperature_celsius) else '--'
         else:
-            history_list.append(adm)
+            available_beds_list.append(b)
+            b.days_stayed = 0
+            b.accrued_bill = 0
+            b.latest_bp = '--/--'
+            b.latest_temp = '--'
+
+        w_key = b.ward_name
+        r_key = f"Room {b.room_number}"
+        ward_groups_map.setdefault(w_key, {}).setdefault(r_key, []).append(b)
+
+    ward_sections = []
+    for w_name, rooms_dict in ward_groups_map.items():
+        ward_sections.append({
+            'ward_name': w_name,
+            'rooms': [{'room_label': r_lbl, 'beds': r_beds} for r_lbl, r_beds in rooms_dict.items()]
+        })
+
+    # Active patients already admitted (exclude from Admit dropdown so same patient isn't admitted twice simultaneously)
+    active_patient_ids = set(
+        InpatientWardAdmission.objects.filter(profile=hospital_config, is_actively_occupied=True).values_list('patient_id', flat=True)
+    )
+    eligible_patients = PatientEMRProfile.objects.filter(profile=hospital_config).exclude(id__in=active_patient_ids).order_by('patient_full_name')
+    doctors_list = ClinicalStaffProfile.objects.filter(profile=hospital_config, staff_functional_role='doctor').order_by('staff_full_name')
 
     context.update({
-        'active_admissions_list': active_list,
-        'discharged_admissions_list': history_list[:30],
-        'active_total_count': len(active_list),
-        'icu_active_count': icu_count,
-        'discharged_count': len(history_list),
-        'default_tab': request.GET.get('tab', 'all'),
+        'ward_sections': ward_sections,
+        'distinct_wards': list(ward_groups_map.keys()),
+        'total_beds_count': len(all_beds),
+        'available_beds_count': len(available_beds_list),
+        'occupied_beds_count': occupied_count,
+        'available_beds_list': available_beds_list,
+        'eligible_patients': eligible_patients,
+        'doctors_list': doctors_list,
     })
     return render(request, 'belmedicare/doctor_inpatients.html', context)
 
@@ -2642,64 +2742,96 @@ def radiography_catalog_view(request, slug=None):
 
 
 def ward_inventory_view(request, slug=None):
+    """🛏️ ADMIN & MANAGEMENT BED INVENTORY: Create & manage hospital beds, wards, types & daily rates."""
     if not slug:
         slug = 'belmedicare'
-    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin',
-                                                                                                    'management'):
+    if 'portal_auth_user' not in request.session or request.session.get('portal_auth_role') not in ('admin', 'management'):
         return redirect('belmedicare_login_portal_view', slug=slug)
 
     context = get_hospital_dashboard_context(request, slug)
     hospital_config = context['hospital_config']
+    bed_msg = None
+    bed_err = None
 
     if request.method == 'POST':
-        action_type = request.POST.get('action_type')
+        action_type = (request.POST.get('action_type') or '').strip()
 
-        if action_type == 'add_ward':
-            ward_name = request.POST.get('ward_name', '').strip()
-            ward_category = request.POST.get('ward_category', 'general').strip()
-            daily_rate = request.POST.get('daily_bed_rate', '0').strip() or '0'
-            total_beds = request.POST.get('total_beds', '10').strip() or '10'
-            if ward_name:
-                WardBedCatalogMaster.objects.create(
+        if action_type == 'add_bed':
+            ward_name = (request.POST.get('ward_name') or 'General Ward').strip()
+            room_number = (request.POST.get('room_number') or '101').strip()
+            bed_type = (request.POST.get('bed_type') or 'Standard').strip()
+            daily_rate_raw = (request.POST.get('daily_rate') or '0').strip()
+            custom_code = (request.POST.get('bed_code') or '').strip().upper()
+
+            try:
+                daily_rate = max(0.0, float(daily_rate_raw))
+            except ValueError:
+                daily_rate = 0.0
+
+            if not custom_code:
+                existing_codes = HospitalBedUnit.objects.filter(profile=hospital_config).values_list('bed_code', flat=True)
+                nums = [int(c.split('-')[-1]) for c in existing_codes if '-' in c and c.split('-')[-1].isdigit()]
+                next_n = (max(nums) + 1) if nums else (HospitalBedUnit.objects.filter(profile=hospital_config).count() + 1)
+                custom_code = f"BD-{next_n:03d}"
+
+            if HospitalBedUnit.objects.filter(profile=hospital_config, bed_code__iexact=custom_code).exists():
+                bed_err = f"Bed ID '{custom_code}' already exists. Please use a unique Bed ID."
+            else:
+                HospitalBedUnit.objects.create(
                     profile=hospital_config,
+                    bed_code=custom_code,
                     ward_name=ward_name,
-                    ward_category=ward_category,
-                    daily_bed_rate=daily_rate,
-                    total_beds=int(total_beds),
-                    is_active=True
+                    room_number=room_number,
+                    bed_type=bed_type,
+                    daily_rate=daily_rate,
+                    is_active=True,
                 )
+                return redirect('ward_inventory_view', slug=slug)
+
+        elif action_type == 'edit_bed':
+            b_id = request.POST.get('bed_id')
+            bed_obj = HospitalBedUnit.objects.filter(id=b_id, profile=hospital_config).first()
+            if bed_obj:
+                bed_obj.ward_name = (request.POST.get('ward_name') or bed_obj.ward_name).strip()
+                bed_obj.room_number = (request.POST.get('room_number') or bed_obj.room_number).strip()
+                bed_obj.bed_type = (request.POST.get('bed_type') or bed_obj.bed_type).strip()
+                try:
+                    bed_obj.daily_rate = max(0.0, float(request.POST.get('daily_rate') or bed_obj.daily_rate))
+                except ValueError:
+                    pass
+                bed_obj.save()
             return redirect('ward_inventory_view', slug=slug)
 
-        elif action_type == 'edit_ward':
-            w_id = request.POST.get('ward_id')
-            ward_obj = WardBedCatalogMaster.objects.filter(id=w_id, profile=hospital_config).first()
-            if ward_obj:
-                ward_obj.ward_name = request.POST.get('ward_name', ward_obj.ward_name).strip()
-                ward_obj.ward_category = request.POST.get('ward_category', ward_obj.ward_category).strip()
-                ward_obj.daily_bed_rate = request.POST.get('daily_bed_rate', ward_obj.daily_bed_rate)
-                ward_obj.total_beds = int(request.POST.get('total_beds', ward_obj.total_beds) or ward_obj.total_beds)
-                ward_obj.save()
-            return redirect('ward_inventory_view', slug=slug)
+        elif action_type == 'delete_bed':
+            b_id = request.POST.get('bed_id')
+            bed_obj = HospitalBedUnit.objects.filter(id=b_id, profile=hospital_config).first()
+            if bed_obj:
+                if bed_obj.is_occupied:
+                    bed_err = f"Cannot delete {bed_obj.bed_code} while a patient is currently admitted on it."
+                else:
+                    bed_obj.delete()
+                    return redirect('ward_inventory_view', slug=slug)
 
-        elif action_type == 'delete_ward':
-            w_id = request.POST.get('ward_id')
-            WardBedCatalogMaster.objects.filter(id=w_id, profile=hospital_config).delete()
-            return redirect('ward_inventory_view', slug=slug)
+    all_beds = list(HospitalBedUnit.objects.filter(profile=hospital_config, is_active=True).order_by('bed_code'))
+    available_count = sum(1 for b in all_beds if not b.is_occupied)
+    occupied_count = sum(1 for b in all_beds if b.is_occupied)
 
-    wards_qs = WardBedCatalogMaster.objects.filter(profile=hospital_config).order_by('ward_category', 'ward_name')
-    for w in wards_qs:
-        occupied = InpatientWardAdmission.objects.filter(
-            profile=hospital_config, ward_catalog=w, is_actively_occupied=True
-        ).count()
-        w.occupied_count = occupied
-        w.available_count = max(0, w.total_beds - occupied)
+    existing_codes = [b.bed_code for b in all_beds]
+    nums = [int(c.split('-')[-1]) for c in existing_codes if '-' in c and c.split('-')[-1].isdigit()]
+    suggested_bed_code = f"BD-{(max(nums) + 1) if nums else (len(all_beds) + 1):03d}"
 
-    context['total_bed_capacity'] = sum(w.total_beds for w in wards_qs)
-    context['wards_list'] = wards_qs
-    context['wards_list'] = wards_qs
-    context['ward_categories'] = WardBedCatalogMaster.WARD_CATEGORIES
+    context.update({
+        'beds_list': all_beds,
+        'total_beds_count': len(all_beds),
+        'available_beds_count': available_count,
+        'occupied_beds_count': occupied_count,
+        'suggested_bed_code': suggested_bed_code,
+        'ward_name_choices': HospitalBedUnit.WARD_NAME_CHOICES,
+        'bed_type_choices': HospitalBedUnit.BED_TYPE_CHOICES,
+        'bed_msg': bed_msg,
+        'bed_err': bed_err,
+    })
     return render(request, 'belmedicare/ward_inventory.html', context)
-
 
 # =========================================================================
 # 💳 CENTRAL BILLING DESK & MULTI-CARD RECEIPT MERGE CONTROLLER
@@ -3561,7 +3693,7 @@ def patient_portal_dashboard_view(request, slug=None):
 
         target_pt = get_object_or_404(PatientEMRProfile, id=int(view_patient_id), profile=hospital_config)
         patient_acct = PatientPortalAccount.objects.filter(patient=target_pt, profile=hospital_config).select_related(
-            'patient', 'assigned_doctor').first()
+            'patient', 'assignfed_doctor').first()
         if not patient_acct:
             patient_acct = PatientPortalAccount.objects.create(
                 profile=hospital_config,

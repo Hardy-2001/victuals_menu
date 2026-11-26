@@ -557,6 +557,17 @@ class InpatientWardAdmission(models.Model):
     ward_type_category = models.CharField(max_length=30, choices=WARD_CHOICES, default='general',
                                           verbose_name="Ward Accommodation Category")
     ward_catalog = models.ForeignKey('WardBedCatalogMaster', on_delete=models.SET_NULL, null=True, blank=True)
+
+    bed_unit = models.ForeignKey(
+        'HospitalBedUnit',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='bed_admissions',
+        verbose_name="Assigned Physical Bed Unit"
+    )
+
+
     daily_rate_snapshot = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
 
     assigned_bed_number = models.CharField(max_length=50, default="Bed-01", verbose_name="Assigned Physical Bed Code")
@@ -724,6 +735,55 @@ class WardBedCatalogMaster(models.Model):
 
     def __str__(self):
         return f"{self.ward_name} ({self.get_ward_category_display()}) - ₦{self.daily_bed_rate}/day"
+
+class HospitalBedUnit(models.Model):
+    """🛏️ INDIVIDUAL HOSPITAL BED INVENTORY: Tracks physical beds, rooms, wards, types & daily rates."""
+    WARD_NAME_CHOICES = [
+        ('General Ward', 'General Ward'),
+        ('Male Ward', 'Male Ward'),
+        ('Female Ward', 'Female Ward'),
+        ('Private Ward', 'Private Ward'),
+        ('Semi-Private Ward', 'Semi-Private Ward'),
+        ('ICU', 'ICU'),
+        ('Maternity Ward', 'Maternity Ward'),
+        ('Pediatric Ward', 'Pediatric Ward'),
+        ('Surgical Ward', 'Surgical Ward'),
+        ('Emergency / Isolation Ward', 'Emergency / Isolation Ward'),
+    ]
+    BED_TYPE_CHOICES = [
+        ('Standard', 'Standard'),
+        ('Private', 'Private'),
+        ('ICU', 'ICU'),
+        ('Maternity', 'Maternity'),
+        ('Pediatric', 'Pediatric'),
+        ('Semi-Private', 'Semi-Private'),
+    ]
+
+    profile = models.ForeignKey(BelmedicareHospitalProfile, on_delete=models.CASCADE, related_name='hospital_beds')
+    bed_code = models.CharField(max_length=30, verbose_name="Bed ID (e.g. BD-001)")
+    ward_name = models.CharField(max_length=80, choices=WARD_NAME_CHOICES, default='General Ward')
+    room_number = models.CharField(max_length=50, default='101', verbose_name="Room Number")
+    bed_type = models.CharField(max_length=40, choices=BED_TYPE_CHOICES, default='Standard')
+    daily_rate = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, verbose_name="Price Per Day (₦)")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['ward_name', 'room_number', 'bed_code']
+        unique_together = ('profile', 'bed_code')
+        verbose_name = "Hospital Bed Unit"
+        verbose_name_plural = "Hospital Bed Units"
+
+    @property
+    def active_admission(self):
+        return self.bed_admissions.filter(is_actively_occupied=True).select_related('patient', 'admitting_clinician').first()
+
+    @property
+    def is_occupied(self):
+        return self.active_admission is not None
+
+    def __str__(self):
+        return f"{self.bed_code} — {self.ward_name} (Room {self.room_number})"
 
 
 class HospitalShiftBroadcast(models.Model):

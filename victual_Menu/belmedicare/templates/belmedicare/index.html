@@ -41,7 +41,7 @@
         <p style="margin: 6px 0 0 0; font-size: 13.5px; opacity: 0.92; max-width: 640px;">{{ hospital_config.hero_subtitle }}</p>
     </div>
 
-    <!-- ⚠️ DIAGNOSTIC & STOCK ALERTS (ALL CLICKABLE) -->
+        <!-- ⚠️ DIAGNOSTIC & STOCK ALERTS (ALL CLICKABLE) -->
     <div>
         <div style="font-size: 13.5px; font-weight: 800; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; gap: 7px;">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -86,6 +86,20 @@
                     <div>
                         <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;">{{ low_stock_drugs_count|default:"0" }} Medicine Low on Stock</div>
                         <div style="font-size: 11.5px; color: #d97706; font-weight: 700; margin-top: 2px;">Open Pharmacy Stock &rarr;</div>
+                    </div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </a>
+
+            <!-- Alert 4: Admitted Patients -->
+            <a href="{% url 'doctor_inpatients_view' slug=hospital_config.slug_name %}" style="text-decoration: none; background: #ffffff; border: 1px solid #99f6e4; border-left: 4px solid #0d9488; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.03);">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 42px; height: 42px; border-radius: 11px; background: #f0fdfa; color: #0d9488; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                    </div>
+                    <div>
+                        <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;">{{ active_inpatients_count|default:"0" }} Admitted Patients</div>
+                        <div style="font-size: 11.5px; color: #0d9488; font-weight: 700; margin-top: 2px;">Open Inpatient / Beds &rarr;</div>
                     </div>
                 </div>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -189,6 +203,11 @@
                 <span style="font-size: 11px; color: #16a34a; margin-top: 4px; display: block; font-weight: 700;">Cleared at Billing</span>
             </div>
         </div>
+
+
+
+
+
 
 
         <!-- Card 5: Security Fuel & Expense Spend -> Opens Security Log -->

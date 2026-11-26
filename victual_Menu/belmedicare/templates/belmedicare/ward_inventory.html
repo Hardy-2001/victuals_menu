@@ -1,225 +1,255 @@
+<!-- #------ WARD INVENTORY SECTION 1 OF 2: HEADER, FILTERS & BED INVENTORY TABLE ------# -->
 {% extends 'belmedicare/base.html' %}
-{% load static %}
-
-{% block title %}Ward &amp; ICU Inventory | {{ hospital_config.hero_title }}{% endblock %}
-{% block page_title %}Ward &amp; ICU Inventory{% endblock %}
+{% block title %}Bed Inventory | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Bed Inventory{% endblock %}
 
 {% block content %}
-<div style="padding: 18px; width: 100%; max-width: 1260px; margin: 0 auto; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+<style>
+    .bi-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+    .bi-sub { color: #64748b; font-size: 13.5px; margin: 2px 0 0; font-weight: 500; }
+    .bi-add-btn { background: #10b981; color: #ffffff; border: none; border-radius: 10px; padding: 11px 18px; font-size: 13.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); }
+    .bi-add-btn:hover { background: #059669; }
+    .bi-kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .bi-kpi-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px; }
+    .bi-kpi-lbl { font-size: 11.5px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+    .bi-kpi-val { font-size: 26px; font-weight: 900; color: #0f172a; margin-top: 4px; }
+    .bi-main-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); }
+    .bi-filter-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .bi-search { flex: 1; min-width: 220px; padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13.5px; outline: none; }
+    .bi-select { padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-weight: 700; color: #334155; background: #ffffff; cursor: pointer; }
+    .bi-table-wrap { overflow-x: auto; }
+    .bi-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .bi-table th { text-align: left; padding: 12px 14px; background: #f8fafc; color: #475569; font-weight: 800; font-size: 12px; border-bottom: 1.5px solid #e2e8f0; white-space: nowrap; }
+    .bi-table td { padding: 13px 14px; border-bottom: 1px solid #f1f5f9; color: #0f172a; vertical-align: middle; }
+    .bi-type-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+    .type-standard { background: #dbeafe; color: #1d4ed8; }
+    .type-private { background: #ede9fe; color: #6d28d9; }
+    .type-icu { background: #e0e7ff; color: #3730a3; }
+    .type-maternity { background: #fce7f3; color: #be185d; }
+    .type-pediatric { background: #fef3c7; color: #b45309; }
+    .type-semi { background: #ccfbf1; color: #0f766e; }
+    .bi-status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .st-available { background: #dcfce7; color: #15803d; }
+    .st-occupied { background: #fef3c7; color: #b45309; }
+    .bi-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .bi-modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); z-index: 2000; align-items: center; justify-content: center; padding: 16px; }
+    .bi-modal-backdrop.open { display: flex; }
+    .bi-modal-card { background: #ffffff; border-radius: 18px; width: 100%; max-width: 460px; padding: 22px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3); }
+    .bi-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .bi-lbl { display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 5px; }
+    .bi-inp { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: #0f172a; }
+    @media (max-width: 720px) { .bi-kpi-row, .bi-grid-2 { grid-template-columns: 1fr; } }
+</style>
 
-    <!-- 1. TOP 2-COLUMN KPI CARDS (Matching image_bxy-Vr.png) -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px;">
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 22px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);">
-            <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px;">
-                TOTAL WARDS &amp; ICU UNITS
-            </div>
-            <div style="font-size: 28px; font-weight: 800; color: #0f172a;">
-                {{ wards_list|length }}
-            </div>
-        </div>
+<div class="bi-top-bar">
+    <div>
+        <h2 style="margin:0;font-size:21px;font-weight:900;color:#0f172a;">Bed Inventory</h2>
+        <p class="bi-sub">Manage hospital beds, wards, pricing, and real-time availability</p>
+    </div>
+    <button type="button" class="bi-add-btn" onclick="openAddBedModal()">
+        <span style="font-size:17px;line-height:1;">+</span> Add New Bed
+    </button>
+</div>
 
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 22px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);">
-            <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px;">
-                TOTAL BED CAPACITY
-            </div>
-            <div style="font-size: 28px; font-weight: 800; color: #059669;">
-                {{ total_bed_capacity|default:"0" }} Beds
-            </div>
-        </div>
+{% if bed_err %}
+<div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:11px 14px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:14px;">{{ bed_err }}</div>
+{% endif %}
+
+<div class="bi-kpi-row">
+    <div class="bi-kpi-card"><div class="bi-kpi-lbl">Total Hospital Beds</div><div class="bi-kpi-val">{{ total_beds_count }}</div></div>
+    <div class="bi-kpi-card"><div class="bi-kpi-lbl">Available Beds</div><div class="bi-kpi-val" style="color:#16a34a;">{{ available_beds_count }}</div></div>
+    <div class="bi-kpi-card"><div class="bi-kpi-lbl">Occupied Beds</div><div class="bi-kpi-val" style="color:#d97706;">{{ occupied_beds_count }}</div></div>
+</div>
+
+<div class="bi-main-card">
+    <div class="bi-filter-row">
+        <input type="text" id="biSearchInput" class="bi-search" placeholder="Search by Bed ID, Ward, or Room..." oninput="filterBedInventoryTable()">
+        <select id="biStatusFilter" class="bi-select" onchange="filterBedInventoryTable()">
+            <option value="all">All Statuses</option>
+            <option value="available">Available</option>
+            <option value="occupied">Occupied</option>
+        </select>
+        <select id="biTypeFilter" class="bi-select" onchange="filterBedInventoryTable()">
+            <option value="all">All Bed Types</option>
+            {% for val, lbl in bed_type_choices %}<option value="{{ val|lower }}">{{ lbl }}</option>{% endfor %}
+        </select>
     </div>
 
-    <!-- 2. FULL-WIDTH LIVE SEARCH BAR -->
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);">
-        <input type="text" id="ward-inventory-search-input" onkeyup="filterWardInventoryRows()" placeholder="Search ward or ICU unit (e.g., General Ward, Private Room, ICU)..." style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13.5px; color: #0f172a; outline: none;">
+    <div class="bi-table-wrap">
+        <table class="bi-table" id="biInventoryTable">
+            <thead>
+                <tr>
+                    <th>Bed ID</th>
+                    <th>Ward</th>
+                    <th>Room</th>
+                    <th>Bed Type</th>
+                    <th>Price Per Day (₦)</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in beds_list %}
+                <tr data-search="{{ b.bed_code|lower }} {{ b.ward_name|lower }} {{ b.room_number|lower }}" data-status="{% if b.is_occupied %}occupied{% else %}available{% endif %}" data-type="{{ b.bed_type|lower }}">
+                    <td style="font-weight:800;">{{ b.bed_code }}</td>
+                    <td style="font-weight:700;">{{ b.ward_name }}</td>
+                    <td>{{ b.room_number }}</td>
+                    <td>
+                        <span class="bi-type-pill {% if b.bed_type == 'Private' %}type-private{% elif b.bed_type == 'ICU' %}type-icu{% elif b.bed_type == 'Maternity' %}type-maternity{% elif b.bed_type == 'Pediatric' %}type-pediatric{% elif b.bed_type == 'Semi-Private' %}type-semi{% else %}type-standard{% endif %}">
+                            {{ b.bed_type }}
+                        </span>
+                    </td>
+                    <td style="font-weight:800;">₦{{ b.daily_rate|floatformat:0 }}</td>
+                    <td>
+                        {% if b.is_occupied %}
+                            <span class="bi-status-pill st-occupied"><span class="bi-dot"></span> Occupied</span>
+                        {% else %}
+                            <span class="bi-status-pill st-available"><span class="bi-dot"></span> Available</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <button type="button" onclick="openEditBedModal('{{ b.id }}', '{{ b.bed_code|escapejs }}', '{{ b.ward_name|escapejs }}', '{{ b.room_number|escapejs }}', '{{ b.bed_type|escapejs }}', '{{ b.daily_rate|floatformat:0 }}')" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;">Edit</button>
+                            {% if not b.is_occupied %}
+                            <form method="POST" style="margin:0;" onsubmit="return confirm('Delete bed {{ b.bed_code }}?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action_type" value="delete_bed">
+                                <input type="hidden" name="bed_id" value="{{ b.id }}">
+                                <button type="submit" style="background:#fef2f2;border:1px solid #fecaca;color:#dc2626;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;">Delete</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" style="text-align:center;padding:34px;color:#64748b;font-weight:600;">No beds registered yet. Click <strong>+ Add New Bed</strong> above to create your first ward bed!</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
+</div>
 
-    <!-- 3. BOTTOM 2-COLUMN SPLIT: LEFT REGISTERED MENU + RIGHT ADD NEW FORM -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; align-items: start;">
-
-        <!-- LEFT CARD: REGISTERED WARD & ICU MENU TABLE -->
-        <div style="grid-column: span 2; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); min-width: 0;">
-            <h3 style="margin: 0 0 14px 0; font-size: 17px; font-weight: 800; color: #0f172a;">
-                Registered Ward &amp; ICU Menu ({{ wards_list|length }})
-            </h3>
-
-            <div style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px;">
-                    <thead>
-                        <tr style="border-bottom: 1.5px solid #e2e8f0; color: #64748b; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">
-                            <th style="padding: 10px 10px;">WARD / UNIT NAME</th>
-                            <th style="padding: 10px 10px;">CLASSIFICATION</th>
-                            <th style="padding: 10px 10px;">DAILY RATE (&#8358;)</th>
-                            <th style="padding: 10px 10px;">BEDS</th>
-                            <th style="padding: 10px 10px; text-align: right;">ACTION</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for w in wards_list %}
-                        <tr class="ward-catalog-row" data-search="{{ w.ward_name|lower }} {{ w.get_ward_category_display|lower }}" style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 13px 10px; font-weight: 800; color: #0f172a;">
-                                {{ w.ward_name }}
-                            </td>
-                            <td style="padding: 13px 10px;">
-                                {% if w.ward_category == 'icu' %}
-                                <span style="background: #fef2f2; color: #dc2626; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px;">{{ w.get_ward_category_display }}</span>
-                                {% elif w.ward_category == 'private' %}
-                                <span style="background: #f5f3ff; color: #7c3aed; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px;">{{ w.get_ward_category_display }}</span>
-                                {% else %}
-                                <span style="background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px;">{{ w.get_ward_category_display }}</span>
-                                {% endif %}
-                            </td>
-                                                  <td style="padding: 13px 10px; font-weight: 800; color: #059669;">
-                             &#8358;{{ w.daily_bed_rate }}
-                         </td>
-                         <td style="padding: 13px 10px; font-size: 12.5px; font-weight: 700; color: #334155;">
-                             {{ w.occupied_count }}/{{ w.total_beds }}
-                         </td>
-                         <td style="padding: 13px 10px; text-align: right;">
-                             <div style="display: inline-flex; align-items: center; gap: 6px;">
-                                 <button type="button" onclick="openEditWardModal('{{ w.id }}', '{{ w.ward_name|escapejs }}', '{{ w.ward_category }}', '{{ w.daily_bed_rate }}', '{{ w.total_beds }}')" title="Edit Rate" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                                 </button>
-                                 <form method="POST" style="margin: 0; display: inline;" onsubmit="return confirm('Delete this ward unit?');">
-                                     {% csrf_token %}
-                                     <input type="hidden" name="action_type" value="delete_ward">
-                                     <input type="hidden" name="ward_id" value="{{ w.id }}">
-                                     <button type="submit" title="Delete Ward" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                     </button>
-                                 </form>
-                             </div>
-                         </td>
-
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="5" style="padding: 28px 12px; text-align: center; color: #94a3b8; font-style: italic;">
-                                No wards or ICU units registered yet. Add your General Ward, Private Room, and ICU rates on the right!
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+<!-- #------ WARD INVENTORY SECTION 2 OF 2: ADD & EDIT BED MODALS + FILTER SCRIPT ------# -->
+<!-- ADD NEW BED MODAL -->
+<div id="addBedModalBackdrop" class="bi-modal-backdrop" onclick="if(event.target===this) closeAddBedModal()">
+    <div class="bi-modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="margin:0;font-size:17px;font-weight:900;color:#0f172a;">Add New Bed</h3>
+            <button type="button" onclick="closeAddBedModal()" style="background:none;border:none;font-size:22px;color:#64748b;cursor:pointer;">&times;</button>
         </div>
-        <!-- RIGHT CARD: + ADD NEW WARD / ICU FORM (Matching image_bxy-Vr.png) -->
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); min-width: 0;">
-            <h3 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 800; color: #0f172a;">
-                + Add New Ward / ICU
-            </h3>
-            <p style="margin: 0 0 16px 0; font-size: 12.5px; color: #64748b; line-height: 1.5;">
-                Added units appear immediately in Doctor Consultation &rarr; Inpatient Admission.
-            </p>
-
-            <form method="POST" style="display: flex; flex-direction: column; gap: 13px;">
-                {% csrf_token %}
-                <input type="hidden" name="action_type" value="add_ward">
-
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="add_bed">
+            <div style="margin-bottom:12px;">
+                <label class="bi-lbl">Bed ID</label>
+                <input type="text" name="bed_code" class="bi-inp" value="{{ suggested_bed_code }}" placeholder="e.g. BD-001" required>
+            </div>
+            <div class="bi-grid-2">
                 <div>
-                    <label style="display: block; font-size: 12.5px; font-weight: 800; color: #1e293b; margin-bottom: 5px;">
-                        Ward / Unit Name
-                    </label>
-                    <input type="text" name="ward_name" required placeholder="e.g., Executive Private Suite" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; color: #0f172a; outline: none;">
-                </div>
-
-                <div>
-                    <label style="display: block; font-size: 12.5px; font-weight: 800; color: #1e293b; margin-bottom: 5px;">
-                        Classification
-                    </label>
-                    <select name="ward_category" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: #0f172a; background: #ffffff; outline: none;">
-                        {% for val, label in ward_categories %}
-                        <option value="{{ val }}">{{ label }}</option>
+                    <label class="bi-lbl">Ward</label>
+                    <select name="ward_name" class="bi-inp" required>
+                        {% for val, lbl in ward_name_choices %}
+                        <option value="{{ val }}">{{ lbl }}</option>
                         {% endfor %}
                     </select>
                 </div>
-
                 <div>
-                    <label style="display: block; font-size: 12.5px; font-weight: 800; color: #1e293b; margin-bottom: 5px;">
-                        Daily Bed Rate (&₦; / Day)
-                    </label>
-                    <input type="number" step="0.01" min="0" name="daily_bed_rate" required placeholder="e.g., 25000" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; color: #0f172a; outline: none;">
+                    <label class="bi-lbl">Room No</label>
+                    <input type="text" name="room_number" class="bi-inp" value="101" placeholder="e.g. 101" required>
                 </div>
-
+            </div>
+            <div class="bi-grid-2" style="margin-bottom:16px;">
                 <div>
-                    <label style="display: block; font-size: 12.5px; font-weight: 800; color: #1e293b; margin-bottom: 5px;">
-                        Total Bed Capacity
-                    </label>
-                    <input type="number" min="1" name="total_beds" value="10" required style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; color: #0f172a; outline: none;">
+                    <label class="bi-lbl">Bed Type</label>
+                    <select name="bed_type" class="bi-inp" required>
+                        {% for val, lbl in bed_type_choices %}
+                        <option value="{{ val }}">{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-
-                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
-                    <button type="reset" style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer;">
-                        Cancel
-                    </button>
-                    <button type="submit" style="background: #1d4ed8; color: #ffffff; border: none; border-radius: 9px; padding: 10px 18px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-floppy-disk"></i> Save Ward
-                    </button>
+                <div>
+                    <label class="bi-lbl">Price Per Day (₦)</label>
+                    <input type="number" name="daily_rate" class="bi-inp" min="0" step="100" value="5000" required>
                 </div>
-            </form>
-        </div>
-
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" onclick="closeAddBedModal()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;">Cancel</button>
+                <button type="submit" style="background:#10b981;border:none;color:#ffffff;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:800;cursor:pointer;">Save Bed</button>
+            </div>
+        </form>
     </div>
-
 </div>
 
-<!-- EDIT WARD MODAL -->
-<div id="edit-ward-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
-    <div style="background: #ffffff; border-radius: 16px; max-width: 440px; width: 100%; padding: 22px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);">
-        <h3 style="margin: 0 0 14px 0; font-size: 17px; font-weight: 800; color: #0f172a;">Edit Ward / ICU Rate</h3>
-        <form method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+<!-- EDIT BED MODAL -->
+<div id="editBedModalBackdrop" class="bi-modal-backdrop" onclick="if(event.target===this) closeEditBedModal()">
+    <div class="bi-modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 id="editBedModalTitle" style="margin:0;font-size:17px;font-weight:900;color:#0f172a;">Edit Bed</h3>
+            <button type="button" onclick="closeEditBedModal()" style="background:none;border:none;font-size:22px;color:#64748b;cursor:pointer;">&times;</button>
+        </div>
+        <form method="POST">
             {% csrf_token %}
-            <input type="hidden" name="action_type" value="edit_ward">
-            <input type="hidden" name="ward_id" id="edit-ward-id">
-
-            <div>
-                <label style="display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px;">Ward Name</label>
-                <input type="text" name="ward_name" id="edit-ward-name" required style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13.5px;">
-            </div>
-
-            <div>
-                <label style="display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px;">Classification</label>
-                <select name="ward_category" id="edit-ward-category" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13.5px; background: #ffffff;">
-                    {% for val, label in ward_categories %}
-                    <option value="{{ val }}">{{ label }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <input type="hidden" name="action_type" value="edit_bed">
+            <input type="hidden" name="bed_id" id="editBedIdInput">
+            <div class="bi-grid-2">
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px;">Daily Rate (&₦;)</label>
-                    <input type="number" step="0.01" name="daily_bed_rate" id="edit-ward-rate" required style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13.5px;">
+                    <label class="bi-lbl">Ward</label>
+                    <select name="ward_name" id="editBedWardSelect" class="bi-inp" required>
+                        {% for val, lbl in ward_name_choices %}
+                        <option value="{{ val }}">{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px;">Total Beds</label>
-                    <input type="number" min="1" name="total_beds" id="edit-ward-beds" required style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13.5px;">
+                    <label class="bi-lbl">Room No</label>
+                    <input type="text" name="room_number" id="editBedRoomInput" class="bi-inp" required>
                 </div>
             </div>
-
-            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
-                <button type="button" onclick="document.getElementById('edit-ward-modal').style.display='none';" style="background: #f1f5f9; color: #334155; border: none; border-radius: 8px; padding: 9px 15px; font-size: 13px; font-weight: 700; cursor: pointer;">Cancel</button>
-                <button type="submit" style="background: #1d4ed8; color: #ffffff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 800; cursor: pointer;">Save Changes</button>
+            <div class="bi-grid-2" style="margin-bottom:16px;">
+                <div>
+                    <label class="bi-lbl">Bed Type</label>
+                    <select name="bed_type" id="editBedTypeSelect" class="bi-inp" required>
+                        {% for val, lbl in bed_type_choices %}
+                        <option value="{{ val }}">{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="bi-lbl">Price Per Day (₦)</label>
+                    <input type="number" name="daily_rate" id="editBedRateInput" class="bi-inp" min="0" step="100" required>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" onclick="closeEditBedModal()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;">Cancel</button>
+                <button type="submit" style="background:#0d9488;border:none;color:#ffffff;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:800;cursor:pointer;">Update Bed</button>
             </div>
         </form>
     </div>
 </div>
 
 <script>
-function filterWardInventoryRows() {
-    const q = (document.getElementById('ward-inventory-search-input')?.value || '').trim().toLowerCase();
-    document.querySelectorAll('.ward-catalog-row').forEach(row => {
-        const text = row.getAttribute('data-search') || '';
-        row.style.display = (!q || text.includes(q)) ? '' : 'none';
-    });
+function openAddBedModal() { document.getElementById('addBedModalBackdrop').classList.add('open'); }
+function closeAddBedModal() { document.getElementById('addBedModalBackdrop').classList.remove('open'); }
+function openEditBedModal(id, code, ward, room, btype, rate) {
+    document.getElementById('editBedModalTitle').textContent = 'Edit ' + code;
+    document.getElementById('editBedIdInput').value = id;
+    document.getElementById('editBedWardSelect').value = ward;
+    document.getElementById('editBedRoomInput').value = room;
+    document.getElementById('editBedTypeSelect').value = btype;
+    document.getElementById('editBedRateInput').value = rate;
+    document.getElementById('editBedModalBackdrop').classList.add('open');
 }
-
-function openEditWardModal(id, name, cat, rate, beds) {
-    document.getElementById('edit-ward-id').value = id;
-    document.getElementById('edit-ward-name').value = name;
-    document.getElementById('edit-ward-category').value = cat;
-    document.getElementById('edit-ward-rate').value = rate;
-    document.getElementById('edit-ward-beds').value = beds;
-    document.getElementById('edit-ward-modal').style.display = 'flex';
+function closeEditBedModal() { document.getElementById('editBedModalBackdrop').classList.remove('open'); }
+function filterBedInventoryTable() {
+    const q = (document.getElementById('biSearchInput').value || '').toLowerCase().trim();
+    const st = document.getElementById('biStatusFilter').value;
+    const tp = document.getElementById('biTypeFilter').value;
+    document.querySelectorAll('#biInventoryTable tbody tr[data-status]').forEach(function (tr) {
+        const matchQ = !q || (tr.getAttribute('data-search') || '').includes(q);
+        const matchSt = (st === 'all') || (tr.getAttribute('data-status') === st);
+        const matchTp = (tp === 'all') || (tr.getAttribute('data-type') === tp);
+        tr.style.display = (matchQ && matchSt && matchTp) ? '' : 'none';
+    });
 }
 </script>
 {% endblock %}

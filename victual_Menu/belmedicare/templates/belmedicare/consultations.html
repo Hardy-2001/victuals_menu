@@ -88,10 +88,6 @@
     <button type="button" onclick="switchClinicalTab('prescription-panel', this)" style="background: transparent; color: #64748b; border: none; padding: 10px 20px; font-size: 13px; font-weight: 600; border-radius: 6px 6px 0 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;" class="hms-subtab-btn">
         <i class="fa-solid fa-pills"></i> Prescription
     </button>
-   <button type="button" id="btn-tab-admission" class="consult-subtab-btn" onclick="document.querySelectorAll('.clinical-workspace-panel').forEach(p=>p.style.display='none'); document.getElementById('admission-panel').style.display='flex'; this.parentElement.querySelectorAll('button').forEach(b=>{b.classList.remove('active'); b.style.borderBottom='2.5px solid transparent'; b.style.color='#475569';}); this.classList.add('active'); this.style.borderBottom='2.5px solid #2563eb'; this.style.color='#2563eb';" style="padding: 10px 16px; border: none; border-bottom: 2.5px solid transparent; background: transparent; font-size: 13px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap;">
-    Admit to Ward / ICU
-</button>
-
 
 
 
@@ -1050,113 +1046,7 @@
 <!-- Hidden transport anchor fields to serialize check values safely back onto main forms submissions processing paths -->
 <input type="hidden" name="prescription_lines" id="hms-hidden-transport-rx-lines-input">
 
-        <!-- 6️⃣ SUB-PANEL: INPATIENT WARD & ICU ADMISSION ENGINE -->
-        <div id="admission-panel" class="clinical-workspace-panel" style="display: none; flex-direction: column; gap: 18px; text-align: left;">
 
-            <p style="font-size: 12px; color: var(--sidebar-text-muted); margin: 0; font-style: italic;">
-                * Inpatient Bed Allocation: Select a Ward or ICU unit from Admin's Ward &amp; ICU Inventory below, assign a bed number, and dispatch to Reception Billing.
-            </p>
-
-            <!-- A. SELECT WARD / ICU UNIT CARDS -->
-            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">
-                    Select Ward / ICU Accommodation Unit
-                </label>
-
-                <div style="width: 100%; max-height: 250px; overflow-y: auto; border: 1px solid var(--border-light-gray); border-radius: 8px; background: #f8fafc; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-                    {% for ward in ward_catalog_list %}
-                    <label style="display: flex; align-items: flex-start; gap: 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; cursor: pointer;">
-                        <input type="radio" name="selected_ward_radio" value="{{ ward.id }}" data-name="{{ ward.ward_name }}" data-category="{{ ward.get_ward_category_display }}" data-rate="{{ ward.daily_bed_rate|floatformat:0 }}" style="margin-top: 3px; cursor: pointer; width: 16px; height: 16px;">
-                        <div style="flex: 1; font-size: 13px; line-height: 1.4;">
-                            <div style="font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
-                                &#128719; {{ ward.ward_name }}
-                                <span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: {% if ward.ward_category == 'icu' %}#fef2f2; color: #dc2626{% else %}#eff6ff; color: #1e40af{% endif %};">
-                                    {{ ward.get_ward_category_display }}
-                                </span>
-                            </div>
-                            <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
-                                Total Ward Capacity: {{ ward.total_beds }} Bed(s) &bull; Daily Accommodation Rate
-                            </div>
-                        </div>
-                        <div style="font-weight: 800; color: #059669; font-size: 13.5px;">
-                            &#8358;{{ ward.daily_bed_rate|floatformat:0 }}/day
-                        </div>
-                    </label>
-                    {% empty %}
-                    <div style="padding: 24px; text-align: center; font-style: italic; color: #64748b; font-size: 13px;">
-                        No wards or ICU units configured yet. Ask Admin to add units inside Ward &amp; ICU Inventory.
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <!-- B. ASSIGNED BED NUMBER & CLINICAL ADMISSION REASON -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; width: 100%;">
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">
-                        Assigned Bed / Room Number
-                    </label>
-                    <input type="text" id="input_assigned_bed_number" placeholder="e.g., Bed 01, ICU-Bay 2, Suite A" value="Bed 01" style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none;">
-                </div>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
-                <label style="font-size: 12px; font-weight: 700; color: var(--text-navy-charcoal); text-transform: uppercase; letter-spacing: 0.3px;">
-                    Clinical Admission Reason &amp; Ward Care Directives
-                </label>
-                <textarea id="input_admission_clinical_reason" rows="3" placeholder="Document admission indication, monitoring frequency, IV fluid protocol, or ICU care instructions..." style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--border-light-gray); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text-navy-charcoal); outline: none; resize: vertical;"></textarea>
-            </div>
-
-            <!-- C. SHARE / ADMIT SUMMARY ACTION BAR -->
-            <div style="display: flex; justify-content: flex-end; align-items: center; width: 100%; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--border-light-gray);">
-                <button type="button" onclick="launchInpatientAdmissionSummaryModal()" style="background: var(--primary-blue, #2563eb); color: white; border: none; padding: 10px 24px; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37,99,235,0.15);">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                    Share
-                </button>
-            </div>
-        </div>
-        <!-- INPATIENT ADMISSION SUMMARY LIGHTBOX MODAL -->
-        <div id="hms-admission-summary-lightbox" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 2600; padding: 16px;">
-            <div style="background: #ffffff; border-radius: 12px; width: 100%; max-width: 460px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; text-align: left;">
-
-                <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
-                    <h3 style="font-size: 14px; font-weight: 800; color: #1e293b; margin: 0;">
-                        Inpatient Admission &amp; Bed Order Summary
-                    </h3>
-                    <button type="button" onclick="document.getElementById('hms-admission-summary-lightbox').style.display='none';" style="background: none; border: none; color: #64748b; font-size: 22px; cursor: pointer; line-height: 1;">&times;</button>
-                </div>
-
-                <div style="padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #f8fafc;">
-                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
-                        <div style="font-size: 14.5px; font-weight: 800; color: #0f172a;" id="adm-summary-ward-title">Ward Unit</div>
-                        <div style="font-size: 12.5px; color: #475569; margin-top: 3px;" id="adm-summary-bed-meta">Bed: --</div>
-                    </div>
-
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-top: 2px solid #e2e8f0;">
-                        <strong style="font-size: 13.5px; color: #1e293b;">Daily Accommodation Rate:</strong>
-                        <span id="adm-summary-daily-rate" style="font-size: 17px; font-weight: 800; color: #059669; font-family: monospace;">&#8358;0/day</span>
-                    </div>
-
-                    <div style="border: 1px solid #bfdbfe; border-radius: 8px; overflow: hidden; background: #ffffff;">
-                        <div style="background: #2563eb; color: white; padding: 8px 12px; font-weight: 700; font-size: 12px;">
-                            Admission Clinical Directive
-                        </div>
-                        <div id="adm-summary-reason-text" style="padding: 12px; font-size: 12px; color: #1e40af; background: #eff6ff; font-weight: 500; white-space: pre-wrap; line-height: 1.5;">
-                            Inpatient clinical observation &amp; care.
-                        </div>
-                    </div>
-                </div>
-
-                <div style="padding: 14px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px;">
-                    <button type="button" id="btn-dispatch-admission-reception" onclick="dispatchInpatientAdmissionToReception()" style="width: 100%; background: #2563eb; color: white; border: none; padding: 12px; font-size: 13px; font-weight: 800; border-radius: 6px; cursor: pointer;">
-                         Admit Patient
-                    </button>
-                    <button type="button" onclick="window.print()" style="width: 100%; background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 10px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer;">
-                        Print Admission Slip / Save as PDF
-                    </button>
-                </div>
-            </div>
-        </div>
         <script>
         function launchInpatientAdmissionSummaryModal() {
             const selectedRadio = document.querySelector('input[name="selected_ward_radio"]:checked');
