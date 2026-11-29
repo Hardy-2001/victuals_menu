@@ -113,22 +113,12 @@
             <div class="ib-room-cards-grid">
                 {% for rm in sec.rooms %}
                     {% for b in rm.beds %}
-                        {% if b.is_occupied %}
-                        <div class="ib-bed-card is-occ"
-                             data-bed-mode="occupied"
-                             data-adm-id="{{ b.live_adm.id }}"
-                             data-bed-code="{{ b.bed_code }}"
-                             data-ward="{{ b.ward_name }}"
-                             data-room="{{ b.room_number }}"
-                             data-patient-name="{{ b.live_adm.patient.patient_full_name }}"
-                             data-folder-id="{{ b.live_adm.patient.folder_number }}"
-                             data-admitted-date="{{ b.live_adm.admitted_at|date:'d M Y, h:i A' }}"
-                             data-doctor-name="{{ b.live_adm.admitting_clinician.staff_full_name }}"
-                             data-days="{{ b.days_stayed }}"
-                             data-accrued="{{ b.accrued_bill|floatformat:0 }}"
-                             data-bp="{{ b.latest_bp }}"
-                             data-temp="{{ b.latest_temp }}"
-                             data-notes="{{ b.live_adm.clinical_admission_reason|escapejs }}">
+                                               {% if b.is_occupied %}
+                        <a href="{% url 'inpatient_treatment_detail_view' slug=hospital_config.slug_name admission_id=b.live_adm.id %}"
+                           class="ib-bed-card is-occ"
+                           style="text-decoration:none;color:inherit;"
+                           data-bed-mode="occupied"
+                           data-adm-id="{{ b.live_adm.id }}">
                             <div>
                                 <div class="ib-card-line">{{ b.ward_name }}</div>
                                 <div class="ib-card-line">Room {{ b.room_number }}</div>
@@ -139,7 +129,7 @@
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
                                 Occupied - {{ b.live_adm.patient.patient_full_name }}
                             </span>
-                        </div>
+                        </a>
                         {% else %}
                         <div class="ib-bed-card is-avail"
                              data-bed-mode="available"
@@ -157,6 +147,7 @@
                             </span>
                         </div>
                         {% endif %}
+
                     {% endfor %}
                 {% endfor %}
             </div>
@@ -335,12 +326,8 @@
     </div>
 </div>
 
-
 <script>
 (function () {
-    let selectedAdmId = '';
-    let dischargeNotice = '';
-
     function showOverlay(id) {
         const el = document.getElementById(id);
         if (el) el.style.display = 'flex';
@@ -382,52 +369,12 @@
             window.openAdmitPopup('', '');
             return;
         }
-        if (e.target.closest('#spTransferBtn')) {
-            document.getElementById('ibTransferAdmId').value = selectedAdmId;
-            showOverlay('ibTransferOverlay');
-            return;
-        }
-        if (e.target.closest('#spNoteBtn')) {
-            document.getElementById('ibNoteAdmId').value = selectedAdmId;
-            showOverlay('ibNoteOverlay');
-            return;
-        }
-        if (e.target.closest('#spDischargeBtn')) {
-            document.getElementById('ibDischargeAdmId').value = selectedAdmId;
-            document.getElementById('ibDischargeBanner').textContent = dischargeNotice;
-            showOverlay('ibDischargeOverlay');
-            return;
-        }
 
         const tile = e.target.closest('.ib-bed-card');
         if (!tile) return;
 
         if (tile.getAttribute('data-bed-mode') === 'available') {
             window.openAdmitPopup(tile.getAttribute('data-bed-id'), tile.getAttribute('data-bed-title'));
-        } else if (tile.getAttribute('data-bed-mode') === 'occupied') {
-            document.querySelectorAll('.ib-bed-card.is-occ').forEach(function (c) { c.classList.remove('is-selected'); });
-            tile.classList.add('is-selected');
-
-            selectedAdmId = tile.getAttribute('data-adm-id');
-            const pName = tile.getAttribute('data-patient-name');
-            const days = tile.getAttribute('data-days');
-            const accrued = Number(tile.getAttribute('data-accrued') || 0).toLocaleString();
-
-            document.getElementById('spBedBadge').textContent = tile.getAttribute('data-bed-code');
-            document.getElementById('spPatientName').textContent = pName;
-            document.getElementById('spFolderId').textContent = tile.getAttribute('data-folder-id');
-            document.getElementById('spWardRoom').textContent = tile.getAttribute('data-ward') + ' • Room ' + tile.getAttribute('data-room');
-            document.getElementById('spAdmittedAt').textContent = tile.getAttribute('data-admitted-date');
-            document.getElementById('spDoctorName').textContent = 'Dr. ' + tile.getAttribute('data-doctor-name');
-            document.getElementById('spVitalsBp').textContent = tile.getAttribute('data-bp');
-            document.getElementById('spVitalsTemp').textContent = tile.getAttribute('data-temp');
-            document.getElementById('spStaySummary').textContent = days + ' day(s) • ₦' + accrued;
-            document.getElementById('spNotesBox').textContent = tile.getAttribute('data-notes') || 'No notes recorded.';
-
-            dischargeNotice = 'Discharging ' + pName + ' (' + days + ' day(s)) will free ' + tile.getAttribute('data-bed-code') + ' and send ₦' + accrued + ' to the Billing Desk.';
-
-            document.getElementById('ibSideEmpty').style.display = 'none';
-            document.getElementById('ibSideActive').style.display = 'block';
         }
     });
 })();

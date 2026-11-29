@@ -30,6 +30,10 @@ from .models import (
     DoctorPatientInstructionNote,
     StaffDutyRoster,
     StaffPortalLoginLog,
+    InpatientVitalRoundLog,
+    HMOProvider,
+    HMOPlan,
+    HMOTariffItem,
 )
 
 
@@ -1119,6 +1123,206 @@ def doctor_inpatients_view(request, slug=None):
     })
     return render(request, 'belmedicare/doctor_inpatients.html', context)
 
+def inpatient_treatment_detail_view(request, slug=None, admission_id=None):
+    """📈 INPATIENT TREATMENT & VITALS TELEMETRY CHART (Doctor, Nurse, Admin & Management)"""
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('doctor', 'nurse', 'admin', 'management'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    adm_obj = get_object_or_404(
+        InpatientWardAdmission.objects.select_related('patient', 'admitting_clinician', 'bed_unit', 'ward_catalog'),
+        id=admission_id,
+        profile=hospital_config
+    )
+    now_dt = timezone.now()
+
+    def resolve_admission_rate(item):
+        if item.bed_unit and float(item.bed_unit.daily_rate or 0) > 0:
+            return float(item.bed_unit.daily_rate)
+        rate = float(item.daily_rate_snapshot or 0)
+        if rate <= 0 and item.ward_catalog:
+            rate = float(item.ward_catalog.daily_bed_rate or 0)
+        return rate
+
+    if request.method == 'POST':
+        action_type = (request.POST.get('action_type') or '').strip()
+
+        # 1. RECORD NEW WARD ROUND VITALS
+        if action_type == 'log_inpatient_vitals':
+            def _to_f(v):
+                try:
+                    return float(v) if v else None
+                except ValueError:
+                    return None
+
+            def _to_i(v):
+                try:
+                    return int(float(v)) if v else None
+                except ValueError:
+                    return None
+
+            temp_v = _to_f((request.POST.get('temperature_c') or '').strip())
+            bp_raw = (request.POST.get('blood_pressure') or '').strip()
+            sys_v, dia_v = None, None
+            if '/' in bp_raw:
+                parts = bp_raw.split('/', 1)
+                sys_v = _to_i(parts[0].strip())
+                dia_v = _to_i(parts[1].strip())
+            pulse_v = _to_i((request.POST.get('pulse_bpm') or '').strip())
+            spo2_v = _to_i((request.POST.get('spo2_pct') or '').strip())
+            sugar_v = _to_f((request.POST.get('blood_sugar_mgdl') or '').strip())
+            resp_v = _to_i((request.POST.get('respiratory_rate') or '').strip())
+            pain_v = _to_i((request.POST.get('pain_level') or '').strip())
+            weight_v = _to_f((request.POST.get('weight_kg') or '').strip())
+            note_v = (request.POST.get('round_note') or '').strip() or None
+
+            staff_name = (
+                context['current_staff_card'].staff_full_name
+                if context.get('current_staff_card')
+                else request.session.get('portal_auth_user', 'Clinical Staff')
+            )
+
+            if any(x is not None for x in (temp_v, sys_v, dia_v, pulse_v, spo2_v, sugar_v, resp_v, pain_v, weight_v)) or note_v:
+                InpatientVitalRoundLog.objects.create(
+                    profile=hospital_config,
+                    admission=adm_obj,
+                    recorded_by=staff_name,
+                    temperature_c=temp_v,
+                    systolic_bp=sys_v,
+                    diastolic_bp=dia_v,
+                    pulse_bpm=pulse_v,
+                    spo2_pct=spo2_v,
+                    blood_sugar_mgdl=sugar_v,
+                    respiratory_rate=resp_v,
+                    pain_level=pain_v,
+                    weight_kg=weight_v,
+                    round_note=note_v,
+                )
+            return redirect('inpatient_treatment_detail_view', slug=slug, admission_id=adm_obj.id)
+
+        # 2. ADD WARD ROUND NOTE (POPUP)
+        elif action_type == 'add_ward_note':
+            note_txt = (request.POST.get('ward_note_text') or '').strip()
+            if note_txt:
+                author = (
+                    context['current_staff_card'].staff_full_name
+                    if context.get('current_staff_card')
+                    else request.session.get('portal_auth_user', 'Staff')
+                )
+                stamp = timezone.localtime(now_dt).strftime('%d %b %Y %H:%M')
+                adm_obj.clinical_admission_reason = (adm_obj.clinical_admission_reason or '') + f"\n[{stamp} • {author}]: {note_txt}"
+                adm_obj.save(update_fields=['clinical_admission_reason'])
+            return redirect('inpatient_treatment_detail_view', slug=slug, admission_id=adm_obj.id)
+
+        # 3. TRANSFER BED
+        elif action_type == 'transfer_bed':
+            new_bed_id = request.POST.get('new_bed_unit_id')
+            new_bed = HospitalBedUnit.objects.filter(id=new_bed_id, profile=hospital_config, is_active=True).first()
+            if adm_obj.is_actively_occupied and new_bed and not new_bed.is_occupied:
+                old_label = adm_obj.assigned_bed_number
+                adm_obj.bed_unit = new_bed
+                adm_obj.daily_rate_snapshot = new_bed.daily_rate
+                adm_obj.assigned_bed_number = f"{new_bed.ward_name} • Room {new_bed.room_number} • {new_bed.bed_code}"
+                adm_obj.clinical_admission_reason = (adm_obj.clinical_admission_reason or '') + f"\n[Bed Transfer]: Moved from {old_label} to {adm_obj.assigned_bed_number}"
+                adm_obj.save()
+            return redirect('inpatient_treatment_detail_view', slug=slug, admission_id=adm_obj.id)
+
+        # 4. DISCHARGE PATIENT & DISPATCH BILL TO RECEPTION BILLING DESK
+        elif action_type == 'discharge_inpatient':
+            discharge_note = (request.POST.get('discharge_summary_note') or '').strip()
+            if adm_obj.is_actively_occupied:
+                adm_obj.is_actively_occupied = False
+                adm_obj.discharged_at = now_dt
+                if discharge_note:
+                    adm_obj.clinical_admission_reason = (adm_obj.clinical_admission_reason or '') + f"\n[Discharge Note]: {discharge_note}"
+                adm_obj.save()
+
+                delta = now_dt - adm_obj.admitted_at
+                days_stayed = max(1, delta.days + (1 if delta.seconds > 3600 else 0))
+                daily_rate = resolve_admission_rate(adm_obj)
+                total_stay_bill = days_stayed * daily_rate
+                ward_title = adm_obj.bed_unit.ward_name if adm_obj.bed_unit else (
+                    adm_obj.ward_catalog.ward_name if adm_obj.ward_catalog else adm_obj.get_ward_type_category_display()
+                )
+                bed_label = adm_obj.bed_unit.bed_code if adm_obj.bed_unit else adm_obj.assigned_bed_number
+
+                if adm_obj.patient:
+                    PatientBillingInvoice.objects.create(
+                        profile=hospital_config,
+                        patient=adm_obj.patient,
+                        invoice_description=(
+                            f"Ward & Emergency: {ward_title} ({bed_label}) "
+                            f"• {days_stayed} Day(s) @ ₦{daily_rate:,.0f}/day - ₦{total_stay_bill:,.0f}"
+                        ),
+                        bill_total_amount=total_stay_bill,
+                        invoice_state='unpaid'
+                    )
+            return redirect('doctor_inpatients_view', slug=slug)
+
+    # Compile Stay & Telemetry Series
+    end_dt = adm_obj.discharged_at if (not adm_obj.is_actively_occupied and adm_obj.discharged_at) else now_dt
+    delta = end_dt - adm_obj.admitted_at
+    days_stayed = max(1, delta.days + (1 if delta.seconds > 3600 else 0))
+    daily_rate = resolve_admission_rate(adm_obj)
+    accrued_bill = days_stayed * daily_rate
+
+    logs_desc = list(InpatientVitalRoundLog.objects.filter(admission=adm_obj).order_by('-recorded_at'))
+    logs_asc = list(reversed(logs_desc))
+
+    latest_temp = next((x.temperature_c for x in logs_desc if x.temperature_c is not None), None)
+    latest_bp_row = next((x for x in logs_desc if x.systolic_bp is not None and x.diastolic_bp is not None), None)
+    latest_pulse = next((x.pulse_bpm for x in logs_desc if x.pulse_bpm is not None), None)
+    latest_spo2 = next((x.spo2_pct for x in logs_desc if x.spo2_pct is not None), None)
+    latest_sugar = next((x.blood_sugar_mgdl for x in logs_desc if x.blood_sugar_mgdl is not None), None)
+    latest_resp = next((x.respiratory_rate for x in logs_desc if x.respiratory_rate is not None), None)
+    latest_pain = next((x.pain_level for x in logs_desc if x.pain_level is not None), None)
+    latest_weight = next((x.weight_kg for x in logs_desc if x.weight_kg is not None), None)
+
+    import json
+    telemetry_payload = {
+        'labels': [timezone.localtime(x.recorded_at).strftime('%d %b %H:%M') for x in logs_asc],
+        'temp': [x.temperature_c for x in logs_asc],
+        'sys': [x.systolic_bp for x in logs_asc],
+        'dia': [x.diastolic_bp for x in logs_asc],
+        'pulse': [x.pulse_bpm for x in logs_asc],
+        'spo2': [x.spo2_pct for x in logs_asc],
+        'sugar': [x.blood_sugar_mgdl for x in logs_asc],
+        'resp': [x.respiratory_rate for x in logs_asc],
+        'pain': [x.pain_level for x in logs_asc],
+        'weight': [x.weight_kg for x in logs_asc],
+    }
+
+    available_beds = [
+        b for b in HospitalBedUnit.objects.filter(profile=hospital_config, is_active=True).order_by('ward_name', 'room_number', 'bed_code')
+        if not b.is_occupied
+    ]
+
+    context.update({
+        'adm': adm_obj,
+        'days_stayed': days_stayed,
+        'daily_rate': daily_rate,
+        'accrued_bill': accrued_bill,
+        'vital_logs': logs_desc,
+        'latest_temp': latest_temp,
+        'latest_bp': f"{latest_bp_row.systolic_bp}/{latest_bp_row.diastolic_bp}" if latest_bp_row else None,
+        'latest_pulse': latest_pulse,
+        'latest_spo2': latest_spo2,
+        'latest_sugar': latest_sugar,
+        'latest_resp': latest_resp,
+        'latest_pain': latest_pain,
+        'latest_weight': latest_weight,
+        'telemetry_json': json.dumps(telemetry_payload),
+        'available_beds_list': available_beds,
+    })
+    return render(request, 'belmedicare/inpatient_detail.html', context)
+
+
+
+
 # =========================================================================
 # 🔒 CENTRAL PORTAL SECURITY GATEWAY (ISOLATED ROLE ROUTING CONTROLLER)
 # =========================================================================
@@ -1314,6 +1518,22 @@ def patient_directory_view(request, slug=None):
             account_type = request.POST.get('account_type', 'private')
             hmo_provider_name = request.POST.get('hmo_provider_name', '').strip() or None
 
+            hmo_provider_id = request.POST.get('hmo_provider_id') or None
+            hmo_enrollee_id = request.POST.get('hmo_enrollee_id', '').strip() or None
+            hmo_plan_id = request.POST.get('hmo_plan_id') or None
+
+            selected_hmo_provider = HMOProvider.objects.filter(
+                id=hmo_provider_id,
+                profile=hospital_config
+            ).first() if hmo_provider_id else None
+            selected_hmo_plan = HMOPlan.objects.filter(
+                id=hmo_plan_id,
+                profile=hospital_config
+            ).first() if hmo_plan_id else None
+
+            if selected_hmo_provider:
+                hmo_provider_name = selected_hmo_provider.name
+
             # --- 📅 DOB HANDLING & DYNAMIC AGE STRING FALLBACK ---
             dob_input = request.POST.get('date_of_birth') or None
             if not dob_input:
@@ -1382,7 +1602,11 @@ def patient_directory_view(request, slug=None):
                 nok_address=nok_address,
                 blood_group=blood_group,
                 genotype=genotype,
-                known_allergies=known_allergies
+                known_allergies=known_allergies,
+                hmo_provider = selected_hmo_provider,
+                hmo_enrollee_id = hmo_enrollee_id,
+                hmo_plan = selected_hmo_plan,
+
             )
             return redirect('patient_directory_view', slug=slug)
         # PATHWAY B: UPDATE EXISTING PATIENT PROFILES & TRIAGE DATA
@@ -1403,6 +1627,34 @@ def patient_directory_view(request, slug=None):
                 edit_address = request.POST.get('edit_residential_address', '').strip() or None
                 edit_state = request.POST.get('edit_state_of_origin', '').strip() or None
                 edit_lga = request.POST.get('edit_lga', '').strip() or None
+
+                # HMO & Billing Category Updates
+                edit_acct_type = request.POST.get('edit_account_type')
+                if edit_acct_type in ('private', 'hmo', 'corporate'):
+                    patient.account_type = edit_acct_type
+                edit_hmo_id = request.POST.get('edit_hmo_provider_id')
+                edit_plan_id = request.POST.get('edit_hmo_plan_id')
+                edit_enrollee_id = request.POST.get('edit_hmo_enrollee_id', '').strip()
+                if edit_acct_type == 'hmo':
+                    prov_obj = HMOProvider.objects.filter(id=edit_hmo_id,
+                                                          profile=hospital_config).first() if edit_hmo_id else None
+                    plan_obj = HMOPlan.objects.filter(id=edit_plan_id,
+                                                      profile=hospital_config).first() if edit_plan_id else None
+                    patient.hmo_provider = prov_obj
+                    patient.hmo_plan = plan_obj
+                    patient.hmo_enrollee_id = edit_enrollee_id or None
+                    patient.hmo_provider_name = prov_obj.name if prov_obj else (
+                                request.POST.get('edit_hmo_provider_name', '').strip() or None)
+                elif edit_acct_type == 'corporate':
+                    patient.hmo_provider = None
+                    patient.hmo_plan = None
+                    patient.hmo_enrollee_id = None
+                    patient.hmo_provider_name = request.POST.get('edit_hmo_provider_name', '').strip() or None
+                elif edit_acct_type == 'private':
+                    patient.hmo_provider = None
+                    patient.hmo_plan = None
+                    patient.hmo_enrollee_id = None
+                    patient.hmo_provider_name = None
 
                 # Next of Kin Updates
                 patient.nok_name = request.POST.get('edit_nok_name', '').strip() or None
@@ -1497,6 +1749,21 @@ def patient_directory_view(request, slug=None):
             patient.patient_age = now.year - patient.date_of_birth.year
         else:
             patient.patient_age = "--"
+
+    import json
+    hmo_providers_qs = HMOProvider.objects.filter(profile=hospital_config, is_active=True).order_by('name')
+    hmo_plans_qs = HMOPlan.objects.filter(profile=hospital_config, is_active=True).select_related('provider').order_by('plan_name')
+    context['hmo_providers_list'] = hmo_providers_qs
+    context['hmo_plans_json'] = json.dumps([
+        {
+            'id': pl.id,
+            'provider_id': pl.provider_id,
+            'plan_name': pl.plan_name,
+            'hmo_pct': float(pl.hmo_coverage_pct),
+            'patient_pct': float(pl.patient_copay_pct),
+        }
+        for pl in hmo_plans_qs
+    ])
 
     context['patients_registry'] = base_registry
     return render(request, 'belmedicare/patients.html', context)
@@ -2833,6 +3100,355 @@ def ward_inventory_view(request, slug=None):
     })
     return render(request, 'belmedicare/ward_inventory.html', context)
 
+
+def hmo_management_view(request, slug=None):
+    """🏥 ADMIN & MANAGEMENT HMO MANAGEMENT: Partners, Plans, Enrollees & Claims Overview"""
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('admin', 'management'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    hmo_msg = None
+    hmo_err = None
+
+    if request.method == 'POST':
+        action_type = (request.POST.get('action_type') or '').strip()
+
+        if action_type == 'add_hmo_and_plan':
+            company_name = (request.POST.get('hmo_company_name') or '').strip()
+            contact_email = (request.POST.get('contact_email') or '').strip() or None
+            contact_phone = (request.POST.get('contact_phone') or '').strip() or None
+            plan_name = (request.POST.get('plan_name') or '').strip() or 'Standard Plan'
+            cov_raw = (request.POST.get('coverage_pct') or '100').strip()
+            limit_raw = (request.POST.get('annual_limit') or '0').strip()
+
+            try:
+                cov_pct = min(100.0, max(0.0, float(cov_raw)))
+            except ValueError:
+                cov_pct = 100.0
+            copay_pct = round(100.0 - cov_pct, 2)
+
+            try:
+                annual_limit_val = max(0.0, float(limit_raw))
+            except ValueError:
+                annual_limit_val = 0.0
+
+            if not company_name:
+                hmo_err = "Please enter the HMO Company Name."
+            else:
+                provider_obj, created = HMOProvider.objects.get_or_create(
+                    profile=hospital_config,
+                    name__iexact=company_name,
+                    defaults={
+                        'profile': hospital_config,
+                        'name': company_name,
+                        'contact_email': contact_email,
+                        'contact_phone': contact_phone,
+                        'is_active': True,
+                    }
+                )
+                if not created:
+                    if contact_email:
+                        provider_obj.contact_email = contact_email
+                    if contact_phone:
+                        provider_obj.contact_phone = contact_phone
+                    provider_obj.is_active = True
+                    provider_obj.save()
+
+                HMOPlan.objects.update_or_create(
+                    provider=provider_obj,
+                    plan_name__iexact=plan_name,
+                    defaults={
+                        'profile': hospital_config,
+                        'provider': provider_obj,
+                        'plan_name': plan_name,
+                        'hmo_coverage_pct': cov_pct,
+                        'patient_copay_pct': copay_pct,
+                        'annual_limit': annual_limit_val,
+                        'is_active': True,
+                    }
+                )
+                return redirect('hmo_management_view', slug=slug)
+
+        elif action_type == 'delete_hmo_plan':
+            plan_id = request.POST.get('plan_id')
+            plan_obj = HMOPlan.objects.filter(id=plan_id, profile=hospital_config).select_related('provider').first()
+            if plan_obj:
+                prov = plan_obj.provider
+                plan_obj.delete()
+                if not prov.plans.exists():
+                    prov.delete()
+            return redirect('hmo_management_view', slug=slug)
+
+
+    # Compile rows (one row per HMO Plan so each plan has its own Add Tariff button)
+    plans_qs = HMOPlan.objects.filter(profile=hospital_config, is_active=True).select_related('provider').order_by('provider__name', 'plan_name')
+    hmo_rows = []
+    from django.db.models import Q
+    for pl in plans_qs:
+        enrollee_cnt = PatientEMRProfile.objects.filter(
+            profile=hospital_config,
+            account_type='hmo'
+        ).filter(
+            Q(hmo_plan=pl) | Q(hmo_plan__isnull=True, hmo_provider=pl.provider) | Q(hmo_plan__isnull=True,
+                                                                                    hmo_provider__isnull=True,
+                                                                                    hmo_provider_name__iexact=pl.provider.name)
+        ).count()
+        initials = "".join(w for w in (pl.provider.name or "HM").split()[:2]).upper()
+        hmo_rows.append({
+            'plan': pl,
+            'provider': pl.provider,
+            'initials': initials,
+            'enrollee_count': enrollee_cnt,
+        })
+
+    total_partners = HMOProvider.objects.filter(profile=hospital_config, is_active=True).count()
+    active_enrollees = PatientEMRProfile.objects.filter(profile=hospital_config, account_type='hmo').count()
+    hmo_invoices = PatientBillingInvoice.objects.filter(profile=hospital_config, payment_method='hmo')
+    pending_claims_count = hmo_invoices.filter(invoice_state='unpaid').count()
+    approved_claims_count = hmo_invoices.filter(invoice_state='paid').count()
+
+    context.update({
+        'hmo_rows': hmo_rows,
+        'total_partners': total_partners,
+        'active_enrollees': active_enrollees,
+        'pending_claims_count': pending_claims_count,
+        'approved_claims_count': approved_claims_count,
+        'hmo_msg': hmo_msg,
+        'hmo_err': hmo_err,
+    })
+    return render(request, 'belmedicare/hmo_management.html', context)
+
+
+def hmo_tariff_setup_view(request, slug=None, plan_id=None):
+    """📋 FULL TARIFF BREAKDOWN, ADD TARIFF, EXCEL IMPORT & EXPORT (Admin & Management)"""
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('admin', 'management'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    plan_obj = get_object_or_404(
+        HMOPlan.objects.select_related('provider'),
+        id=plan_id,
+        profile=hospital_config
+    )
+
+    hmo_pct = float(plan_obj.hmo_coverage_pct or 0)
+    pat_pct = float(plan_obj.patient_copay_pct or 0)
+    tariff_msg = None
+    tariff_err = None
+
+    # 📥 DOWNLOAD / EXPORT TARIFF SHEET (.XLSX)
+    if request.GET.get('export') == 'xlsx':
+        import io
+        import openpyxl
+        from django.http import HttpResponse
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "HMO_Tariff"
+        ws.append(["Category", "Service Name", "Normal Price", "HMO Tariff", f"HMO ({hmo_pct:.0f}%)",
+                   f"Patient ({pat_pct:.0f}%)"])
+        for item in HMOTariffItem.objects.filter(plan=plan_obj).order_by('category', 'service_name'):
+            ws.append([
+                item.category,
+                item.service_name,
+                float(item.normal_price),
+                float(item.hmo_tariff_price),
+                float(item.hmo_pays_amount),
+                float(item.patient_pays_amount),
+            ])
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        safe_name = f"{plan_obj.provider.name}_{plan_obj.plan_name}_Tariff.xlsx".replace(" ", "_")
+        resp = HttpResponse(
+            buf.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        resp["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+        return resp
+
+    if request.method == 'POST':
+        action_type = (request.POST.get('action_type') or '').strip()
+
+        # 1. ADD OR UPDATE SINGLE TARIFF ITEM
+        if action_type == 'add_tariff_item':
+            category = (request.POST.get('category') or 'Consultation & Lab').strip()
+            service_name = (request.POST.get('service_name') or '').strip()
+            try:
+                hmo_tariff = max(0.0, float(request.POST.get('hmo_tariff_price') or 0))
+            except ValueError:
+                hmo_tariff = 0.0
+
+            normal_raw = (request.POST.get('normal_price') or '').strip()
+            try:
+                normal_price = max(0.0, float(normal_raw)) if normal_raw != '' else hmo_tariff
+            except ValueError:
+                normal_price = hmo_tariff
+
+            hmo_pays = round(hmo_tariff * (hmo_pct / 100.0), 2)
+            pat_pays = round(hmo_tariff * (pat_pct / 100.0), 2)
+
+            if not service_name:
+                tariff_err = "Please enter the Service / Drug / Scan name."
+            else:
+                HMOTariffItem.objects.update_or_create(
+                    plan=plan_obj,
+                    category=category,
+                    service_name__iexact=service_name,
+                    defaults={
+                        'profile': hospital_config,
+                        'plan': plan_obj,
+                        'category': category,
+                        'service_name': service_name,
+                        'normal_price': normal_price,
+                        'hmo_tariff_price': hmo_tariff,
+                        'hmo_pays_amount': hmo_pays,
+                        'patient_pays_amount': pat_pays,
+                    }
+                )
+                return redirect('hmo_tariff_setup_view', slug=slug, plan_id=plan_obj.id)
+
+        # 2. BULK IMPORT TARIFF SHEET (.XLSX OR .CSV)
+        elif action_type == 'import_tariff_file':
+            up_file = request.FILES.get('tariff_file')
+            if not up_file:
+                tariff_err = "Please choose an .xlsx or .csv tariff file to import."
+            else:
+                valid_cats = {c[0] for c in HMOTariffItem.TARIFF_CATEGORIES}
+                imported_cnt = 0
+                rows_to_parse = []
+                fname = (up_file.name or '').lower()
+                try:
+                    if fname.endswith('.csv'):
+                        import csv, io
+                        text = up_file.read().decode('utf-8-sig', errors='ignore')
+                        reader = csv.reader(io.StringIO(text))
+                        rows_to_parse = list(reader)[1:]
+                    else:
+                        import openpyxl
+                        wb = openpyxl.load_workbook(up_file, data_only=True)
+                        ws = wb.active
+                        rows_to_parse = list(ws.iter_rows(values_only=True))[1:]
+
+                    for r in rows_to_parse:
+                        if not r or len(r) < 3:
+                            continue
+                        raw_cat = str(r or '').strip()
+                        cat_val = raw_cat if raw_cat in valid_cats else 'Consultation & Lab'
+                        svc_name = str(r or '').strip()
+                        if not svc_name:
+                            continue
+                        try:
+                            norm_p = float(str(r or 0).replace(',', '').replace('₦', '').strip() or 0)
+                        except ValueError:
+                            norm_p = 0.0
+                        try:
+                            tar_p = float(
+                                str(r if len(r) > 3 and r is not None else norm_p).replace(',', '').replace('₦',
+                                                                                                            '').strip() or norm_p)
+                        except ValueError:
+                            tar_p = norm_p
+                        h_pays = round(tar_p * (hmo_pct / 100.0), 2)
+                        p_pays = round(tar_p * (pat_pct / 100.0), 2)
+
+                        HMOTariffItem.objects.update_or_create(
+                            plan=plan_obj,
+                            category=cat_val,
+                            service_name__iexact=svc_name,
+                            defaults={
+                                'profile': hospital_config,
+                                'plan': plan_obj,
+                                'category': cat_val,
+                                'service_name': svc_name,
+                                'normal_price': norm_p,
+                                'hmo_tariff_price': tar_p,
+                                'hmo_pays_amount': h_pays,
+                                'patient_pays_amount': p_pays,
+                            }
+                        )
+                        imported_cnt += 1
+
+                    tariff_msg = f"Imported {imported_cnt} tariff item(s) into {plan_obj.provider.name} — {plan_obj.plan_name}."
+                except Exception as exc:
+                    tariff_err = f"Unable to import file: {exc}"
+
+        # 3. DELETE TARIFF ITEM
+        elif action_type == 'delete_tariff_item':
+            item_id = request.POST.get('item_id')
+            HMOTariffItem.objects.filter(id=item_id, plan=plan_obj).delete()
+            return redirect('hmo_tariff_setup_view', slug=slug, plan_id=plan_obj.id)
+
+    items_qs = HMOTariffItem.objects.filter(plan=plan_obj).order_by('category', 'service_name')
+    grouped_sections = []
+    for cat_key, cat_label in HMOTariffItem.TARIFF_CATEGORIES:
+        cat_items = [x for x in items_qs if x.category == cat_key]
+        grouped_sections.append({
+            'key': cat_key,
+            'label': cat_label,
+            'items': cat_items,
+        })
+
+    from django.db.models import Q
+    plan_enrollees_qs = PatientEMRProfile.objects.filter(
+        profile=hospital_config,
+        account_type='hmo'
+    ).filter(
+        Q(hmo_plan=plan_obj)
+        | Q(hmo_plan__isnull=True, hmo_provider=plan_obj.provider)
+        | Q(hmo_plan__isnull=True, hmo_provider__isnull=True, hmo_provider_name__iexact=plan_obj.provider.name)
+    ).order_by('patient_full_name')
+
+    context.update({
+        'plan': plan_obj,
+        'provider': plan_obj.provider,
+        'grouped_sections': grouped_sections,
+        'total_tariff_items': items_qs.count(),
+        'plan_enrollees': plan_enrollees_qs,
+        'enrollees_count': plan_enrollees_qs.count(),
+        'category_choices': HMOTariffItem.TARIFF_CATEGORIES,
+        'tariff_msg': tariff_msg,
+        'tariff_err': tariff_err,
+    })
+
+    return render(request, 'belmedicare/hmo_tariff_setup.html', context)
+
+
+
+def hmo_enrollees_view(request, slug=None):
+    """💳 DEDICATED HMO ENROLLEES DIRECTORY (Reception, Admin & Management)"""
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('front_desk', 'admin', 'management'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    enrollees_qs = PatientEMRProfile.objects.filter(
+        profile=hospital_config,
+        account_type='hmo'
+    ).select_related('hmo_provider', 'hmo_plan').order_by('-registered_at')
+
+    providers_qs = HMOProvider.objects.filter(profile=hospital_config, is_active=True).order_by('name')
+
+    context.update({
+        'enrollees_list': enrollees_qs,
+        'total_enrollees_count': enrollees_qs.count(),
+        'hmo_providers_filter': providers_qs,
+    })
+    return render(request, 'belmedicare/hmo_enrollees.html', context)
+
+
 # =========================================================================
 # 💳 CENTRAL BILLING DESK & MULTI-CARD RECEIPT MERGE CONTROLLER
 # =========================================================================
@@ -3693,7 +4309,7 @@ def patient_portal_dashboard_view(request, slug=None):
 
         target_pt = get_object_or_404(PatientEMRProfile, id=int(view_patient_id), profile=hospital_config)
         patient_acct = PatientPortalAccount.objects.filter(patient=target_pt, profile=hospital_config).select_related(
-            'patient', 'assignfed_doctor').first()
+            'patient', 'assigned_doctor').first()
         if not patient_acct:
             patient_acct = PatientPortalAccount.objects.create(
                 profile=hospital_config,

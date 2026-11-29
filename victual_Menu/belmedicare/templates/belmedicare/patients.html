@@ -19,7 +19,7 @@
         {% endif %}
         {% endif %}
 
-    </div>
+       </div>
     <form method="POST" style="display: flex; flex-direction: column; gap: 22px;">
         {% csrf_token %}
         <input type="hidden" name="action_type" value="onboard_patient">
@@ -53,19 +53,23 @@
                     </select>
                 </div>
             </div>
+
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 12px;">
                 <div>
                     <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Billing Category</label>
-                    <select name="account_type" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px; background:#fff;">
+                    <select id="regBillingCategorySelect" name="account_type" onchange="toggleRegHmoFields(this.value)" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px; background:#fff;">
                         <option value="private">Private (Self-Pay)</option>
                         <option value="hmo">HMO / Insurance</option>
                         <option value="corporate">Corporate</option>
                     </select>
                 </div>
-                <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">HMO / Corporate Name</label>
-                    <input type="text" name="hmo_provider_name" placeholder="Provider name" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
+
+                <!-- Corporate Name (Visible only when Corporate is chosen) -->
+                <div id="regCorporateNameBox" style="display:none;">
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Corporate / Company Name</label>
+                    <input type="text" name="hmo_provider_name" placeholder="Company name" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
+
                 <div>
                     <label style="display:block; font-size:11px; font-weight:700; color:var(--text-navy-charcoal); text-transform:uppercase; margin-bottom:5px;">Occupation</label>
                     <input type="text" name="occupation" placeholder="Occupation" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
@@ -75,7 +79,85 @@
                     <input type="text" name="religion" placeholder="Religion" style="width:100%; padding:10px; border:1px solid var(--border-light-gray); border-radius:6px; font-size:13px;">
                 </div>
             </div>
+
+            <!-- 3 STRUCTURED HMO FIELDS (APPEAR WHEN BILLING CATEGORY = HMO / INSURANCE) -->
+            <div id="regHmoFieldsRow" style="display:none; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 12px; background: #f0fdfa; border: 1.5px solid #99f6e4; border-radius: 10px; padding: 14px;">
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:800; color:#0f766e; text-transform:uppercase; margin-bottom:5px;">1. Select HMO Provider *</label>
+                    <select id="regHmoProviderSelect" name="hmo_provider_id" onchange="filterRegHmoPlans(this.value)" style="width:100%; padding:10px; border:1px solid #5eead4; border-radius:6px; font-size:13px; background:#fff; font-weight:600;">
+                        <option value="">-- Choose HMO Provider --</option>
+                        {% for prov in hmo_providers_list %}
+                        <option value="{{ prov.id }}">{{ prov.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:800; color:#0f766e; text-transform:uppercase; margin-bottom:5px;">2. HMO Enrollee / Policy ID *</label>
+                    <input type="text" id="regHmoEnrolleeIdInput" name="hmo_enrollee_id" placeholder="e.g. 171919 or HYG/2026/04" style="width:100%; padding:10px; border:1px solid #5eead4; border-radius:6px; font-size:13px; background:#fff; font-weight:600;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:800; color:#0f766e; text-transform:uppercase; margin-bottom:5px;">3. Select HMO Plan Tier *</label>
+                    <select id="regHmoPlanSelect" name="hmo_plan_id" style="width:100%; padding:10px; border:1px solid #5eead4; border-radius:6px; font-size:13px; background:#fff; font-weight:600;">
+                        <option value="">-- Select HMO Provider First --</option>
+                    </select>
+                </div>
+            </div>
         </div>
+
+<script>
+const HMS_HMO_PLANS = {{ hmo_plans_json|default:"[]"|safe }};
+
+function toggleRegHmoFields(categoryVal) {
+    const hmoRow = document.getElementById('regHmoFieldsRow');
+    const corpBox = document.getElementById('regCorporateNameBox');
+    const provSel = document.getElementById('regHmoProviderSelect');
+    const idInp = document.getElementById('regHmoEnrolleeIdInput');
+    const planSel = document.getElementById('regHmoPlanSelect');
+
+    if (categoryVal === 'hmo') {
+        hmoRow.style.display = 'grid';
+        corpBox.style.display = 'none';
+        if (provSel) provSel.required = true;
+        if (idInp) idInp.required = true;
+        if (planSel) planSel.required = true;
+    } else if (categoryVal === 'corporate') {
+        hmoRow.style.display = 'none';
+        corpBox.style.display = 'block';
+        if (provSel) { provSel.required = false; provSel.value = ''; }
+        if (idInp) { idInp.required = false; idInp.value = ''; }
+        if (planSel) { planSel.required = false; planSel.value = ''; }
+    } else {
+        hmoRow.style.display = 'none';
+        corpBox.style.display = 'none';
+        if (provSel) { provSel.required = false; provSel.value = ''; }
+        if (idInp) { idInp.required = false; idInp.value = ''; }
+        if (planSel) { planSel.required = false; planSel.value = ''; }
+    }
+}
+
+function filterRegHmoPlans(providerId) {
+    const planSel = document.getElementById('regHmoPlanSelect');
+    if (!planSel) return;
+    planSel.innerHTML = '';
+    if (!providerId) {
+        planSel.innerHTML = '<option value="">-- Select HMO Provider First --</option>';
+        return;
+    }
+    const matching = HMS_HMO_PLANS.filter(p => String(p.provider_id) === String(providerId));
+    if (!matching.length) {
+        planSel.innerHTML = '<option value="">No plans configured for this HMO yet</option>';
+        return;
+    }
+    planSel.innerHTML = '<option value="">-- Choose Plan Tier --</option>';
+    matching.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.plan_name + ' (' + Math.round(p.hmo_pct) + '% HMO / ' + Math.round(p.patient_pct) + '% Patient)';
+        planSel.appendChild(opt);
+    });
+}
+</script>
+
 <!-- #------ PATIENTS HTML SECTION 2 OF 4: CONTACTS, NEXT OF KIN & CLINICAL BASES ------# -->
         <div style="border-top: 1px dashed var(--border-light-gray); padding-top: 18px;">
             <h4 style="font-size: 12px; font-weight: 800; color: var(--primary-blue); text-transform: uppercase; margin: 0 0 12px 0;">Section II: Contact &amp; Address</h4>

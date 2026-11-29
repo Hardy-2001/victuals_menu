@@ -1,0 +1,214 @@
+<!-- #------ HMO MANAGEMENT SECTION 1 OF 2: STYLES, HEADER & 4 CLICKABLE KPI CARDS ------# -->
+{% extends 'belmedicare/base.html' %}
+{% block title %}HMO Management | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}HMO Management{% endblock %}
+
+{% block content %}
+<style>
+    .hm-header { margin-bottom: 18px; }
+    .hm-title { margin: 0; font-size: 22px; font-weight: 900; color: #0f172a; }
+    .hm-sub { margin: 3px 0 0; font-size: 13.5px; color: #64748b; font-weight: 500; }
+
+    .hm-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .hm-kpi-card {
+        text-decoration: none;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left: 6px solid #0d9488;
+        border-radius: 14px;
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        cursor: pointer;
+    }
+    .hm-kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(13, 148, 136, 0.12); border-color: #99f6e4; }
+    .hm-kpi-icon { width: 46px; height: 46px; border-radius: 12px; background: #ccfbf1; color: #0d9488; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .hm-kpi-lbl { font-size: 13px; font-weight: 800; color: #334155; }
+    .hm-kpi-val { font-size: 28px; font-weight: 900; color: #0f172a; line-height: 1.15; margin: 4px 0; }
+    .hm-kpi-meta { font-size: 11.5px; font-weight: 700; color: #0d9488; }
+
+    .hm-workspace { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
+    .hm-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); }
+    .hm-search-wrap { position: relative; margin-bottom: 14px; max-width: 340px; }
+    .hm-search-inp { width: 100%; box-sizing: border-box; padding: 10px 14px 10px 36px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; color: #0f172a; outline: none; }
+    .hm-search-inp:focus { border-color: #0d9488; }
+    .hm-table-wrap { overflow-x: auto; }
+    .hm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .hm-table th { text-align: left; padding: 11px 12px; background: #f8fafc; color: #475569; font-weight: 800; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1.5px solid #e2e8f0; white-space: nowrap; }
+    .hm-table td { padding: 13px 12px; border-bottom: 1px solid #f1f5f9; color: #0f172a; vertical-align: middle; }
+    .hm-avatar { width: 34px; height: 34px; border-radius: 9px; background: #e0f2fe; color: #0369a1; font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .hm-tariff-btn { text-decoration: none; background: #0d9488; color: #ffffff; border: none; border-radius: 8px; padding: 7px 13px; font-size: 12px; font-weight: 800; display: inline-block; white-space: nowrap; }
+    .hm-tariff-btn:hover { background: #0f766e; }
+
+    .hm-lbl { display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 5px; }
+    .hm-inp { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 12px; background: #ffffff; }
+    .hm-inp:focus { border-color: #0d9488; outline: none; }
+    .hm-submit-btn { width: 100%; background: #0d9488; color: #ffffff; border: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 4px; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25); }
+    .hm-submit-btn:hover { background: #0f766e; }
+
+    @media (max-width: 1024px) { .hm-kpi-grid { grid-template-columns: repeat(2, 1fr); } .hm-workspace { grid-template-columns: 1fr; } }
+    @media (max-width: 540px) { .hm-kpi-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="hm-header">
+    <h2 class="hm-title">HMO Management</h2>
+    <p class="hm-sub">Manage Health Maintenance Organization partners, enrollees, and claims</p>
+</div>
+
+{% if hmo_err %}
+<div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:11px 14px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:16px;">{{ hmo_err }}</div>
+{% endif %}
+
+<!-- 4 CLICKABLE KPI CARDS -->
+<div class="hm-kpi-grid">
+    <a href="#hmPartnersTableSection" onclick="document.getElementById('hmSearchInput').focus()" class="hm-kpi-card">
+        <div class="hm-kpi-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="hm-kpi-lbl">Total HMO Partners</div>
+        <div class="hm-kpi-val">{{ total_partners }}</div>
+        <div class="hm-kpi-meta">&uarr; Active partner schemes</div>
+    </a>
+
+<a href="{% url 'hmo_enrollees_view' slug=hospital_config.slug_name %}" class="hm-kpi-card">
+        <div class="hm-kpi-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="hm-kpi-lbl">Active Enrollees</div>
+        <div class="hm-kpi-val">{{ active_enrollees }}</div>
+        <div class="hm-kpi-meta">&uarr; View enrolled patients &rarr;</div>
+    </a>
+
+    <a href="#hmPendingClaimsHook" class="hm-kpi-card">
+        <div class="hm-kpi-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="hm-kpi-lbl">Pending Claims</div>
+        <div class="hm-kpi-val">{{ pending_claims_count }}</div>
+        <div class="hm-kpi-meta" style="color:#d97706;">&bull; Requires review</div>
+    </a>
+
+    <a href="#hmApprovedClaimsHook" class="hm-kpi-card">
+        <div class="hm-kpi-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        </div>
+        <div class="hm-kpi-lbl">Approved Claims</div>
+        <div class="hm-kpi-val">{{ approved_claims_count }}</div>
+        <div class="hm-kpi-meta">&uarr; Cleared HMO claims</div>
+    </a>
+</div>
+<!-- #------ HMO MANAGEMENT SECTION 2 OF 2: PARTNERS TABLE, ADD HMO FORM & SEARCH SCRIPT ------# -->
+<div class="hm-workspace" id="hmPartnersTableSection">
+    <!-- LEFT: HMO COMPANIES & PLANS TABLE -->
+    <div class="hm-card">
+        <div class="hm-search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="hmSearchInput" class="hm-search-inp" placeholder="Search HMO companies..." oninput="filterHmoTable()">
+        </div>
+
+        <div class="hm-table-wrap">
+            <table class="hm-table" id="hmPartnersTable">
+                <thead>
+                    <tr>
+                        <th>HMO Company</th>
+                        <th>Plan</th>
+                        <th>Enrollees</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in hmo_rows %}
+                    <tr data-search="{{ row.provider.name|lower }} {{ row.plan.plan_name|lower }}">
+                        <td>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <span class="hm-avatar">{{ row.initials }}</span>
+                                <div>
+                                    <div style="font-weight:800;color:#0f172a;">{{ row.provider.name }}</div>
+                                    {% if row.provider.contact_phone %}
+                                    <div style="font-size:11px;color:#64748b;">{{ row.provider.contact_phone }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-weight:800;color:#0f172a;">{{ row.plan.plan_name }}</div>
+                            <div style="font-size:11.5px;color:#0d9488;font-weight:700;">{{ row.plan.hmo_coverage_pct|floatformat:0 }}% HMO / {{ row.plan.patient_copay_pct|floatformat:0 }}% Patient</div>
+                        </td>
+                        <td style="font-weight:800;color:#0f172a;">{{ row.enrollee_count }}</td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <a href="{% url 'hmo_tariff_setup_view' slug=hospital_config.slug_name plan_id=row.plan.id %}" class="hm-tariff-btn">Add Tariff</a>
+                                <button type="button" onclick="prefillAddPlanForHmo('{{ row.provider.name|escapejs }}', '{{ row.provider.contact_email|default:''|escapejs }}', '{{ row.provider.contact_phone|default:''|escapejs }}')" title="Add another plan tier to {{ row.provider.name }}" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:800;cursor:pointer;">+ Plan</button>
+                                <form method="POST" style="margin:0;" onsubmit="return confirm('Remove {{ row.provider.name }} — {{ row.plan.plan_name }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action_type" value="delete_hmo_plan">
+                                    <input type="hidden" name="plan_id" value="{{ row.plan.id }}">
+                                    <button type="submit" title="Delete Plan" style="background:#fef2f2;border:1px solid #fecaca;color:#dc2626;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:800;cursor:pointer;">&times;</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align:center;padding:34px 16px;color:#64748b;font-weight:600;">
+                            No HMO partners added yet. Use the <strong>Add HMO</strong> form on the right to register your first HMO partner and plan tier.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- RIGHT: ADD HMO PARTNER & PLAN FORM -->
+    <div class="hm-card">
+        <h3 style="margin:0 0 3px;font-size:18px;font-weight:900;color:#0f172a;">Add HMO</h3>
+        <p style="margin:0 0 16px;font-size:12.5px;color:#64748b;font-weight:500;">Add a new HMO partner or plan tier to the system</p>
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="add_hmo_and_plan">
+
+            <label class="hm-lbl">HMO Company Name</label>
+            <input type="text" id="hmFormCompanyInput" name="hmo_company_name" class="hm-inp" placeholder="e.g. Reliance HMO" required>
+
+            <label class="hm-lbl">Contact Email</label>
+            <input type="email" id="hmFormEmailInput" name="contact_email" class="hm-inp" placeholder="contact@hmo.com">
+
+            <label class="hm-lbl">Phone</label>
+            <input type="text" id="hmFormPhoneInput" name="contact_phone" class="hm-inp" placeholder="+234 800 000 0000">
+
+            <label class="hm-lbl">Plan Name</label>
+            <input type="text" id="hmFormPlanInput" name="plan_name" class="hm-inp" placeholder="e.g. Gold, Silver, Essential Plan" required>
+
+            <label class="hm-lbl">Coverage %</label>
+            <input type="number" name="coverage_pct" class="hm-inp" min="0" max="100" step="1" placeholder="e.g. 80" required>
+               <label class="hm-lbl">Annual Limit (₦)</label>
+             <input type="number" name="annual_limit" class="hm-inp" min="0" step="1000" placeholder="e.g. 500000" required>
+
+            <button type="submit" class="hm-submit-btn">Add HMO</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function filterHmoTable() {
+    const q = (document.getElementById('hmSearchInput').value || '').toLowerCase().trim();
+    document.querySelectorAll('#hmPartnersTable tbody tr[data-search]').forEach(function (tr) {
+        tr.style.display = (!q || (tr.getAttribute('data-search') || '').includes(q)) ? '' : 'none';
+    });
+}
+function prefillAddPlanForHmo(name, email, phone) {
+    document.getElementById('hmFormCompanyInput').value = name;
+    document.getElementById('hmFormEmailInput').value = email;
+    document.getElementById('hmFormPhoneInput').value = phone;
+    const planInp = document.getElementById('hmFormPlanInput');
+    planInp.value = '';
+    planInp.focus();
+}
+</script>
+{% endblock %}

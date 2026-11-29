@@ -1,0 +1,276 @@
+<!-- #------ HMO TARIFF PART 1A: STYLES, HEADER & 3 KPI CARDS ------# -->
+{% extends 'belmedicare/base.html' %}
+{% block title %}{{ provider.name }} ({{ plan.plan_name }}) Tariff | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}HMO Plan Tariff Breakdown{% endblock %}
+
+{% block content %}
+<style>
+    .ht-top-bar { margin-bottom: 16px; }
+    .ht-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #0d9488; text-decoration: none; margin-bottom: 6px; }
+    .ht-title { margin: 0; font-size: 21px; font-weight: 900; color: #0f172a; }
+    .ht-sub { margin: 2px 0 0; font-size: 13px; color: #64748b; font-weight: 600; }
+
+    .ht-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    .ht-kpi-card { background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid #0d9488; border-radius: 14px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03); }
+    .ht-kpi-lbl { font-size: 12px; font-weight: 800; color: #64748b; }
+    .ht-kpi-val { font-size: 19px; font-weight: 900; color: #0f172a; margin-top: 4px; }
+    .ht-kpi-icon { width: 42px; height: 42px; border-radius: 11px; background: #f0fdfa; color: #0d9488; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .ht-workspace { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+    .ht-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); }
+    .ht-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px; }
+    .ht-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ht-table th { text-align: left; padding: 11px 12px; background: #f8fafc; color: #334155; font-weight: 800; font-size: 12px; border-bottom: 1.5px solid #e2e8f0; white-space: nowrap; }
+    .ht-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #0f172a; white-space: nowrap; }
+    .ht-cat-banner td { background: #2dd4bf; color: #042f2e; font-weight: 900; font-size: 13px; padding: 9px 12px; }
+
+    .ht-io-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .ht-io-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #ffffff; color: #0f172a; font-size: 12.5px; font-weight: 800; cursor: pointer; text-decoration: none; }
+    .ht-io-btn:hover { background: #f8fafc; border-color: #0d9488; }
+
+    .ht-lbl { display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+    .ht-inp { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 11px; background: #ffffff; }
+    .ht-inp:focus { border-color: #0d9488; outline: none; }
+    .ht-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ht-submit-btn { width: 100%; background: #10b981; color: #ffffff; border: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 4px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); }
+    .ht-submit-btn:hover { background: #059669; }
+
+    @media (max-width: 960px) { .ht-workspace { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .ht-kpi-grid, .ht-row-2 { grid-template-columns: 1fr; } }
+</style>
+
+<div class="ht-top-bar">
+    <a href="{% url 'hmo_management_view' slug=hospital_config.slug_name %}" class="ht-back">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Back to HMO Management
+    </a>
+    <h2 class="ht-title">{{ provider.name }} &mdash; {{ plan.plan_name }}</h2>
+    <p class="ht-sub">Configure negotiated HMO service tariffs, coverage splits, and bulk Excel sheets</p>
+</div>
+
+{% if tariff_msg %}
+<div style="background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;padding:11px 14px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:14px;">{{ tariff_msg }}</div>
+{% endif %}
+{% if tariff_err %}
+<div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:11px 14px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:14px;">{{ tariff_err }}</div>
+{% endif %}
+
+<!-- 3 TOP KPI CARDS -->
+<div class="ht-kpi-grid">
+    <div class="ht-kpi-card">
+        <div>
+            <div class="ht-kpi-lbl">Co-pay</div>
+            <div class="ht-kpi-val">{{ plan.patient_copay_pct|floatformat:0 }}% Patient / {{ plan.hmo_coverage_pct|floatformat:0 }}% HMO</div>
+        </div>
+        <div class="ht-kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+        </div>
+    </div>
+
+    <div class="ht-kpi-card">
+        <div>
+            <div class="ht-kpi-lbl">Annual Limit</div>
+            <div class="ht-kpi-val">₦{{ plan.annual_limit|floatformat:0 }}</div>
+        </div>
+        <div class="ht-kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
+    </div>
+
+           <button type="button" onclick="document.getElementById('htEnrolleesOverlay').style.display='flex'" class="ht-kpi-card" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">
+        <div>
+            <div class="ht-kpi-lbl">Enrollees</div>
+            <div class="ht-kpi-val">{{ enrollees_count }}</div>
+            <div style="font-size:11px;font-weight:700;color:#0d9488;margin-top:2px;">View {{ plan.plan_name }} enrollees &rarr;</div>
+        </div>
+        <div class="ht-kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+    </button>
+
+
+</div>
+<!-- #------ HMO TARIFF PART 1B: FULL TARIFF BREAKDOWN TABLE ------# -->
+<div class="ht-workspace">
+    <div class="ht-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:17px;font-weight:900;color:#0f172a;">Full Tariff Breakdown</h3>
+            <span style="font-size:12px;font-weight:700;color:#64748b;">{{ total_tariff_items }} item(s)</span>
+        </div>
+
+        <div class="ht-table-wrap">
+            <table class="ht-table">
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Normal Price</th>
+                        <th>HMO Tariff</th>
+                        <th>HMO {{ plan.hmo_coverage_pct|floatformat:0 }}%</th>
+                        <th>Patient {{ plan.patient_copay_pct|floatformat:0 }}%</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sec in grouped_sections %}
+                    <tr class="ht-cat-banner">
+                        <td colspan="6">
+                            <span style="display:inline-flex;align-items:center;gap:7px;">
+                                {% if sec.key == 'Pharmacy' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg>
+                                {% elif sec.key == 'Radiology' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/></svg>
+                                {% elif sec.key == 'Ward & Procedures' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/></svg>
+                                {% else %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/></svg>
+                                {% endif %}
+                                {{ sec.label }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% for item in sec.items %}
+                    <tr>
+                        <td style="font-weight:700;">{{ item.service_name }}</td>
+                        <td style="color:#64748b;">₦{{ item.normal_price|floatformat:0 }}</td>
+                        <td style="font-weight:800;">₦{{ item.hmo_tariff_price|floatformat:0 }}</td>
+                        <td style="font-weight:800;color:#0f766e;">₦{{ item.hmo_pays_amount|floatformat:0 }}</td>
+                        <td style="font-weight:800;color:#b45309;">₦{{ item.patient_pays_amount|floatformat:0 }}</td>
+                        <td style="text-align:right;">
+                            <form method="POST" style="margin:0;" onsubmit="return confirm('Remove {{ item.service_name }} from tariff?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action_type" value="delete_tariff_item">
+                                <input type="hidden" name="item_id" value="{{ item.id }}">
+                                <button type="submit" style="background:none;border:none;color:#dc2626;font-size:15px;font-weight:900;cursor:pointer;">&times;</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="color:#94a3b8;font-size:12px;font-style:italic;padding:10px 14px;">No items added under {{ sec.label }} yet.</td>
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+<!-- #------ HMO TARIFF PART 2: ADD TARIFF CARD, IMPORT/EXPORT & AUTO-SPLIT SCRIPT ------# -->
+    <!-- RIGHT: ADD TARIFF FORM + IMPORT / EXPORT -->
+    <div class="ht-card">
+        <h3 style="margin:0 0 12px;font-size:20px;font-weight:900;color:#0f172a;">Add Tariff</h3>
+
+        <div class="ht-io-row">
+            <button type="button" class="ht-io-btn" onclick="document.getElementById('htImportTariffFileInp').click()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import
+            </button>
+            <a href="?export=xlsx" class="ht-io-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Tariff
+            </a>
+        </div>
+
+        <form id="htImportTariffForm" method="POST" enctype="multipart/form-data" style="display:none;">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="import_tariff_file">
+            <input type="file" id="htImportTariffFileInp" name="tariff_file" accept=".xlsx,.csv" onchange="document.getElementById('htImportTariffForm').submit()">
+        </form>
+
+                <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="add_tariff_item">
+
+            <label class="ht-lbl">Select Category</label>
+            <select name="category" class="ht-inp">
+                {% for val, lbl in category_choices %}
+                <option value="{{ val }}">{{ lbl }}</option>
+                {% endfor %}
+            </select>
+
+            <label class="ht-lbl">Service / Drug / Scan Name *</label>
+            <input type="text" name="service_name" class="ht-inp" placeholder="e.g. MRI Scan, General Consultation" required>
+
+            <div class="ht-row-2">
+                <div>
+                    <label class="ht-lbl">Normal Price (₦)</label>
+                    <input type="number" id="htNormalPriceInp" name="normal_price" class="ht-inp" min="0" step="any" placeholder="e.g. 25000">
+                </div>
+                <div>
+                    <label class="ht-lbl">HMO Tariff (₦) *</label>
+                    <input type="number" id="htTariffPriceInp" name="hmo_tariff_price" class="ht-inp" min="0" step="any" placeholder="e.g. 20000" oninput="recalcTariffSplit()" required>
+                </div>
+            </div>
+
+            <div class="ht-row-2">
+                <div>
+                    <label class="ht-lbl">HMO {{ plan.hmo_coverage_pct|floatformat:0 }}% (₦)</label>
+                    <input type="number" id="htHmoPaysInp" name="hmo_pays_amount" class="ht-inp" min="0" step="any" placeholder="Auto-calculated" readonly style="background:#f8fafc;color:#0f766e;font-weight:800;">
+                </div>
+                <div>
+                    <label class="ht-lbl">Patient {{ plan.patient_copay_pct|floatformat:0 }}% (₦)</label>
+                    <input type="number" id="htPatPaysInp" name="patient_pays_amount" class="ht-inp" min="0" step="any" placeholder="Auto-calculated" readonly style="background:#f8fafc;color:#b45309;font-weight:800;">
+                </div>
+            </div>
+
+            <button type="submit" class="ht-submit-btn">+ Add Tariff</button>
+        </form>
+
+    </div>
+</div>
+<!-- PLAN ENROLLEES POPUP MODAL -->
+<div id="htEnrolleesOverlay" onclick="if(event.target===this) this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(2px);z-index:9500;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#ffffff;border-radius:18px;width:100%;max-width:580px;padding:22px;box-shadow:0 25px 60px rgba(15,23,42,0.3);max-height:88vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div>
+                <h3 style="margin:0;font-size:17px;font-weight:900;color:#0f172a;">{{ provider.name }} &mdash; {{ plan.plan_name }} Enrollees ({{ enrollees_count }})</h3>
+                <div style="font-size:12px;color:#64748b;font-weight:600;margin-top:2px;">Patients covered under this specific plan tier</div>
+            </div>
+            <button type="button" onclick="document.getElementById('htEnrolleesOverlay').style.display='none'" style="background:none;border:none;font-size:24px;color:#64748b;cursor:pointer;line-height:1;">&times;</button>
+        </div>
+
+        <div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                    <tr style="background:#f8fafc;border-bottom:1.5px solid #e2e8f0;">
+                        <th style="text-align:left;padding:10px 12px;font-size:11.5px;color:#475569;font-weight:800;">Folder ID</th>
+                        <th style="text-align:left;padding:10px 12px;font-size:11.5px;color:#475569;font-weight:800;">Patient Name</th>
+                        <th style="text-align:left;padding:10px 12px;font-size:11.5px;color:#475569;font-weight:800;">HMO ID</th>
+                        <th style="text-align:left;padding:10px 12px;font-size:11.5px;color:#475569;font-weight:800;">Phone</th>
+                        <th style="text-align:right;padding:10px 12px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pt in plan_enrollees %}
+                    <tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:10px 12px;font-weight:800;color:#1d4ed8;white-space:nowrap;">{{ pt.folder_number }}</td>
+                        <td style="padding:10px 12px;font-weight:800;color:#0f172a;">{{ pt.patient_full_name }}</td>
+                        <td style="padding:10px 12px;font-family:monospace;font-weight:700;color:#0f766e;">{{ pt.hmo_enrollee_id|default:"--" }}</td>
+                        <td style="padding:10px 12px;color:#475569;font-weight:600;">{{ pt.patient_phone|default:"--" }}</td>
+                        <td style="padding:10px 12px;text-align:right;">
+                            <a href="{% url 'patient_detail_view' slug=hospital_config.slug_name patient_id=pt.id %}" style="text-decoration:none;background:#0d9488;color:#ffffff;padding:5px 10px;border-radius:7px;font-size:11.5px;font-weight:800;white-space:nowrap;">Dossier</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align:center;padding:24px;color:#64748b;font-weight:600;">No patients enrolled under {{ provider.name }} — {{ plan.plan_name }} yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+const HT_HMO_PCT = Number("{{ plan.hmo_coverage_pct|default:0 }}") || 0;
+const HT_PAT_PCT = Number("{{ plan.patient_copay_pct|default:0 }}") || 0;
+
+function recalcTariffSplit() {
+    const tarInp = document.getElementById('htTariffPriceInp');
+    if (!tarInp) return;
+    const base = parseFloat(tarInp.value || '0') || 0;
+    document.getElementById('htHmoPaysInp').value = Math.round(base * (HT_HMO_PCT / 100));
+    document.getElementById('htPatPaysInp').value = Math.round(base * (HT_PAT_PCT / 100));
+}
+</script>
+{% endblock %}

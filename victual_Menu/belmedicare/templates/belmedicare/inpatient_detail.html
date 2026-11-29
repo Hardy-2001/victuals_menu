@@ -1,0 +1,547 @@
+<!-- #------ INPATIENT DETAIL SECTION 1 OF 3: STYLES, PATIENT HEADER & 8 INTERACTIVE VITAL CARDS ------# -->
+{% extends 'belmedicare/base.html' %}
+{% block title %}{{ adm.patient.patient_full_name }} — Inpatient Chart | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}Inpatient Treatment &amp; Vitals Chart{% endblock %}
+
+{% block content %}
+<style>
+    .it-top-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px 20px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04); }
+    .it-back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #0d9488; text-decoration: none; margin-bottom: 6px; }
+    .it-actions-bar { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .it-btn-outline { background: #ffffff; border: 1.5px solid #cbd5e1; color: #0f172a; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .it-btn-note { background: #fffbeb; border: 1.5px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .it-btn-discharge { background: #dc2626; border: none; color: #ffffff; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25); }
+
+       .it-vitals-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 9px; margin-bottom: 16px; }
+    .it-vital-card { background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 11px; padding: 10px 11px; cursor: pointer; transition: all 0.15s ease; text-align: left; }
+    .it-vital-card:hover { border-color: #94a3b8; transform: translateY(-1px); }
+    .it-vital-card.active-chart { border-color: #0d9488; background: #f0fdfa; box-shadow: 0 3px 10px rgba(13, 148, 136, 0.12); }
+    .it-v-lbl { font-size: 11px; font-weight: 800; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .it-v-val { font-size: 15.5px; font-weight: 900; color: #0f172a; margin-top: 3px; }
+    .it-v-hint { font-size: 10px; font-weight: 700; color: #0d9488; margin-top: 2px; }
+
+
+    .it-charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+    .it-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.03); }
+    .it-form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+    .it-lbl { display: block; font-size: 11.5px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+    .it-inp { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 13px; font-weight: 600; color: #0f172a; background: #ffffff; }
+    .it-table-wrap { overflow-x: auto; margin-top: 10px; }
+    .it-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .it-table th { text-align: left; padding: 10px 12px; background: #f8fafc; color: #475569; font-weight: 800; border-bottom: 1.5px solid #e2e8f0; white-space: nowrap; }
+    .it-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #0f172a; }
+
+    .it-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); z-index: 9500; align-items: center; justify-content: center; padding: 16px; }
+    .it-modal { background: #ffffff; border-radius: 18px; width: 100%; max-width: 490px; padding: 22px; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.32); max-height: 92vh; overflow-y: auto; }
+    @media (max-width: 960px) { .it-vitals-grid, .it-form-grid { grid-template-columns: repeat(2, 1fr); } .it-charts-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 540px) { .it-vitals-grid, .it-form-grid { grid-template-columns: 1fr; } }
+</style>
+
+<!-- TOP PATIENT BANNER -->
+<div class="it-top-card">
+    <div>
+        <a href="{% url 'doctor_inpatients_view' slug=hospital_config.slug_name %}" class="it-back-link">&larr; Back to Room &amp; Bed Grid</a>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h2 style="margin:0;font-size:21px;font-weight:900;color:#0f172a;">{{ adm.patient.patient_full_name }}</h2>
+            <span style="background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;">{{ adm.patient.folder_number }}</span>
+            <span style="background:#f0fdfa;color:#0f766e;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;">{{ adm.assigned_bed_number }}</span>
+        </div>
+        <div style="font-size:12.5px;color:#475569;font-weight:600;margin-top:5px;">
+            Admitted: <strong>{{ adm.admitted_at|date:"d M Y, h:i A" }}</strong> &bull;
+            Doctor: <strong>Dr. {{ adm.admitting_clinician.staff_full_name }}</strong> &bull;
+            Stay: <strong style="color:#0f766e;">{{ days_stayed }} day(s) (₦{{ accrued_bill|floatformat:0 }})</strong>
+        </div>
+    </div>
+
+    <div class="it-actions-bar">
+        {% if adm.is_actively_occupied %}
+        <button type="button" class="it-btn-outline" onclick="openItModal('itTransferOverlay')">Transfer Bed</button>
+        {% endif %}
+        <button type="button" class="it-btn-note" onclick="openItModal('itNotesOverlay')">Add Note</button>
+        {% if adm.is_actively_occupied %}
+        <button type="button" class="it-btn-discharge" onclick="openItModal('itDischargeOverlay')">Discharge</button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 8 CLICKABLE VITAL CARDS (CLICK ANY CARD TO UPDATE GRAPH) -->
+<div class="it-vitals-grid">
+    <button type="button" class="it-vital-card active-chart" data-metric="temp" onclick="selectVitalChart('temp', this)">
+        <div class="it-v-lbl">Temperature</div>
+        <div class="it-v-val">{% if latest_temp is not None %}{{ latest_temp }} &deg;C{% else %}--{% endif %}</div>
+        <div class="it-v-hint">Click to view graph</div>
+    </button>
+    <button type="button" class="it-vital-card active-chart" data-metric="bp" onclick="selectVitalChart('bp', this)">
+        <div class="it-v-lbl">Blood Pressure</div>
+        <div class="it-v-val">{% if latest_bp %}{{ latest_bp }} mmHg{% else %}--{% endif %}</div>
+        <div class="it-v-hint">Click to view graph</div>
+    </button>
+    <button type="button" class="it-vital-card" data-metric="pulse" onclick="selectVitalChart('pulse', this)">
+        <div class="it-v-lbl">Pulse Rate</div>
+        <div class="it-v-val">{% if latest_pulse is not None %}{{ latest_pulse }} bpm{% else %}--{% endif %}</div>
+        <div class="it-v-hint">Click to view graph</div>
+    </button>
+    <button type="button" class="it-vital-card" data-metric="spo2" onclick="selectVitalChart('spo2', this)">
+        <div class="it-v-lbl">Oxygen SpO2</div>
+        <div class="it-v-val">{% if latest_spo2 is not None %}{{ latest_spo2 }}%{% else %}--{% endif %}</div>
+        <div class="it-v-hint">Click to view graph</div>
+    </button>
+    <button type="button" class="it-vital-card" data-metric="sugar" onclick="selectVitalChart('sugar', this)">
+        <div class="it-v-lbl">Blood Sugar</div>
+        <div class="it-v-val">{% if latest_sugar is not None %}{{ latest_sugar }} mg/dL{% else %}--{% endif %}</div>
+        <div class="it-v-hint">Click to view graph</div>
+    </button>
+    <button type="button" class="it-vital-card" data-metric="resp" onclick="selectVitalChart('resp', this)">
+        <div class="it-v-lbl">Respiratory Rate</div>
+        <div class="it-v-val">{% if latest_resp is not None %}{{ latest_resp }} /min{% else %}--{% endif %}</div>
+        <div class="it-v-hint">Click to view graph</div>
+    </button>
+    <button type="button" class="it-vital-card" data-metric="pain" onclick="selectVitalChart('pain', this)">
+        <div class="it-v-lbl">Pain Level</div>
+        <div class="it-v-val">{% if latest_pain is not None %}{{ latest_pain }} / 10{% else %}--{% endif %}</div>
+        <div class="it-v-hint">Click to view graph</div>
+    </button>
+    <button type="button" class="it-vital-card" data-metric="weight" onclick="selectVitalChart('weight', this)">
+        <div class="it-v-lbl">Weight</div>
+        <div class="it-v-val">{% if latest_weight is not None %}{{ latest_weight }} kg{% else %}--{% endif %}</div>
+        <div class="it-v-hint">Click to view graph</div>
+    </button>
+</div>
+<!-- #------ INPATIENT DETAIL SECTION 2 OF 3: 2 TELEMETRY GRAPHS, UPDATE VITALS FORM & HISTORY TABLE ------# -->
+<!-- 2 SIDE-BY-SIDE INTERACTIVE TELEMETRY GRAPHS (DEFAULT: TEMPERATURE & BLOOD PRESSURE) -->
+<!-- SINGLE FULL-WIDTH INTERACTIVE VITAL TELEMETRY CHART + CLINICAL STATUS -->
+<div class="it-panel" style="margin-bottom: 18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong id="singleChartTitle" style="font-size:16px;font-weight:900;color:#0f172a;">Temperature (°C) Trend</strong>
+            <span id="singleChartStatusBadge" style="font-size:11.5px;font-weight:800;padding:4px 11px;border-radius:999px;background:#dcfce7;color:#15803d;">Normal Range</span>
+        </div>
+        <span style="font-size:12px;font-weight:700;color:#64748b;">Click any vital card above to switch chart</span>
+    </div>
+    <div id="singleChartAiHint" style="font-size:12.5px;font-weight:600;color:#334155;background:#f8fafc;border-left:3.5px solid #0d9488;padding:8px 12px;border-radius:8px;margin-bottom:12px;">
+        Evaluating latest ward vital telemetry...
+    </div>
+    <div id="inpatientSingleChartHost" style="min-height:240px;"></div>
+</div>
+
+
+<!-- UPDATE VITALS & TREATMENT ROUND FORM -->
+{% if adm.is_actively_occupied %}
+<div class="it-panel" style="margin-bottom:18px;">
+    <h3 style="margin:0 0 12px;font-size:15.5px;font-weight:900;color:#0f172a;">Update Vitals &amp; Ward Round Reading</h3>
+    <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action_type" value="log_inpatient_vitals">
+        <div class="it-form-grid">
+            <div>
+                <label class="it-lbl">Temperature (&deg;C)</label>
+                <input type="number" step="0.1" name="temperature_c" class="it-inp" placeholder="e.g. 37.2">
+            </div>
+            <div>
+                <label class="it-lbl">Blood Pressure (mmHg)</label>
+                <input type="text" name="blood_pressure" class="it-inp" placeholder="e.g. 120/80">
+            </div>
+            <div>
+                <label class="it-lbl">Pulse Rate (bpm)</label>
+                <input type="number" name="pulse_bpm" class="it-inp" placeholder="e.g. 78">
+            </div>
+            <div>
+                <label class="it-lbl">Oxygen SpO2 (%)</label>
+                <input type="number" name="spo2_pct" class="it-inp" placeholder="e.g. 98">
+            </div>
+            <div>
+                <label class="it-lbl">Blood Sugar (mg/dL)</label>
+                <input type="number" step="0.1" name="blood_sugar_mgdl" class="it-inp" placeholder="e.g. 105">
+            </div>
+            <div>
+                <label class="it-lbl">Respiratory Rate (/min)</label>
+                <input type="number" name="respiratory_rate" class="it-inp" placeholder="e.g. 18">
+            </div>
+            <div>
+                <label class="it-lbl">Pain Level (0-10)</label>
+                <input type="number" min="0" max="10" name="pain_level" class="it-inp" placeholder="e.g. 2">
+            </div>
+            <div>
+                <label class="it-lbl">Weight (kg)</label>
+                <input type="number" step="0.1" name="weight_kg" class="it-inp" placeholder="e.g. 70.5">
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:11px;flex-wrap:wrap;">
+            <input type="text" name="round_note" class="it-inp" style="flex:1;min-width:220px;" placeholder="Optional round observation / treatment given...">
+            <button type="submit" style="background:#10b981;color:#ffffff;border:none;border-radius:10px;padding:10px 20px;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;">Save Vitals Update</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- RECENT VITALS & TREATMENT HISTORY (WITH VIEW ALL TOGGLE) -->
+<div class="it-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:15.5px;font-weight:900;color:#0f172a;">Recent Vitals &amp; Treatment History</h3>
+        {% if vital_logs|length > 5 %}
+        <button type="button" id="itViewAllBtn" onclick="toggleAllVitalsHistory()" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;">View All ({{ vital_logs|length }})</button>
+        {% endif %}
+    </div>
+    <div class="it-table-wrap">
+        <table class="it-table" id="itHistoryTable">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Temp</th>
+                    <th>BP</th>
+                    <th>Pulse</th>
+                    <th>SpO2</th>
+                    <th>Sugar</th>
+                    <th>Resp</th>
+                    <th>Pain</th>
+                    <th>Weight</th>
+                    <th>Recorded By</th>
+                    <th>Note</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in vital_logs %}
+                <tr class="it-hist-row" {% if forloop.counter > 5 %}style="display:none;" data-extra-row="1"{% endif %}>
+                    <td style="white-space:nowrap;font-weight:700;">{{ log.recorded_at|date:"d M, h:i A" }}</td>
+                    <td>{% if log.temperature_c is not None %}{{ log.temperature_c }}&deg;C{% else %}--{% endif %}</td>
+                    <td>{% if log.systolic_bp and log.diastolic_bp %}{{ log.systolic_bp }}/{{ log.diastolic_bp }}{% else %}--{% endif %}</td>
+                    <td>{% if log.pulse_bpm is not None %}{{ log.pulse_bpm }}{% else %}--{% endif %}</td>
+                    <td>{% if log.spo2_pct is not None %}{{ log.spo2_pct }}%{% else %}--{% endif %}</td>
+                    <td>{% if log.blood_sugar_mgdl is not None %}{{ log.blood_sugar_mgdl }}{% else %}--{% endif %}</td>
+                    <td>{% if log.respiratory_rate is not None %}{{ log.respiratory_rate }}{% else %}--{% endif %}</td>
+                    <td>{% if log.pain_level is not None %}{{ log.pain_level }}/10{% else %}--{% endif %}</td>
+                    <td>{% if log.weight_kg is not None %}{{ log.weight_kg }}kg{% else %}--{% endif %}</td>
+                    <td style="font-weight:700;">{{ log.recorded_by }}</td>
+                    <td>{{ log.round_note|default:"--" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="11" style="text-align:center;padding:24px;color:#64748b;">No ward round vitals recorded yet. Use the form above to log the first reading.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+<!-- #------ INPATIENT DETAIL SECTION 3 OF 3: MODALS (ADD NOTE, TRANSFER, DISCHARGE) & CHART SCRIPT ------# -->
+<!-- ADD NOTE POPUP MODAL (SHOWS PAST NOTES + NEW NOTE FORM) -->
+<div id="itNotesOverlay" class="it-overlay" onclick="if(event.target===this) closeItModal('itNotesOverlay')">
+    <div class="it-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:17px;font-weight:900;color:#0f172a;">Admission &amp; Ward Round Notes</h3>
+            <button type="button" onclick="closeItModal('itNotesOverlay')" style="background:none;border:none;font-size:22px;color:#64748b;cursor:pointer;">&times;</button>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <div style="font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:6px;">Past Notes History</div>
+            <pre style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.55;color:#1e293b;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px;max-height:190px;overflow-y:auto;">{{ adm.clinical_admission_reason|default:"No notes recorded yet." }}</pre>
+        </div>
+
+        {% if adm.is_actively_occupied %}
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="add_ward_note">
+            <label class="it-lbl">Add New Ward Note</label>
+            <textarea name="ward_note_text" rows="3" class="it-inp" style="margin-bottom:12px;" placeholder="Enter new clinical observation, medication update, or fluid intake/output..." required></textarea>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" onclick="closeItModal('itNotesOverlay')" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;">Close</button>
+                <button type="submit" style="background:#0d9488;border:none;color:#ffffff;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:800;cursor:pointer;">Save Note</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- TRANSFER BED POPUP MODAL -->
+<div id="itTransferOverlay" class="it-overlay" onclick="if(event.target===this) closeItModal('itTransferOverlay')">
+    <div class="it-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="margin:0;font-size:17px;font-weight:900;color:#0f172a;">Transfer Patient Bed</h3>
+            <button type="button" onclick="closeItModal('itTransferOverlay')" style="background:none;border:none;font-size:22px;color:#64748b;cursor:pointer;">&times;</button>
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="transfer_bed">
+            <label class="it-lbl">Select Destination Available Bed</label>
+            <select name="new_bed_unit_id" class="it-inp" style="margin-bottom:14px;" required>
+                {% for b in available_beds_list %}
+                <option value="{{ b.id }}">{{ b.ward_name }} &bull; Room {{ b.room_number }} &bull; {{ b.bed_code }} (₦{{ b.daily_rate|floatformat:0 }}/day)</option>
+                {% empty %}
+                <option value="">No available beds right now</option>
+                {% endfor %}
+            </select>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" onclick="closeItModal('itTransferOverlay')" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;">Cancel</button>
+                <button type="submit" style="background:#2563eb;border:none;color:#ffffff;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:800;cursor:pointer;">Confirm Transfer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- DISCHARGE PATIENT & AUTO-BILL POPUP MODAL -->
+<div id="itDischargeOverlay" class="it-overlay" onclick="if(event.target===this) closeItModal('itDischargeOverlay')">
+    <div class="it-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:17px;font-weight:900;color:#dc2626;">Discharge Patient</h3>
+            <button type="button" onclick="closeItModal('itDischargeOverlay')" style="background:none;border:none;font-size:22px;color:#64748b;cursor:pointer;">&times;</button>
+        </div>
+        <p style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:700;margin:0 0 12px;">
+            Discharging <strong>{{ adm.patient.patient_full_name }}</strong> ({{ days_stayed }} day(s)) will free the bed and send <strong>₦{{ accrued_bill|floatformat:0 }}</strong> straight to the Reception Billing Desk.
+        </p>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="discharge_inpatient">
+            <label class="it-lbl">Discharge Summary Note</label>
+            <textarea name="discharge_summary_note" rows="3" class="it-inp" style="margin-bottom:14px;" placeholder="Final discharge condition, home medications & follow-up advice..."></textarea>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" onclick="closeItModal('itDischargeOverlay')" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;">Cancel</button>
+                <button type="submit" style="background:#dc2626;border:none;color:#ffffff;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:800;cursor:pointer;">Confirm Discharge &amp; Send Bill</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- #------ INPATIENT CHART SCRIPT PART 1 OF 2: DATA & VITAL RANGE EVALUATORS ------# -->
+<script>
+const IT_DATA = {{ telemetry_json|safe }};
+
+const METRIC_CONFIG = {
+    temp: {
+        title: 'Temperature (°C) Trend',
+        unit: '°C',
+        series: [{ label: 'Temperature (°C)', data: IT_DATA.temp, color: '#ea580c' }],
+        evaluate: (vals) => {
+            const v = vals[vals.length - 1];
+            if (v > 37.5) return { state: 'TOO HIGH', bg: '#fee2e2', fg: '#b91c1c', note: `Elevated temperature (${v}°C > 37.5°C) — monitor for fever/infection.` };
+            if (v < 36.0) return { state: 'TOO LOW',  bg: '#dbeafe', fg: '#1d4ed8', note: `Hypothermia alert (${v}°C < 36.0°C) — warm patient and recheck.` };
+            return { state: 'NORMAL', bg: '#dcfce7', fg: '#15803d', note: `Latest temperature (${v}°C) is within normal clinical range (36.0–37.5°C).` };
+        }
+    },
+    bp: {
+        title: 'Blood Pressure (mmHg) Trend',
+        unit: 'mmHg',
+        series: [
+            { label: 'Systolic (mmHg)',  data: IT_DATA.sys, color: '#dc2626' },
+            { label: 'Diastolic (mmHg)', data: IT_DATA.dia, color: '#2563eb' }
+        ],
+        evaluate: () => {
+            const sysArr = (IT_DATA.sys || []).filter(x => x !== null && x !== undefined);
+            const diaArr = (IT_DATA.dia || []).filter(x => x !== null && x !== undefined);
+            const s = sysArr[sysArr.length - 1], d = diaArr[diaArr.length - 1];
+            if (s >= 140 || d >= 90) return { state: 'TOO HIGH', bg: '#fee2e2', fg: '#b91c1c', note: `Hypertensive reading (${s}/${d} mmHg) — alert attending physician.` };
+            if (s < 90 || d < 60)   return { state: 'TOO LOW',  bg: '#dbeafe', fg: '#1d4ed8', note: `Hypotensive reading (${s}/${d} mmHg) — assess perfusion and hydration.` };
+            return { state: 'NORMAL', bg: '#dcfce7', fg: '#15803d', note: `Latest blood pressure (${s}/${d} mmHg) is stable and within normal limits.` };
+        }
+    },
+    pulse: {
+        title: 'Pulse Rate (bpm) Trend',
+        unit: 'bpm',
+        series: [{ label: 'Pulse (bpm)', data: IT_DATA.pulse, color: '#e11d48' }],
+        evaluate: (vals) => {
+            const v = vals[vals.length - 1];
+            if (v > 100) return { state: 'TOO HIGH', bg: '#fee2e2', fg: '#b91c1c', note: `Tachycardia (${v} bpm > 100 bpm) — check pain, fever, or cardiac status.` };
+            if (v < 60)  return { state: 'TOO LOW',  bg: '#dbeafe', fg: '#1d4ed8', note: `Bradycardia (${v} bpm < 60 bpm) — review medications and ECG.` };
+            return { state: 'NORMAL', bg: '#dcfce7', fg: '#15803d', note: `Latest heart rate (${v} bpm) is normal (60–100 bpm).` };
+        }
+    },
+    spo2: {
+        title: 'Oxygen SpO2 (%) Trend',
+        unit: '%',
+        series: [{ label: 'Oxygen SpO2 (%)', data: IT_DATA.spo2, color: '#0284c7' }],
+        evaluate: (vals) => {
+            const v = vals[vals.length - 1];
+            if (v < 95) return { state: 'TOO LOW', bg: '#fee2e2', fg: '#b91c1c', note: `Low oxygen saturation (${v}% < 95%) — check airway and supplemental O2.` };
+            return { state: 'NORMAL', bg: '#dcfce7', fg: '#15803d', note: `Oxygen saturation (${v}%) is well-oxygenated (95–100%).` };
+        }
+    },
+    sugar: {
+        title: 'Blood Sugar (mg/dL) Trend',
+        unit: 'mg/dL',
+        series: [{ label: 'Blood Sugar (mg/dL)', data: IT_DATA.sugar, color: '#7c3aed' }],
+        evaluate: (vals) => {
+            const v = vals[vals.length - 1];
+            if (v > 180) return { state: 'TOO HIGH', bg: '#fee2e2', fg: '#b91c1c', note: `Hyperglycemia (${v} mg/dL > 180) — review insulin/glycemic protocol.` };
+            if (v < 70)  return { state: 'TOO LOW',  bg: '#dbeafe', fg: '#1d4ed8', note: `Hypoglycemia alert (${v} mg/dL < 70) — administer glucose per protocol.` };
+            return { state: 'NORMAL', bg: '#dcfce7', fg: '#15803d', note: `Blood glucose (${v} mg/dL) is within acceptable inpatient target.` };
+        }
+    },
+    resp: {
+        title: 'Respiratory Rate (/min) Trend',
+        unit: '/min',
+        series: [{ label: 'Respiratory Rate (/min)', data: IT_DATA.resp, color: '#0d9488' }],
+        evaluate: (vals) => {
+            const v = vals[vals.length - 1];
+            if (v > 20) return { state: 'TOO HIGH', bg: '#fee2e2', fg: '#b91c1c', note: `Tachypnea (${v}/min > 20/min) — assess respiratory effort and SpO2.` };
+            if (v < 12) return { state: 'TOO LOW',  bg: '#dbeafe', fg: '#1d4ed8', note: `Bradypnea (${v}/min < 12/min) — monitor ventilation closely.` };
+            return { state: 'NORMAL', bg: '#dcfce7', fg: '#15803d', note: `Respiratory rate (${v}/min) is steady and normal (12–20/min).` };
+        }
+    },
+    pain: {
+        title: 'Pain Level (0–10) Trend',
+        unit: '/10',
+        series: [{ label: 'Pain Score (0-10)', data: IT_DATA.pain, color: '#d97706' }],
+        evaluate: (vals) => {
+            const v = vals[vals.length - 1];
+            if (v >= 7) return { state: 'SEVERE PAIN', bg: '#fee2e2', fg: '#b91c1c', note: `High pain score (${v}/10) — review analgesia orders immediately.` };
+            if (v >= 4) return { state: 'MODERATE',    bg: '#fef3c7', fg: '#b45309', note: `Moderate discomfort (${v}/10) — reassess after analgesics.` };
+            return { state: 'LOW / NORMAL', bg: '#dcfce7', fg: '#15803d', note: `Pain score (${v}/10) is well controlled.` };
+        }
+    },
+    weight: {
+        title: 'Patient Weight (kg) Trend',
+        unit: 'kg',
+        series: [{ label: 'Weight (kg)', data: IT_DATA.weight, color: '#059669' }],
+        evaluate: (vals) => {
+            const v = vals[vals.length - 1];
+            return { state: 'RECORDED', bg: '#e0f2fe', fg: '#0369a1', note: `Latest recorded ward weight is ${v} kg.` };
+        }
+    }
+};
+<!-- #------ INPATIENT CHART SCRIPT PART 2 OF 2: SVG CURVE RENDERER, CARD SWITCHER & MODALS ------# -->
+let activeMetricKey = 'temp';
+
+function buildSmoothPath(pts) {
+    if (!pts.length) return '';
+    if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i], p1 = pts[i + 1];
+        const cpx = ((p0.x + p1.x) / 2).toFixed(1);
+        d += ` C ${cpx} ${p0.y.toFixed(1)}, ${cpx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    }
+    return d;
+}
+
+function renderActiveVitalChart() {
+    const host = document.getElementById('inpatientSingleChartHost');
+    const titleEl = document.getElementById('singleChartTitle');
+    const badgeEl = document.getElementById('singleChartStatusBadge');
+    const hintEl = document.getElementById('singleChartAiHint');
+    if (!host) return;
+
+    const cfg = METRIC_CONFIG[activeMetricKey];
+    titleEl.textContent = cfg.title;
+
+    document.querySelectorAll('.it-vital-card').forEach(card => {
+        card.classList.toggle('active-chart', card.getAttribute('data-metric') === activeMetricKey);
+    });
+
+    const rawLabels = IT_DATA.labels || [];
+    const validIndices = [];
+    rawLabels.forEach((_, idx) => {
+        const hasAny = cfg.series.some(s => s.data && s.data[idx] !== null && s.data[idx] !== undefined && !isNaN(s.data[idx]));
+        if (hasAny) validIndices.push(idx);
+    });
+
+    if (!validIndices.length) {
+        badgeEl.textContent = 'NO DATA';
+        badgeEl.style.background = '#f1f5f9';
+        badgeEl.style.color = '#64748b';
+        hintEl.textContent = `No readings logged for ${cfg.title} yet. Enter a value in the form below to generate this chart.`;
+        host.innerHTML = `<div style="height:230px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:13.5px;font-weight:700;background:#f8fafc;border-radius:12px;border:1px dashed #cbd5e1;">No readings recorded for ${cfg.title} yet</div>`;
+        return;
+    }
+
+    const allVals = [];
+    cfg.series.forEach(s => validIndices.forEach(i => {
+        const v = s.data[i];
+        if (v !== null && v !== undefined && !isNaN(v)) allVals.push(Number(v));
+    }));
+
+    const evalRes = cfg.evaluate(allVals);
+    badgeEl.textContent = evalRes.state;
+    badgeEl.style.background = evalRes.bg;
+    badgeEl.style.color = evalRes.fg;
+    hintEl.textContent = evalRes.note;
+
+    const W = 860, H = 245, padL = 52, padR = 36, padT = 26, padB = 38;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const baselineY = padT + plotH;
+
+    let rawMin = Math.min(...allVals);
+    let rawMax = Math.max(...allVals);
+    const margin = Math.max(2, (rawMax - rawMin) * 0.25);
+    let minV = Math.max(0, Math.floor(rawMin - margin));
+    let maxV = Math.ceil(rawMax + margin);
+    if (minV === maxV) { minV = Math.max(0, minV - 5); maxV += 5; }
+    const spanV = maxV - minV;
+
+    let defs = '<defs>';
+    cfg.series.forEach((s, idx) => {
+        defs += `<linearGradient id="itSingleGrad_${idx}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${s.color}" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="${s.color}" stop-opacity="0.02"/>
+        </linearGradient>`;
+    });
+    defs += '</defs>';
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:245px;display:block;">${defs}`;
+
+    for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g / 4);
+        const valLbl = (maxV - (spanV * g / 4)).toFixed(1).replace(/\.0$/, '');
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+        svg += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b" font-weight="700">${valLbl}</text>`;
+    }
+
+    const n = validIndices.length;
+    const stepX = n > 1 ? plotW / (n - 1) : 0;
+
+    validIndices.forEach((origIdx, posIdx) => {
+        const x = n > 1 ? padL + posIdx * stepX : padL + plotW / 2;
+        const lbl = rawLabels[origIdx] || '';
+        svg += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#475569" font-weight="700">${lbl}</text>`;
+    });
+
+    cfg.series.forEach((s, sIdx) => {
+        const pts = [];
+        validIndices.forEach((origIdx, posIdx) => {
+            const val = s.data[origIdx];
+            if (val !== null && val !== undefined && !isNaN(val)) {
+                const x = n > 1 ? padL + posIdx * stepX : padL + plotW / 2;
+                const y = padT + plotH - ((Number(val) - minV) / spanV) * plotH;
+                pts.push({ x, y, val });
+            }
+        });
+        if (!pts.length) return;
+
+        const linePath = buildSmoothPath(pts);
+        if (pts.length > 1) {
+            const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baselineY} L ${pts[0].x.toFixed(1)} ${baselineY} Z`;
+            svg += `<path d="${areaPath}" fill="url(#itSingleGrad_${sIdx})"/>`;
+            svg += `<path d="${linePath}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linecap="round"/>`;
+        }
+        pts.forEach(p => {
+            const below = (cfg.series.length > 1 && sIdx === 1);
+            const txtY = below ? (p.y + 18) : (p.y - 10);
+            svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="#ffffff" stroke="${s.color}" stroke-width="3"/>`;
+            svg += `<text x="${p.x.toFixed(1)}" y="${txtY.toFixed(1)}" text-anchor="middle" font-size="11.5" fill="${s.color}" font-weight="800">${p.val}</text>`;
+        });
+    });
+
+    svg += `</svg>`;
+    const legendHtml = cfg.series.map(s => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#0f172a;margin-right:16px;"><span style="width:9px;height:9px;border-radius:50%;background:${s.color};display:inline-block;"></span>${s.label}</span>`).join('');
+    host.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:11.5px;font-weight:800;color:#64748b;">Unit: ${cfg.unit}</span><div>${legendHtml}</div></div>` + svg;
+}
+
+function selectVitalChart(metricKey) {
+    activeMetricKey = metricKey;
+    renderActiveVitalChart();
+}
+
+function openItModal(id) { document.getElementById(id).style.display = 'flex'; }
+function closeItModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function toggleAllVitalsHistory() {
+    const extras = document.querySelectorAll('#itHistoryTable tr[data-extra-row="1"]');
+    const btn = document.getElementById('itViewAllBtn');
+    const isHidden = extras.length && extras[0].style.display === 'none';
+    extras.forEach(r => r.style.display = isHidden ? '' : 'none');
+    if (btn) btn.textContent = isHidden ? 'Show Recent (5)' : 'View All (' + (extras.length + 5) + ')';
+}
+
+document.addEventListener('DOMContentLoaded', renderActiveVitalChart);
+</script>
+{% endblock %}

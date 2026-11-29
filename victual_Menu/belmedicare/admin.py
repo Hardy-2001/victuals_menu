@@ -16,6 +16,9 @@ from .models import (
     DrugStockCatalogMaster,
     DiagnosticTestCatalogMaster,
     RadiographyCatalogMaster,
+    HMOProvider,
+    HMOPlan,
+    HMOTariffItem,
 
 )
 
@@ -232,3 +235,23 @@ class RadiographyCatalogMasterAdmin(admin.ModelAdmin):
     list_filter = ('modality_type', 'profile')
     search_fields = ('scan_name',)
     ordering = ('scan_name',)
+
+
+@admin.register(HMOProvider)
+class HMOProviderAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'contact_phone', 'is_active', 'profile')
+    list_filter = ('is_active', 'profile')
+    search_fields = ('name', 'code')
+
+
+@admin.register(HMOPlan)
+class HMOPlanAdmin(admin.ModelAdmin):
+    list_display = ('plan_name', 'provider', 'hmo_coverage_pct', 'patient_copay_pct', 'annual_limit', 'is_active', 'profile')
+    list_filter = ('provider', 'is_active', 'profile')
+    search_fields = ('plan_name', 'provider__name')
+
+@admin.register(HMOTariffItem)
+class HMOTariffItemAdmin(admin.ModelAdmin):
+    list_display = ('service_name', 'category', 'plan', 'normal_price', 'hmo_tariff_price', 'hmo_pays_amount', 'patient_pays_amount')
+    list_filter = ('category', 'plan__provider', 'plan')
+    search_fields = ('service_name', 'plan__plan_name', 'plan__provider__name')

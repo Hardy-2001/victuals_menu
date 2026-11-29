@@ -72,6 +72,12 @@ urlpatterns = [
     path('<slug:slug>/belmedicare/ward-inventory/', views.ward_inventory_view,
          name='belmedicare_ward_inventory_middleware_fallback'),
 
+    path('<slug:slug>/hmo-management/', views.hmo_management_view, name='hmo_management_view'),
+    path('<slug:slug>/hmo-management/plan/<int:plan_id>/tariffs/', views.hmo_tariff_setup_view,
+         name='hmo_tariff_setup_view'),
+
+    path('<slug:slug>/hmo-enrollees/', views.hmo_enrollees_view, name='hmo_enrollees_view'),
+
     # 📸 Interactive Frontend Background Avatar Ajax Image Upload Endpoint Handle
     path('<slug:slug>/portal/avatar-upload/', views.ajax_portal_avatar_upload_view,
          name='ajax_portal_avatar_upload_view'),
@@ -109,6 +115,8 @@ urlpatterns = [
     path('<slug:slug>/doctor-inpatients/', views.doctor_inpatients_view, name='doctor_inpatients_view'),
     path('<slug:slug>/belmedicare/doctor-inpatients/', views.doctor_inpatients_view,
          name='belmedicare_doctor_inpatients_middleware_fallback'),
+    path('<slug:slug>/inpatients/<int:admission_id>/', views.inpatient_treatment_detail_view,
+         name='inpatient_treatment_detail_view'),
 
     path('<slug:slug>/doctor-pending-diagnostics/', views.doctor_pending_diagnostics_view,
          name='doctor_pending_diagnostics_view'),

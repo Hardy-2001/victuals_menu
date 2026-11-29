@@ -229,6 +229,75 @@ class ClinicalStaffProfile(models.Model):
         return f"{self.staff_full_name} ({self.get_staff_functional_role_display()})"
 
 
+
+class HMOProvider(models.Model):
+    """🏥 HOSPITAL HMO & INSURANCE SCHEMES (e.g. Leadway Health, Hygeia, AXA Mansard, NHIA)"""
+    profile = models.ForeignKey(BelmedicareHospitalProfile, on_delete=models.CASCADE, related_name='hmo_providers')
+    name = models.CharField(max_length=150, verbose_name="HMO Provider Name")
+    code = models.CharField(max_length=40, blank=True, null=True, verbose_name="Short Code (e.g. LDW, HYG)")
+    contact_phone = models.CharField(max_length=50, blank=True, null=True, verbose_name="HMO Authorization Desk Phone")
+    contact_email = models.EmailField(blank=True, null=True, verbose_name="Claims Submission Email")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+        unique_together = ('profile', 'name')
+        verbose_name = "HMO Provider"
+        verbose_name_plural = "HMO Providers"
+
+    def __str__(self):
+        return self.name
+
+
+class HMOPlan(models.Model):
+    """💳 HMO PLAN TIERS & COVERAGE SPLITS (e.g. Gold 100%, Silver 80/20, Basic 70/30)"""
+    profile = models.ForeignKey(BelmedicareHospitalProfile, on_delete=models.CASCADE, related_name='hmo_plans')
+    provider = models.ForeignKey(HMOProvider, on_delete=models.CASCADE, related_name='plans')
+    plan_name = models.CharField(max_length=100, verbose_name="Plan Tier Name (e.g. Gold, Silver, Basic)")
+    hmo_coverage_pct = models.DecimalField(max_digits=5, decimal_places=2, default=100.00, verbose_name="HMO Coverage (%)")
+    patient_copay_pct = models.DecimalField(max_digits=5, decimal_places=2, default=0.00, verbose_name="Patient Co-Pay (%)")
+    annual_limit = models.DecimalField( max_digits=14,decimal_places=2,default=0.00,verbose_name="Annual Coverage Limit (₦)")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['provider__name', 'plan_name']
+        unique_together = ('provider', 'plan_name')
+        verbose_name = "HMO Plan Tier"
+        verbose_name_plural = "HMO Plan Tiers"
+
+    def __str__(self):
+        return f"{self.provider.name} — {self.plan_name} ({self.hmo_coverage_pct:.0f}% HMO / {self.patient_copay_pct:.0f}% Patient)"
+
+class HMOTariffItem(models.Model):
+    """📋 HMO NEGOTIATED SERVICE TARIFF ITEM: Maps Normal Price vs HMO Negotiated Tariff & Co-Pay Split"""
+    TARIFF_CATEGORIES = [
+        ('Consultation & Lab', 'Consultation & Lab'),
+        ('Pharmacy', 'Pharmacy'),
+        ('Radiology', 'Radiology'),
+        ('Ward & Procedures', 'Ward & Procedures'),
+    ]
+
+    profile = models.ForeignKey(BelmedicareHospitalProfile, on_delete=models.CASCADE, related_name='hmo_tariffs')
+    plan = models.ForeignKey(HMOPlan, on_delete=models.CASCADE, related_name='tariff_items')
+    category = models.CharField(max_length=60, choices=TARIFF_CATEGORIES, default='Consultation & Lab')
+    service_name = models.CharField(max_length=180, verbose_name="Service / Drug / Investigation Name")
+    normal_price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, verbose_name="Normal Hospital Price (₦)")
+    hmo_tariff_price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, verbose_name="Negotiated HMO Tariff (₦)")
+    hmo_pays_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, verbose_name="HMO Pays Amount (₦)")
+    patient_pays_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, verbose_name="Patient Co-Pay Amount (₦)")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['category', 'service_name']
+        unique_together = ('plan', 'category', 'service_name')
+        verbose_name = "HMO Tariff Item"
+        verbose_name_plural = "HMO Tariff Items"
+
+    def __str__(self):
+        return f"{self.plan} — {self.service_name} (Tariff: ₦{self.hmo_tariff_price:,.0f})"
+
 # =========================================================================
 # 👤 PART 3: CLINICAL OPERATIONS & PATIENT ELECTRONIC HEALTH RECORDS
 # =========================================================================
@@ -289,6 +358,30 @@ class PatientEMRProfile(models.Model):
                                     verbose_name="Account Billing Category")
     hmo_provider_name = models.CharField(max_length=150, blank=True, null=True,
                                          verbose_name="Insurance Provider/HMO Name")
+
+    hmo_provider = models.ForeignKey(
+        'HMOProvider',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='enrolled_patients',
+        verbose_name="Selected HMO Provider"
+    )
+    hmo_enrollee_id = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        db_index=True,
+        verbose_name="HMO Enrollee / Policy ID"
+    )
+    hmo_plan = models.ForeignKey(
+        'HMOPlan',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='enrolled_patients',
+        verbose_name="Selected HMO Plan Tier"
+    )
 
     # --- 👪 NEXT OF KIN INFORMATION MATRIX (OPTIONAL) ---
     nok_name = models.CharField(max_length=150, blank=True, null=True, verbose_name="Next of Kin Name")
@@ -585,6 +678,34 @@ class InpatientWardAdmission(models.Model):
 
     def __str__(self):
         return f"{self.patient.patient_full_name} — Bed: {self.assigned_bed_number} ({'Active' if self.is_actively_occupied else 'Discharged'})"
+
+class InpatientVitalRoundLog(models.Model):
+    """📈 INPATIENT WARD ROUND VITALS & TREATMENT TELEMETRY LOG"""
+    profile = models.ForeignKey(BelmedicareHospitalProfile, on_delete=models.CASCADE, related_name='inpatient_vital_logs')
+    admission = models.ForeignKey(InpatientWardAdmission, on_delete=models.CASCADE, related_name='vital_rounds')
+    recorded_by = models.CharField(max_length=150, default="Clinical Staff")
+
+    temperature_c = models.FloatField(blank=True, null=True)
+    systolic_bp = models.PositiveIntegerField(blank=True, null=True)
+    diastolic_bp = models.PositiveIntegerField(blank=True, null=True)
+    pulse_bpm = models.PositiveIntegerField(blank=True, null=True)
+    spo2_pct = models.PositiveIntegerField(blank=True, null=True)
+    blood_sugar_mgdl = models.FloatField(blank=True, null=True)
+    respiratory_rate = models.PositiveIntegerField(blank=True, null=True)
+    pain_level = models.PositiveIntegerField(blank=True, null=True)
+    weight_kg = models.FloatField(blank=True, null=True)
+
+    round_note = models.CharField(max_length=255, blank=True, null=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at']
+        verbose_name = "Inpatient Vital Round Log"
+        verbose_name_plural = "Inpatient Vital Round Logs"
+
+    def __str__(self):
+        return f"{self.admission.patient.patient_full_name} @ {self.recorded_at:%d %b %H:%M}"
+
 
 class SecurityLogTerminal(models.Model):
     """🛡️ LOGISTICS LOGS: Specialized facility entries, fuel logs, and incident logs with zero clinical details"""
