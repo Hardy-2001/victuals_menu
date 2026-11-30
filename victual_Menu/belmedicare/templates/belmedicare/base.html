@@ -161,8 +161,8 @@
             </div>
             {% endif %}
 
-            {% if current_session_role == 'admin' or current_session_role == 'management' or current_session_role == 'front_desk' %}
-            <div class="hms-nav-group {% if request.resolver_match.url_name == 'hmo_management_view' or request.resolver_match.url_name == 'hmo_tariff_setup_view' or request.resolver_match.url_name == 'hmo_enrollees_view' %}open{% endif %}">
+                                   {% if current_session_role == 'admin' or current_session_role == 'management' or current_session_role == 'front_desk' %}
+            <div class="hms-nav-group {% if request.resolver_match.url_name == 'hmo_management_view' or request.resolver_match.url_name == 'hmo_tariff_setup_view' or request.resolver_match.url_name == 'hmo_enrollees_view' or request.resolver_match.url_name == 'hmo_billing_view' or request.resolver_match.url_name == 'hmo_claims_view' %}open{% endif %}">
                 <button type="button" class="hms-nav-group-btn" onclick="toggleHmsGroup(this)">
                     <span class="hms-nav-link-left">
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -175,9 +175,12 @@
                     <a href="{% url 'hmo_management_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'hmo_management_view' or request.resolver_match.url_name == 'hmo_tariff_setup_view' %}active-link{% endif %}">HMO Management</a>
                     {% endif %}
                     <a href="{% url 'hmo_enrollees_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'hmo_enrollees_view' %}active-link{% endif %}">HMO Enrollees</a>
+                    <a href="{% url 'hmo_billing_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'hmo_billing_view' %}active-link{% endif %}">HMO Billing</a>
+                    <a href="{% url 'hmo_claims_view' slug=hospital_config.slug_name %}" class="{% if request.resolver_match.url_name == 'hmo_claims_view' %}active-link{% endif %}">HMO Claims</a>
                 </div>
             </div>
             {% endif %}
+
 
             {% if current_session_role == 'admin' or current_session_role == 'management' or current_session_role == 'front_desk' or current_session_role == 'security' or current_staff_card.portal_account.has_billing_access %}
             <div class="hms-nav-group {% if request.resolver_match.url_name == 'billing_ledger_view' or request.resolver_match.url_name == 'security_log_view' %}open{% endif %}">

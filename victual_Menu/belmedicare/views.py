@@ -1054,16 +1054,14 @@ def doctor_inpatients_view(request, slug=None):
                 bed_label = adm_obj.bed_unit.bed_code if adm_obj.bed_unit else adm_obj.assigned_bed_number
 
                 if adm_obj.patient:
-                    PatientBillingInvoice.objects.create(
-                        profile=hospital_config,
-                        patient=adm_obj.patient,
-                        invoice_description=(
-                            f"Ward & Emergency: {ward_title} ({bed_label}) "
-                            f"• {days_stayed} Day(s) @ ₦{daily_rate:,.0f}/day - ₦{total_stay_bill:,.0f}"
-                        ),
-                        bill_total_amount=total_stay_bill,
-                        invoice_state='unpaid'
+                    _create_smart_patient_invoice(
+                        hospital_config,
+                        adm_obj.patient,
+                        f"Ward & Emergency: {ward_title} ({bed_label}) • {days_stayed} Day(s) @ ₦{daily_rate:,.0f}/day - ₦{total_stay_bill:,.0f}",
+                        total_stay_bill,
+                        service_lookup_names=[ward_title]
                     )
+
             return redirect('doctor_inpatients_view', slug=slug)
 
     all_beds = list(HospitalBedUnit.objects.filter(profile=hospital_config, is_active=True).order_by('ward_name', 'room_number', 'bed_code'))
@@ -1251,16 +1249,14 @@ def inpatient_treatment_detail_view(request, slug=None, admission_id=None):
                 bed_label = adm_obj.bed_unit.bed_code if adm_obj.bed_unit else adm_obj.assigned_bed_number
 
                 if adm_obj.patient:
-                    PatientBillingInvoice.objects.create(
-                        profile=hospital_config,
-                        patient=adm_obj.patient,
-                        invoice_description=(
-                            f"Ward & Emergency: {ward_title} ({bed_label}) "
-                            f"• {days_stayed} Day(s) @ ₦{daily_rate:,.0f}/day - ₦{total_stay_bill:,.0f}"
-                        ),
-                        bill_total_amount=total_stay_bill,
-                        invoice_state='unpaid'
+                    _create_smart_patient_invoice(
+                        hospital_config,
+                        adm_obj.patient,
+                        f"Ward & Emergency: {ward_title} ({bed_label}) • {days_stayed} Day(s) @ ₦{daily_rate:,.0f}/day - ₦{total_stay_bill:,.0f}",
+                        total_stay_bill,
+                        service_lookup_names=[ward_title]
                     )
+
             return redirect('doctor_inpatients_view', slug=slug)
 
     # Compile Stay & Telemetry Series
@@ -2423,12 +2419,12 @@ def laboratory_radiology_view(request, slug=None):
 
                 if target_consultation.patient:
                     lab_summary_line = "Lab: " + " • ".join(billed_test_items)
-                    PatientBillingInvoice.objects.create(
-                        profile=hospital_config,
-                        patient=target_consultation.patient,
-                        invoice_description=lab_summary_line,
-                        bill_total_amount=total_lab_bill,
-                        invoice_state='unpaid'
+                    _create_smart_patient_invoice(
+                        hospital_config,
+                        target_consultation.patient,
+                        lab_summary_line,
+                        total_lab_bill,
+                        service_lookup_names=[x.split(' - ₦')[0] for x in billed_test_items]
                     )
 
                 source_orders.filter(operational_state='pending').delete()
@@ -2679,18 +2675,12 @@ def radiography_workbench_view(request, slug=None):
                     )
 
                     if target_consultation.patient:
-                        PatientBillingInvoice.objects.create(
-
-                            profile=hospital_config,
-
-                            patient=target_consultation.patient,
-
-                            invoice_description="Radiography: " + " • ".join(billed_scan_items),
-
-                            bill_total_amount=total_rad_bill,
-
-                            invoice_state='unpaid'
-
+                        _create_smart_patient_invoice(
+                            hospital_config,
+                            target_consultation.patient,
+                            "Radiography: " + " • ".join(billed_scan_items),
+                            total_rad_bill,
+                            service_lookup_names=[x.split(' - ₦')[0] for x in billed_scan_items]
                         )
 
                     source_orders.filter(operational_state='pending').delete()
@@ -2877,12 +2867,12 @@ def pharmacy_inventory_view(request, slug=None):
             # Dispatch confirmed Pharmacy Bill Card straight to Reception's Bill Queue
             if target_consultation and target_consultation.patient and billed_pharmacy_items:
                 pharm_summary_line = "Pharmacy: " + " • ".join(billed_pharmacy_items)
-                PatientBillingInvoice.objects.create(
-                    profile=hospital_config,
-                    patient=target_consultation.patient,
-                    invoice_description=pharm_summary_line,
-                    bill_total_amount=total_pharmacy_bill,
-                    invoice_state='unpaid'
+                _create_smart_patient_invoice(
+                    hospital_config,
+                    target_consultation.patient,
+                    pharm_summary_line,
+                    total_pharmacy_bill,
+                    service_lookup_names=[x.split(' x')[0] for x in billed_pharmacy_items]
                 )
 
             return redirect('pharmacy_inventory_view', slug=slug)
@@ -3208,8 +3198,8 @@ def hmo_management_view(request, slug=None):
     total_partners = HMOProvider.objects.filter(profile=hospital_config, is_active=True).count()
     active_enrollees = PatientEMRProfile.objects.filter(profile=hospital_config, account_type='hmo').count()
     hmo_invoices = PatientBillingInvoice.objects.filter(profile=hospital_config, payment_method='hmo')
-    pending_claims_count = hmo_invoices.filter(invoice_state='unpaid').count()
-    approved_claims_count = hmo_invoices.filter(invoice_state='paid').count()
+    pending_claims_count = hmo_invoices.filter(hmo_claim_status__in=('pending', 'submitted')).count()
+    approved_claims_count = hmo_invoices.filter(hmo_claim_status='paid').count()
 
     context.update({
         'hmo_rows': hmo_rows,
@@ -3449,6 +3439,64 @@ def hmo_enrollees_view(request, slug=None):
     return render(request, 'belmedicare/hmo_enrollees.html', context)
 
 
+def _is_patient_hmo_enrolled(patient_obj):
+    if not patient_obj:
+        return False
+    return bool(
+        (patient_obj.account_type or '').lower() == 'hmo'
+        or (patient_obj.hmo_enrollee_id or '').strip()
+        or patient_obj.hmo_provider_id
+        or patient_obj.hmo_plan_id
+    )
+
+
+def _create_smart_patient_invoice(hospital_config, patient_obj, description_text, raw_total_amount, cashier_staff=None, service_lookup_names=None):
+    """🌉 SMART BILLING BRIDGE: Automatically routes HMO patients to HMO Billing & applies HMO Plan Tariff + % Split"""
+    is_hmo = _is_patient_hmo_enrolled(patient_obj)
+    final_total = float(raw_total_amount or 0)
+    hmo_share = 0.0
+    patient_share = final_total
+
+    if is_hmo:
+        plan_obj = patient_obj.hmo_plan
+        if not plan_obj and patient_obj.hmo_provider:
+            plan_obj = HMOPlan.objects.filter(profile=hospital_config, provider=patient_obj.hmo_provider, is_active=True).first()
+        if not plan_obj and patient_obj.hmo_provider_name:
+            plan_obj = HMOPlan.objects.filter(profile=hospital_config, provider__name__iexact=patient_obj.hmo_provider_name.strip(), is_active=True).first()
+
+        # Check negotiated HMO Tariff prices if matching service names exist on the patient's plan
+        if plan_obj and service_lookup_names:
+            tariff_sum = 0.0
+            matched_any = False
+            for s_name in service_lookup_names:
+                clean_s = (s_name or '').strip()
+                if not clean_s:
+                    continue
+                t_item = HMOTariffItem.objects.filter(plan=plan_obj, service_name__iexact=clean_s).first()
+                if t_item and float(t_item.hmo_tariff_price or 0) > 0:
+                    tariff_sum += float(t_item.hmo_tariff_price)
+                    matched_any = True
+            if matched_any and tariff_sum > 0:
+                final_total = tariff_sum
+
+        hmo_pct = float(plan_obj.hmo_coverage_pct) if plan_obj else 100.0
+        pat_pct = float(plan_obj.patient_copay_pct) if plan_obj else max(0.0, 100.0 - hmo_pct)
+        hmo_share = round(final_total * (hmo_pct / 100.0), 2)
+        patient_share = round(final_total * (pat_pct / 100.0), 2)
+
+    return PatientBillingInvoice.objects.create(
+        profile=hospital_config,
+        patient=patient_obj,
+        invoice_description=description_text,
+        bill_total_amount=final_total,
+        payment_method='hmo' if is_hmo else 'cash',
+        invoice_state='unpaid',
+        hmo_portion_amount=hmo_share,
+        patient_copay_amount=patient_share,
+        split_mode='plan',
+        cashier_staff=cashier_staff,
+    )
+
 # =========================================================================
 # 💳 CENTRAL BILLING DESK & MULTI-CARD RECEIPT MERGE CONTROLLER
 # =========================================================================
@@ -3558,7 +3606,13 @@ def billing_ledger_view(request, slug=None):
 
     # 📦 PREPARE QUEUE CARDS FOR TEMPLATE
     import json
-    invoices_qs = PatientBillingInvoice.objects.filter(profile=hospital_config).select_related('patient').order_by('-id')
+    invoices_qs = PatientBillingInvoice.objects.filter(
+        profile=hospital_config
+    ).exclude(
+        payment_method='hmo'
+    ).exclude(
+        patient__account_type='hmo'
+    ).select_related('patient').order_by('-id')
     bill_cards = []
 
     for inv in invoices_qs:
@@ -3604,6 +3658,424 @@ def billing_ledger_view(request, slug=None):
 
     context['bill_cards_list'] = bill_cards
     return render(request, 'belmedicare/billing.html', context)
+
+
+def hmo_billing_view(request, slug=None):
+    """🏥 DEDICATED HMO BILLING DESK ([All] | [Patient Paid] | [HMO Bill])"""
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('admin', 'management', 'front_desk'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+
+    if request.method == 'POST':
+        action_type = (request.POST.get('action_type') or '').strip()
+
+        if action_type in ('generate_hmo_bill', 'mark_patient_copay_paid', 'send_to_hmo_claim'):
+            raw_ids = request.POST.get('selected_invoice_ids', '')
+            id_list = [int(x) for x in raw_ids.split(',') if x.strip().isdigit()]
+            split_mode = (request.POST.get('split_mode') or 'plan').strip()
+            pa_code = (request.POST.get('hmo_authorization_code') or '').strip() or None
+
+            if id_list:
+                selected_qs = PatientBillingInvoice.objects.filter(
+                    id__in=id_list,
+                    profile=hospital_config
+                ).select_related('patient', 'patient__hmo_plan', 'patient__hmo_provider').order_by('-id')
+
+                first_inv = selected_qs.first()
+                existing_batch = next((x.hmo_claim_batch_code for x in selected_qs if x.hmo_claim_batch_code), None)
+                shared_batch_code = existing_batch or (f"CLM-{first_inv.id:03d}" if first_inv else None)
+
+                for inv in selected_qs:
+                    total_amt = float(inv.bill_total_amount or 0)
+                    pt = inv.patient
+                    plan_obj = pt.hmo_plan
+                    if not plan_obj and pt.hmo_provider:
+                        plan_obj = HMOPlan.objects.filter(profile=hospital_config, provider=pt.hmo_provider, is_active=True).first()
+                    if not plan_obj and pt.hmo_provider_name:
+                        plan_obj = HMOPlan.objects.filter(profile=hospital_config, provider__name__iexact=pt.hmo_provider_name.strip(), is_active=True).first()
+
+                    hmo_pct = float(plan_obj.hmo_coverage_pct) if plan_obj else 100.0
+                    pat_pct = float(plan_obj.patient_copay_pct) if plan_obj else max(0.0, 100.0 - hmo_pct)
+
+                    if split_mode == 'hmo_all':
+                        inv.hmo_portion_amount = total_amt
+                        inv.patient_copay_amount = 0.0
+                    elif split_mode == 'patient_all':
+                        inv.hmo_portion_amount = 0.0
+                        inv.patient_copay_amount = total_amt
+                    else:
+                        inv.hmo_portion_amount = round(total_amt * (hmo_pct / 100.0), 2)
+                        inv.patient_copay_amount = round(total_amt * (pat_pct / 100.0), 2)
+
+                    inv.split_mode = split_mode
+                    inv.payment_method = 'hmo'
+                    if shared_batch_code:
+                        inv.hmo_claim_batch_code = shared_batch_code
+                    if pa_code:
+                        inv.hmo_authorization_code = pa_code
+
+                    if action_type == 'mark_patient_copay_paid':
+                        inv.invoice_state = 'paid'
+                        inv.cashier_staff = context.get('current_staff_card')
+                    elif action_type == 'send_to_hmo_claim':
+                        inv.hmo_claim_status = 'submitted'
+
+                    inv.save()
+
+                return redirect('hmo_billing_view', slug=slug)
+
+            elif action_type == 'delete_hmo_invoice':
+                del_id = request.POST.get('delete_invoice_id')
+                del_ids_raw = request.POST.get('delete_invoice_ids', '')
+                if del_id and del_id.isdigit():
+                    PatientBillingInvoice.objects.filter(id=int(del_id), profile=hospital_config).delete()
+                elif del_ids_raw:
+                    id_list = [int(x) for x in del_ids_raw.split(',') if x.strip().isdigit()]
+                    if id_list:
+                        PatientBillingInvoice.objects.filter(id__in=id_list, profile=hospital_config).delete()
+                return redirect('hmo_billing_view', slug=slug)
+
+    from django.db.models import Q
+    import json
+
+    hmo_qs = PatientBillingInvoice.objects.filter(
+        profile=hospital_config
+    ).filter(
+        Q(payment_method='hmo') | Q(patient__account_type='hmo')
+    ).select_related('patient', 'patient__hmo_provider', 'patient__hmo_plan').order_by('-id')
+
+    all_cards = []
+    patient_paid_groups = {}
+    hmo_bill_groups = {}
+    pending_total_sum = 0.0
+    patient_paid_sum = 0.0
+
+    for inv in hmo_qs:
+        pt = inv.patient
+        plan_obj = pt.hmo_plan
+        if not plan_obj and pt.hmo_provider:
+            plan_obj = HMOPlan.objects.filter(profile=hospital_config, provider=pt.hmo_provider, is_active=True).first()
+        if not plan_obj and pt.hmo_provider_name:
+            plan_obj = HMOPlan.objects.filter(profile=hospital_config, provider__name__iexact=pt.hmo_provider_name.strip(), is_active=True).first()
+
+        hmo_name = pt.hmo_provider.name if pt.hmo_provider else (pt.hmo_provider_name or "HMO Scheme")
+        plan_name = plan_obj.plan_name if plan_obj else "Standard Plan"
+        hmo_pct = float(plan_obj.hmo_coverage_pct) if plan_obj else 100.0
+        pat_pct = float(plan_obj.patient_copay_pct) if plan_obj else max(0.0, 100.0 - hmo_pct)
+
+        desc = (inv.invoice_description or "Clinical Service").replace(" None", "")
+        tot = float(inv.bill_total_amount or 0)
+        hmo_amt = float(inv.hmo_portion_amount or 0)
+        pat_amt = float(inv.patient_copay_amount or 0)
+        if hmo_amt == 0 and pat_amt == 0 and tot > 0:
+            hmo_amt = round(tot * (hmo_pct / 100.0), 2)
+            pat_amt = round(tot - hmo_amt, 2)
+
+        visit_str = timezone.localtime(inv.created_date).strftime("%d %b %Y • %I:%M %p") if inv.created_date else "Today"
+
+        if inv.invoice_state != 'paid':
+            pending_total_sum += tot
+        else:
+            patient_paid_sum += pat_amt
+
+        payload = {
+            'invoice_id': inv.id,
+            'patient_id': pt.id,
+            'patient_name': pt.patient_full_name,
+            'folder_number': pt.folder_number,
+            'hmo_name': hmo_name,
+            'hmo_enrollee_id': pt.hmo_enrollee_id or "Not Recorded",
+            'plan_name': plan_name,
+            'hmo_pct': hmo_pct,
+            'pat_pct': pat_pct,
+            'pa_code': inv.hmo_authorization_code or "",
+            'batch_code': inv.hmo_claim_batch_code or "",
+            'claim_status': inv.hmo_claim_status or "pending",
+            'visit_date': visit_str,
+            'service_description': desc,
+            'amount': tot,
+            'hmo_amount': hmo_amt,
+            'patient_amount': pat_amt,
+            'invoice_state': inv.invoice_state,
+        }
+        payload['json_data'] = json.dumps(payload)
+        all_cards.append(payload)
+
+        batch_key = inv.hmo_claim_batch_code or f"INV_{inv.id}"
+
+        # Build dedicated Patient Paid Card (Patient Co-Pay % amount ONLY)
+        if inv.invoice_state == 'paid':
+            if batch_key not in patient_paid_groups:
+                patient_paid_groups[batch_key] = {
+                    'batch_code': inv.hmo_claim_batch_code or f"CLM-{inv.id:03d}",
+                    'patient_name': pt.patient_full_name,
+                    'folder_number': pt.folder_number,
+                    'hmo_name': hmo_name,
+                    'plan_name': plan_name,
+                    'pat_pct': pat_pct,
+                    'enrollee_id': pt.hmo_enrollee_id or "Not Recorded",
+                    'visit_date': visit_str,
+                    'patient_paid_total': 0.0,
+                    'services': [],
+                }
+            patient_paid_groups[batch_key]['patient_paid_total'] += pat_amt
+            patient_paid_groups[batch_key]['services'].append(desc)
+
+        # Build dedicated HMO Bill Card (HMO Covered % amount ONLY)
+        if inv.hmo_claim_batch_code:
+            if batch_key not in hmo_bill_groups:
+                hmo_bill_groups[batch_key] = {
+                    'batch_code': inv.hmo_claim_batch_code,
+                    'patient_id': pt.id,
+                    'patient_name': pt.patient_full_name,
+                    'folder_number': pt.folder_number,
+                    'hmo_name': hmo_name,
+                    'plan_name': plan_name,
+                    'hmo_pct': hmo_pct,
+                    'enrollee_id': pt.hmo_enrollee_id or "Not Recorded",
+                    'pa_code': inv.hmo_authorization_code or "",
+                    'claim_status': inv.hmo_claim_status or "pending",
+                    'visit_date': visit_str,
+                    'hmo_bill_total': 0.0,
+                    'services': [],
+                    'invoice_ids': [],
+                    'payloads': [],
+                }
+            hmo_bill_groups[batch_key]['hmo_bill_total'] += hmo_amt
+            hmo_bill_groups[batch_key]['services'].append(desc)
+            hmo_bill_groups[batch_key]['invoice_ids'].append(str(inv.id))
+            hmo_bill_groups[batch_key]['payloads'].append(payload)
+
+    for grp in hmo_bill_groups.values():
+        grp['json_list'] = json.dumps(grp['payloads'])
+
+    context.update({
+        'hmo_cards_list': all_cards,
+        'patient_paid_cards': list(patient_paid_groups.values()),
+        'hmo_bill_cards': list(hmo_bill_groups.values()),
+        'unpaid_hmo_total': pending_total_sum,
+        'paid_hmo_total': patient_paid_sum,
+    })
+    return render(request, 'belmedicare/hmo_billing.html', context)
+
+def hmo_claims_view(request, slug=None):
+    """📑 HMO CLAIMS RECONCILIATION & BATCH EXPORT DESK (Merged Patient Claims + Excel Export)"""
+    if not slug:
+        slug = 'belmedicare'
+    role = request.session.get('portal_auth_role')
+    if 'portal_auth_user' not in request.session or role not in ('admin', 'management', 'front_desk'):
+        return redirect('belmedicare_login_portal_view', slug=slug)
+
+    context = get_hospital_dashboard_context(request, slug)
+    hospital_config = context['hospital_config']
+    from django.db.models import Q
+
+    base_qs = PatientBillingInvoice.objects.filter(
+        profile=hospital_config,
+        hmo_claim_batch_code__isnull=False,
+        hmo_claim_status__in=('submitted', 'paid', 'rejected')
+    ).select_related('patient', 'patient__hmo_provider', 'patient__hmo_plan').order_by('-id')
+
+    def _compute_inv_amounts(inv):
+        pt = inv.patient
+        plan_obj = pt.hmo_plan
+        if not plan_obj and pt.hmo_provider:
+            plan_obj = HMOPlan.objects.filter(profile=hospital_config, provider=pt.hmo_provider, is_active=True).first()
+        if not plan_obj and pt.hmo_provider_name:
+            plan_obj = HMOPlan.objects.filter(profile=hospital_config, provider__name__iexact=pt.hmo_provider_name.strip(), is_active=True).first()
+        tot = float(inv.bill_total_amount or 0)
+        hmo_pay = float(inv.hmo_portion_amount or 0)
+        pat_pay = float(inv.patient_copay_amount or 0)
+        if hmo_pay == 0 and pat_pay == 0 and tot > 0:
+            cov = float(plan_obj.hmo_coverage_pct) if plan_obj else 100.0
+            hmo_pay = round(tot * (cov / 100.0), 2)
+            pat_pay = round(tot - hmo_pay, 2)
+        return plan_obj, tot, hmo_pay, pat_pay
+
+    # 📥 EXCEL EXPORT (SINGLE MERGED CLAIM OR ALL CLAIMS BATCH)
+    if request.GET.get('export') == 'xlsx':
+        import io
+        import openpyxl
+        from django.http import HttpResponse
+
+        raw_ids = (request.GET.get('invoice_ids') or '').strip()
+        single_ids = [int(x) for x in raw_ids.split(',') if x.strip().isdigit()]
+        export_qs = base_qs.filter(id__in=single_ids) if single_ids else base_qs
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "HMO_Claims"
+        ws.append([
+            "Claim ID", "Date", "Folder ID", "Patient Name", "HMO Provider",
+            "Plan Tier", "Enrollee ID", "PA Code", "Services Rendered",
+            "Total Tariff (₦)", "Patient Co-Pay (₦)", "HMO Amount To Pay (₦)", "Claim Status"
+        ])
+        for inv in export_qs:
+            pt = inv.patient
+            plan_obj, tot, hmo_pay, pat_pay = _compute_inv_amounts(inv)
+            hmo_name = pt.hmo_provider.name if pt.hmo_provider else (pt.hmo_provider_name or "HMO Scheme")
+            plan_name = plan_obj.plan_name if plan_obj else "Standard"
+            c_code = inv.hmo_claim_batch_code or f"CLM-{inv.id:03d}"
+            ws.append([
+                c_code,
+                timezone.localtime(inv.created_date).strftime("%Y-%m-%d %H:%M") if inv.created_date else "",
+                pt.folder_number,
+                pt.patient_full_name,
+                hmo_name,
+                plan_name,
+                pt.hmo_enrollee_id or "",
+                inv.hmo_authorization_code or "",
+                (inv.invoice_description or "").replace(" None", ""),
+                tot,
+                pat_pay,
+                hmo_pay,
+                inv.get_hmo_claim_status_display(),
+            ])
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        fname = f"{export_qs.first().hmo_claim_batch_code or 'HMO'}_Claim.xlsx" if (single_ids and export_qs.exists()) else "HMO_Claims_Statement.xlsx"
+        resp = HttpResponse(
+            buf.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        resp["Content-Disposition"] = f'attachment; filename="{fname}"'
+        return resp
+
+    # ⚡ HANDLE MERGED CLAIM STATUS UPDATES
+    if request.method == 'POST':
+        action_type = (request.POST.get('action_type') or '').strip()
+        raw_ids = (request.POST.get('invoice_ids') or '').strip()
+        id_list = [int(x) for x in raw_ids.split(',') if x.strip().isdigit()]
+        if id_list:
+            target_qs = base_qs.filter(id__in=id_list)
+            if action_type == 'submit_to_hmo':
+                target_qs.update(hmo_claim_status='submitted')
+            elif action_type == 'mark_claim_paid':
+                target_qs.update(
+                    hmo_claim_status='paid',
+                    invoice_state='paid',
+                    cashier_staff=context.get('current_staff_card')
+                )
+            elif action_type == 'mark_claim_rejected':
+                target_qs.update(hmo_claim_status='rejected')
+            elif action_type == 'delete_claim_batch':
+                target_qs.delete()
+
+        return redirect('hmo_claims_view', slug=slug)
+
+    import json
+    from django.utils.timesince import timesince
+
+    now_local = timezone.localtime(timezone.now())
+    grouped_map = {}
+
+    for inv in base_qs:
+        pt = inv.patient
+        plan_obj, tot, hmo_pay, pat_pay = _compute_inv_amounts(inv)
+        hmo_name = pt.hmo_provider.name if pt.hmo_provider else (pt.hmo_provider_name or "HMO Scheme")
+        plan_name = plan_obj.plan_name if plan_obj else "Standard"
+        batch_key = inv.hmo_claim_batch_code if inv.hmo_claim_batch_code else f"SINGLE_{inv.id}"
+        claim_code = inv.hmo_claim_batch_code if inv.hmo_claim_batch_code else f"CLM-{inv.id:03d}"
+        desc = (inv.invoice_description or "Clinical Service").replace(" None", "")
+
+        if batch_key not in grouped_map:
+            grouped_map[batch_key] = {
+                'invoice_ids': [],
+                'claim_code': claim_code,
+                'patient_name': pt.patient_full_name,
+                'folder_number': pt.folder_number,
+                'hmo_plan_label': f"{hmo_name} - {plan_name}",
+                'enrollee_id': pt.hmo_enrollee_id or "Not Recorded",
+                'pa_code': inv.hmo_authorization_code or "Not Entered",
+                'descriptions': [],
+                'total_tariff': 0.0,
+                'hmo_to_pay': 0.0,
+                'patient_copay': 0.0,
+                'status': inv.hmo_claim_status or 'pending',
+                'status_label': inv.get_hmo_claim_status_display(),
+                'updated_at': inv.hmo_claim_updated_at,
+                'created_date': inv.created_date,
+            }
+        grp = grouped_map[batch_key]
+        grp['invoice_ids'].append(str(inv.id))
+        grp['descriptions'].append(desc)
+        grp['total_tariff'] += tot
+        grp['hmo_to_pay'] += hmo_pay
+        grp['patient_copay'] += pat_pay
+        if grp['pa_code'] == "Not Entered" and inv.hmo_authorization_code:
+            grp['pa_code'] = inv.hmo_authorization_code
+
+    claims_list = []
+    total_claims_cnt = 0
+    this_month_cnt = 0
+    pending_cnt = 0
+    paid_amount_sum = 0.0
+    unpaid_hmo_cnt = 0
+    unpaid_hmo_sum = 0.0
+    rejected_cnt = 0
+    rejected_sum = 0.0
+
+    for grp in grouped_map.values():
+        st = grp['status']
+        total_claims_cnt += 1
+        if grp['created_date'] and grp['created_date'].year == now_local.year and grp['created_date'].month == now_local.month:
+            this_month_cnt += 1
+
+        if st == 'pending':
+            pending_cnt += 1
+            unpaid_hmo_cnt += 1
+            unpaid_hmo_sum += grp['hmo_to_pay']
+        elif st == 'submitted':
+            unpaid_hmo_cnt += 1
+            unpaid_hmo_sum += grp['hmo_to_pay']
+        elif st == 'paid':
+            paid_amount_sum += grp['hmo_to_pay']
+        elif st == 'rejected':
+            rejected_cnt += 1
+            rejected_sum += grp['hmo_to_pay']
+
+        ids_csv = ",".join(grp['invoice_ids'])
+        updated_ago = f"{timesince(grp['updated_at'])} ago" if grp['updated_at'] else "Just now"
+        payload = {
+            'invoice_ids_csv': ids_csv,
+            'claim_code': grp['claim_code'],
+            'patient_name': grp['patient_name'],
+            'folder_number': grp['folder_number'],
+            'hmo_plan_label': grp['hmo_plan_label'],
+            'enrollee_id': grp['enrollee_id'],
+            'pa_code': grp['pa_code'],
+            'item_count': len(grp['invoice_ids']),
+            'services_summary': " | ".join(grp['descriptions']),
+            'total_tariff': grp['total_tariff'],
+            'hmo_to_pay': grp['hmo_to_pay'],
+            'patient_copay': grp['patient_copay'],
+            'status': st,
+            'status_label': grp['status_label'],
+            'updated_ago': updated_ago,
+        }
+        payload['json_data'] = json.dumps(payload)
+        claims_list.append(payload)
+
+    context.update({
+        'claims_list': claims_list,
+        'total_claims_cnt': total_claims_cnt,
+        'this_month_cnt': this_month_cnt,
+        'pending_cnt': pending_cnt,
+        'paid_amount_sum': paid_amount_sum,
+        'unpaid_hmo_cnt': unpaid_hmo_cnt,
+        'unpaid_hmo_sum': unpaid_hmo_sum,
+        'rejected_cnt': rejected_cnt,
+        'rejected_sum': rejected_sum,
+    })
+    return render(request, 'belmedicare/hmo_claims.html', context)
+
 
 # =========================================================================
 # 🔒 EXTRA DESK CONTROLLERS FOR THE ADDITIONAL SIDEBAR NAVIGATION VIEWS

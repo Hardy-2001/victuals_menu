@@ -1,0 +1,308 @@
+<!-- #------ HMO CLAIMS PART 1A: STYLES, HEADER & 5 CLICKABLE KPI CARDS ------# -->
+{% extends 'belmedicare/base.html' %}
+{% block title %}HMO Claims | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}HMO Claims{% endblock %}
+
+{% block content %}
+<style>
+    .hc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .hc-title { margin: 0; font-size: 22px; font-weight: 900; color: #0f172a; }
+    .hc-sub { margin: 2px 0 0; font-size: 13px; color: #64748b; font-weight: 600; }
+
+    .hc-kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+    .hc-kpi-card {
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 15px 16px;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03);
+        font-family: inherit;
+    }
+    .hc-kpi-card:hover { transform: translateY(-2px); border-color: #99f6e4; box-shadow: 0 8px 18px rgba(13, 148, 136, 0.1); }
+    .hc-kpi-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hc-kpi-lbl { font-size: 13px; font-weight: 800; color: #334155; }
+    .hc-kpi-badge { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .hc-kpi-val { font-size: 23px; font-weight: 900; color: #0f172a; margin: 6px 0 3px; line-height: 1.15; }
+    .hc-kpi-meta { font-size: 11.5px; font-weight: 700; }
+
+    .hc-workspace { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
+    .hc-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); }
+    .hc-filter-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .hc-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hc-tab { padding: 7px 13px; border: none; border-bottom: 2.5px solid transparent; background: transparent; color: #475569; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .hc-tab.active { color: #0d9488; border-bottom-color: #0d9488; }
+    .hc-search { padding: 9px 13px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; min-width: 200px; flex: 1; }
+
+    .hc-table-wrap { overflow-x: auto; }
+    .hc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .hc-table th { text-align: left; padding: 11px 12px; background: #f8fafc; color: #334155; font-weight: 800; font-size: 12px; border-bottom: 1.5px solid #e2e8f0; white-space: nowrap; }
+    .hc-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #0f172a; vertical-align: middle; }
+    .hc-table tr.is-selected { background: #e0f2fe; }
+    .hc-view-btn { background: #0d9488; color: #ffffff; border: none; border-radius: 8px; padding: 6px 13px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .hc-view-btn:hover { background: #0f766e; }
+
+    .hc-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; gap: 10px; }
+    .hc-act-btn { width: 100%; border-radius: 10px; padding: 11px 14px; font-size: 13.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; box-sizing: border-box; }
+
+    @media (max-width: 1100px) { .hc-kpi-grid { grid-template-columns: repeat(3, 1fr); } .hc-workspace { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .hc-kpi-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="hc-top">
+    <div>
+        <h2 class="hc-title">Claims</h2>
+        <p class="hc-sub">Manage and review HMO claims</p>
+    </div>
+    <a href="?export=xlsx" style="text-decoration:none;background:#0d9488;color:#ffffff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:7px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export All Claims (.xlsx)
+    </a>
+</div>
+
+<!-- 5 CLICKABLE KPI CARDS -->
+<div class="hc-kpi-grid">
+    <button type="button" onclick="setClaimsTab('all')" class="hc-kpi-card">
+        <div class="hc-kpi-head">
+            <span class="hc-kpi-lbl">Total Claims</span>
+            <span class="hc-kpi-badge" style="background:#e0f2fe;color:#0284c7;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </span>
+        </div>
+        <div class="hc-kpi-val">{{ total_claims_cnt }}</div>
+        <div class="hc-kpi-meta" style="color:#059669;">+{{ this_month_cnt }} this month &uarr;</div>
+    </button>
+
+    <button type="button" onclick="setClaimsTab('pending')" class="hc-kpi-card">
+        <div class="hc-kpi-head">
+            <span class="hc-kpi-lbl">Pending</span>
+            <span class="hc-kpi-badge" style="background:#fef3c7;color:#d97706;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+        </div>
+        <div class="hc-kpi-val">{{ pending_cnt }}</div>
+        <div class="hc-kpi-meta" style="color:#64748b;">Awaiting review</div>
+    </button>
+
+    <button type="button" onclick="setClaimsTab('paid')" class="hc-kpi-card">
+        <div class="hc-kpi-head">
+            <span class="hc-kpi-lbl">Paid Amount</span>
+            <span class="hc-kpi-badge" style="background:#dcfce7;color:#16a34a;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </span>
+        </div>
+        <div class="hc-kpi-val">₦{{ paid_amount_sum|floatformat:0 }}</div>
+        <div class="hc-kpi-meta" style="color:#059669;">Settled by HMO &uarr;</div>
+    </button>
+
+    <button type="button" onclick="setClaimsTab('unpaid')" class="hc-kpi-card">
+        <div class="hc-kpi-head">
+            <span class="hc-kpi-lbl">Unpaid HMO</span>
+            <span class="hc-kpi-badge" style="background:#fee2e2;color:#dc2626;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            </span>
+        </div>
+        <div class="hc-kpi-val">{{ unpaid_hmo_cnt }}</div>
+        <div class="hc-kpi-meta" style="color:#d97706;">₦{{ unpaid_hmo_sum|floatformat:0 }} outstanding &darr;</div>
+    </button>
+
+    <button type="button" onclick="setClaimsTab('rejected')" class="hc-kpi-card">
+        <div class="hc-kpi-head">
+            <span class="hc-kpi-lbl">Rejected</span>
+            <span class="hc-kpi-badge" style="background:#fee2e2;color:#dc2626;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+            </span>
+        </div>
+        <div class="hc-kpi-val">{{ rejected_cnt }}</div>
+        <div class="hc-kpi-meta" style="color:#dc2626;">₦{{ rejected_sum|floatformat:0 }} rejected &darr;</div>
+    </button>
+</div>
+
+
+<!-- #------ HMO CLAIMS PART 1B: STREAMLINED 5-COLUMN LEFT TABLE ------# -->
+<div class="hc-workspace">
+    <div class="hc-card">
+        <div class="hc-filter-bar">
+            <div class="hc-tabs">
+                <button type="button" class="hc-tab active" data-tab="all" onclick="setClaimsTab('all')">All</button>
+                <button type="button" class="hc-tab" data-tab="pending" onclick="setClaimsTab('pending')">Pending</button>
+                <button type="button" class="hc-tab" data-tab="paid" onclick="setClaimsTab('paid')">Approved</button>
+                <button type="button" class="hc-tab" data-tab="rejected" onclick="setClaimsTab('rejected')">Rejected</button>
+            </div>
+            <input type="text" id="hcSearchInput" class="hc-search" placeholder="Search claims..." oninput="applyClaimsFilters()">
+        </div>
+
+        <div class="hc-table-wrap">
+            <table class="hc-table" id="hcClaimsTable">
+                <thead>
+                    <tr>
+                        <th>Claim ID</th>
+                        <th>Patient</th>
+                        <th>HMO - Plan</th>
+                        <th>PA Code</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for clm in claims_list %}
+                    <tr class="hc-claim-row {% if forloop.first %}is-selected{% endif %}"
+                        data-status="{{ clm.status }}"
+                        data-search="{{ clm.claim_code|lower }} {{ clm.patient_name|lower }} {{ clm.hmo_plan_label|lower }} {{ clm.pa_code|lower }}"
+                        data-payload="{{ clm.json_data|escape }}"
+                        onclick="selectClaimRow(this)">
+                        <td style="font-weight:800;white-space:nowrap;">{{ clm.claim_code }}</td>
+                        <td style="font-weight:700;">{{ clm.patient_name }}</td>
+                        <td style="font-weight:600;color:#334155;">{{ clm.hmo_plan_label }}</td>
+                        <td style="font-family:monospace;font-weight:700;">{{ clm.pa_code }}</td>
+                                               <td>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <button type="button" class="hc-view-btn" onclick="event.stopPropagation(); selectClaimRow(this.closest('tr'))">View</button>
+                                <form method="POST" style="margin:0;" onclick="event.stopPropagation();" onsubmit="return confirm('Clear this HMO claim batch?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="invoice_ids" value="{{ clm.invoice_ids_csv }}">
+                                    <button type="submit" name="action_type" value="delete_claim_batch" style="background:none;border:none;color:#dc2626;font-size:17px;font-weight:900;cursor:pointer;line-height:1;" title="Clear Claim">&times;</button>
+                                </form>
+                            </div>
+                        </td>
+
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align:center;padding:30px;color:#64748b;font-weight:600;">No HMO claims recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <!-- #------ HMO CLAIMS PART 2: CLAIM DETAILS PANEL, 4 ACTION BUTTONS & SCRIPT ------# -->
+    <!-- RIGHT: CLAIM DETAILS PANEL -->
+    <div class="hc-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">Claim Details</h3>
+            <span id="hcDetStatusPill" style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:#fef3c7;color:#b45309;">Pending Review</span>
+        </div>
+
+        <div id="hcNoClaimSelected" style="text-align:center;padding:28px 14px;color:#64748b;font-size:13px;font-weight:600;">
+            Click <strong>View</strong> on any claim row to inspect the HMO amount payable and update its status.
+        </div>
+
+        <div id="hcClaimDetailsBody" style="display:none;">
+            <div class="hc-detail-row">
+                <span style="color:#64748b;font-weight:700;">Claim ID</span>
+                <strong id="hcDetCode" style="color:#0f172a;">--</strong>
+            </div>
+            <div class="hc-detail-row">
+                <span style="color:#64748b;font-weight:700;">Patient</span>
+                <strong id="hcDetPatient" style="color:#0f172a;">--</strong>
+            </div>
+            <div class="hc-detail-row">
+                <span style="color:#64748b;font-weight:700;">HMO</span>
+                <strong id="hcDetHmo" style="color:#0f172a;">--</strong>
+            </div>
+            <div class="hc-detail-row">
+                <span style="color:#64748b;font-weight:700;">PA Code</span>
+                <strong id="hcDetPa" style="font-family:monospace;color:#0f766e;">--</strong>
+            </div>
+            <div class="hc-detail-row" style="border-bottom:none;padding-top:12px;">
+                <div>
+                    <div style="color:#0f172a;font-weight:800;font-size:13.5px;">HMO Total Tariff (To Pay)</div>
+                    <div id="hcDetSplitMeta" style="font-size:11px;color:#64748b;font-weight:600;margin-top:2px;">Total Tariff: ₦0 &bull; Patient Co-pay: ₦0</div>
+                </div>
+                <strong id="hcDetHmoTotal" style="font-size:20px;font-weight:900;color:#0d9488;">₦0</strong>
+            </div>
+
+                    <form method="POST" style="display:flex;flex-direction:column;gap:9px;margin-top:14px;">
+             {% csrf_token %}
+             <input type="hidden" name="invoice_ids" id="hcActionClaimId">
+
+
+                <button type="submit" name="action_type" value="submit_to_hmo" class="hc-act-btn" style="background:#0d9488;border:none;color:#ffffff;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    Submit to HMO
+                </button>
+
+                <a id="hcExportSingleLink" href="?export=xlsx" class="hc-act-btn" style="background:#ffffff;border:1.5px solid #cbd5e1;color:#0f172a;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Export Claim
+                </a>
+
+                <button type="submit" name="action_type" value="mark_claim_paid" class="hc-act-btn" style="background:#ffffff;border:1.5px solid #cbd5e1;color:#0f172a;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+                    Mark as Paid
+                </button>
+
+                <button type="submit" name="action_type" value="mark_claim_rejected" class="hc-act-btn" style="background:#ffffff;border:1.5px solid #fecaca;color:#dc2626;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                    Mark as Rejected
+                </button>
+            </form>
+
+            <div id="hcDetUpdatedAgo" style="margin-top:12px;font-size:11.5px;color:#64748b;font-weight:600;">Last updated: Just now</div>
+        </div>
+    </div>
+</div>
+<script>
+let currentClaimsTab = 'all';
+
+function setClaimsTab(tabKey) {
+    currentClaimsTab = tabKey;
+    document.querySelectorAll('.hc-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey);
+    });
+    applyClaimsFilters();
+}
+
+function applyClaimsFilters() {
+    const q = (document.getElementById('hcSearchInput').value || '').toLowerCase().trim();
+    document.querySelectorAll('#hcClaimsTable tbody tr.hc-claim-row').forEach(tr => {
+        const st = tr.getAttribute('data-status');
+        const txt = tr.getAttribute('data-search') || '';
+        let matchTab = true;
+        if (currentClaimsTab === 'pending') matchTab = (st === 'pending' || st === 'submitted');
+        else if (currentClaimsTab === 'paid') matchTab = (st === 'paid');
+        else if (currentClaimsTab === 'unpaid') matchTab = (st === 'pending' || st === 'submitted');
+        else if (currentClaimsTab === 'rejected') matchTab = (st === 'rejected');
+
+        const matchQ = !q || txt.includes(q);
+        tr.style.display = (matchTab && matchQ) ? '' : 'none';
+    });
+}
+
+function selectClaimRow(tr) {
+    if (!tr || !tr.getAttribute('data-payload')) return;
+    document.querySelectorAll('#hcClaimsTable tbody tr.hc-claim-row').forEach(r => r.classList.remove('is-selected'));
+    tr.classList.add('is-selected');
+
+    const data = JSON.parse(tr.getAttribute('data-payload'));
+    document.getElementById('hcNoClaimSelected').style.display = 'none';
+    document.getElementById('hcClaimDetailsBody').style.display = 'block';
+
+    document.getElementById('hcActionClaimId').value = data.invoice_ids_csv;
+    document.getElementById('hcDetCode').textContent = data.claim_code + (data.item_count > 1 ? (' (' + data.item_count + ' merged items)') : '');
+    document.getElementById('hcDetPatient').textContent = data.patient_name + ' (' + data.folder_number + ')';
+    document.getElementById('hcDetHmo').textContent = data.hmo_plan_label;
+    document.getElementById('hcDetPa').textContent = data.pa_code;
+    document.getElementById('hcDetHmoTotal').textContent = '₦' + Number(data.hmo_to_pay || 0).toLocaleString();
+    document.getElementById('hcDetSplitMeta').textContent = 'Total Tariff: ₦' + Number(data.total_tariff || 0).toLocaleString() + ' • Patient Co-pay: ₦' + Number(data.patient_copay || 0).toLocaleString();
+    document.getElementById('hcDetUpdatedAgo').textContent = 'Last updated: ' + data.updated_ago;
+    document.getElementById('hcExportSingleLink').href = '?export=xlsx&invoice_ids=' + encodeURIComponent(data.invoice_ids_csv);
+
+    const pill = document.getElementById('hcDetStatusPill');
+    pill.textContent = data.status_label;
+    if (data.status === 'paid') { pill.style.background = '#dcfce7'; pill.style.color = '#15803d'; }
+    else if (data.status === 'rejected') { pill.style.background = '#fee2e2'; pill.style.color = '#dc2626'; }
+    else if (data.status === 'submitted') { pill.style.background = '#e0f2fe'; pill.style.color = '#0369a1'; }
+    else { pill.style.background = '#fef3c7'; pill.style.color = '#b45309'; }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const firstRow = document.querySelector('#hcClaimsTable tbody tr.hc-claim-row');
+    if (firstRow) selectClaimRow(firstRow);
+});
+</script>
+{% endblock %}

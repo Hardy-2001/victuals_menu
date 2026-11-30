@@ -1,0 +1,449 @@
+<!-- #------ HMO BILLING COMPLETE SECTION 1 OF 4: STYLES, KPI HEADER & ALL TAB ------# -->
+{% extends 'belmedicare/base.html' %}
+{% block title %}HMO Billing Desk | {{ hospital_config.hero_title }}{% endblock %}
+{% block page_title %}HMO Billing &amp; Co-Pay Split Desk{% endblock %}
+
+{% block content %}
+<style>
+    .hb-kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .hb-kpi { background: #ffffff; border: 1px solid #e2e8f0; border-left: 5px solid #0d9488; border-radius: 14px; padding: 15px 18px; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03); }
+    .hb-kpi-lbl { font-size: 11.5px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+    .hb-kpi-val { font-size: 24px; font-weight: 900; color: #0f172a; margin-top: 4px; }
+
+    .hb-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: start; }
+    .hb-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); }
+    .hb-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .hb-tab { padding: 8px 16px; border-radius: 999px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .hb-tab.active { background: #0d9488; border-color: #0d9488; color: #ffffff; }
+    .hb-search { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; margin-bottom: 14px; }
+
+    .hb-bill-card { border: 1.5px solid #e2e8f0; border-left: 5px solid #0d9488; border-radius: 13px; padding: 14px 16px; margin-bottom: 11px; background: #ffffff; }
+    .hb-bill-card.is-checked { border-color: #0d9488; background: #f0fdfa; }
+    .hb-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+
+    .hb-lbl { display: block; font-size: 11.5px; font-weight: 800; color: #334155; margin-bottom: 5px; text-transform: uppercase; }
+    .hb-inp { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 12px; background: #ffffff; }
+    .hb-split-box { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .hb-split-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 13px; font-weight: 700; }
+
+    .hb-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 9600; align-items: center; justify-content: center; padding: 16px; }
+    .hb-modal { background: #ffffff; border-radius: 16px; width: 100%; max-width: 520px; padding: 22px; max-height: 92vh; overflow-y: auto; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.35); }
+    .hb-print-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+
+    @media (max-width: 960px) { .hb-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .hb-kpi-row, .hb-print-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="hb-kpi-row">
+    <div class="hb-kpi">
+        <div class="hb-kpi-lbl">Pending HMO Bills</div>
+        <div class="hb-kpi-val" style="color:#d97706;">₦{{ unpaid_hmo_total|floatformat:0 }}</div>
+    </div>
+    <div class="hb-kpi" style="border-left-color:#10b981;">
+        <div class="hb-kpi-lbl">Patient Co-Pay Paid</div>
+        <div class="hb-kpi-val" style="color:#059669;">₦{{ paid_hmo_total|floatformat:0 }}</div>
+    </div>
+    <div class="hb-kpi" style="border-left-color:#2563eb;">
+        <div class="hb-kpi-lbl">Total HMO Invoices</div>
+        <div class="hb-kpi-val">{{ hmo_cards_list|length }}</div>
+    </div>
+</div>
+
+<div class="hb-layout">
+    <div class="hb-panel">
+        <div class="hb-tabs">
+            <button type="button" class="hb-tab active" onclick="filterHmoBillTab('all', this)">All</button>
+            <button type="button" class="hb-tab" onclick="filterHmoBillTab('patient_paid', this)">Patient Paid</button>
+            <button type="button" class="hb-tab" onclick="filterHmoBillTab('hmo_bill', this)">HMO Bill</button>
+        </div>
+
+        <input type="text" id="hbSearchInput" class="hb-search" placeholder="Search HMO patient name, folder ID, HMO name, or PA code..." oninput="applyHmoBillFilters()">
+
+        <div id="hbAllPane">
+            {% for card in hmo_cards_list %}
+            <div class="hb-bill-card hb-filter-item"
+                 data-patient-id="{{ card.patient_id }}"
+                 data-search="{{ card.patient_name|lower }} {{ card.folder_number|lower }} {{ card.hmo_name|lower }} {{ card.hmo_enrollee_id|lower }} {{ card.pa_code|lower }}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                    <div style="display:flex;align-items:flex-start;gap:10px;">
+                        <input type="checkbox"
+                               class="hb-card-chk"
+                               style="width:18px;height:18px;margin-top:3px;accent-color:#0d9488;cursor:pointer;"
+                               data-payload="{{ card.json_data|escape }}"
+                               onchange="onHmoCardCheckChange(this)">
+                        <div>
+                            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                                <strong style="font-size:15px;color:#0f172a;">{{ card.patient_name }}</strong>
+                                <span class="hb-badge" style="background:#eff6ff;color:#1d4ed8;">{{ card.folder_number }}</span>
+                                <span class="hb-badge" style="background:#f0fdfa;color:#0f766e;">{{ card.hmo_name }} &bull; {{ card.plan_name }}</span>
+                            </div>
+                            <div style="font-size:11.5px;color:#475569;font-weight:700;margin-top:3px;">
+                                Enrollee ID: <span style="font-family:monospace;color:#0f172a;">{{ card.hmo_enrollee_id }}</span> &bull; {{ card.visit_date }}
+                                {% if card.pa_code %} &bull; PA: <strong style="color:#059669;">{{ card.pa_code }}</strong>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0;">
+                        <div style="font-size:16px;font-weight:900;color:#0f172a;">₦{{ card.amount|floatformat:0 }}</div>
+                    </div>
+                </div>
+                <div style="margin-top:9px;padding-top:9px;border-top:1px dashed #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <div style="font-size:12.5px;color:#334155;font-weight:600;">{{ card.service_description }}</div>
+                    <form method="POST" style="margin:0;" onsubmit="return confirm('Delete this HMO bill item?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action_type" value="delete_hmo_invoice">
+                        <input type="hidden" name="delete_invoice_id" value="{{ card.invoice_id }}">
+                        <button type="submit" style="background:none;border:none;color:#dc2626;font-size:16px;font-weight:900;cursor:pointer;" title="Delete">&times;</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align:center;padding:36px 16px;color:#64748b;font-weight:600;">No HMO bills in the queue yet.</div>
+            {% endfor %}
+        </div>
+
+        <!-- #------ HMO BILLING COMPLETE SECTION 2 OF 4: PATIENT PAID & HMO BILL TABS WITH CLEAR BUTTONS ------# -->
+        <div id="hbPatientPaidPane" style="display:none;">
+            {% for pcard in patient_paid_cards %}
+            <div class="hb-bill-card hb-filter-item" style="border-left-color:#10b981;"
+                 data-search="{{ pcard.patient_name|lower }} {{ pcard.folder_number|lower }} {{ pcard.hmo_name|lower }} {{ pcard.batch_code|lower }}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                            <strong style="font-size:15px;color:#0f172a;">{{ pcard.patient_name }}</strong>
+                            <span class="hb-badge" style="background:#eff6ff;color:#1d4ed8;">{{ pcard.folder_number }}</span>
+                            <span class="hb-badge" style="background:#f0fdfa;color:#0f766e;">{{ pcard.hmo_name }} &bull; {{ pcard.plan_name }} ({{ pcard.pat_pct|floatformat:0 }}% Patient)</span>
+                        </div>
+                        <div style="font-size:11.5px;color:#475569;font-weight:700;margin-top:3px;">
+                            Ref: <strong>{{ pcard.batch_code }}</strong> &bull; Enrollee ID: <span style="font-family:monospace;">{{ pcard.enrollee_id }}</span> &bull; {{ pcard.visit_date }}
+                        </div>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0;">
+                        <div style="font-size:17px;font-weight:900;color:#059669;">₦{{ pcard.patient_paid_total|floatformat:0 }}</div>
+                        <span class="hb-badge" style="background:#dcfce7;color:#15803d;margin-top:4px;">&check; PATIENT CO-PAY PAID</span>
+                    </div>
+                </div>
+                <div style="margin-top:9px;padding-top:9px;border-top:1px dashed #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <div style="font-size:12px;color:#475569;font-weight:600;">{{ pcard.services|join:" • " }}</div>
+                    <form method="POST" style="margin:0;" onsubmit="return confirm('Clear this Patient Paid record?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action_type" value="delete_hmo_invoice">
+                        <input type="hidden" name="delete_invoice_ids" value="{{ pcard.invoice_ids|join:',' }}">
+                        <button type="submit" style="background:none;border:none;color:#dc2626;font-size:16px;font-weight:900;cursor:pointer;" title="Clear">&times;</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align:center;padding:36px 16px;color:#64748b;font-weight:600;">No patient co-pay receipts recorded yet.</div>
+            {% endfor %}
+        </div>
+
+        <div id="hbHmoBillPane" style="display:none;">
+            {% for hcard in hmo_bill_cards %}
+            <div class="hb-bill-card hb-filter-item" style="border-left-color:#0284c7;"
+                 data-search="{{ hcard.patient_name|lower }} {{ hcard.folder_number|lower }} {{ hcard.hmo_name|lower }} {{ hcard.batch_code|lower }} {{ hcard.pa_code|lower }}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                    <div style="display:flex;align-items:flex-start;gap:10px;">
+                        <input type="checkbox"
+                               class="hb-hmobill-chk"
+                               style="width:18px;height:18px;margin-top:3px;accent-color:#0d9488;cursor:pointer;"
+                               data-payload-list="{{ hcard.json_list|escape }}"
+                               onchange="onHmoBatchCardSelect(this)">
+                        <div>
+                            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                                <strong style="font-size:15px;color:#0f172a;">{{ hcard.patient_name }}</strong>
+                                <span class="hb-badge" style="background:#eff6ff;color:#1d4ed8;">{{ hcard.folder_number }}</span>
+                                <span class="hb-badge" style="background:#f0fdfa;color:#0f766e;">{{ hcard.hmo_name }} &bull; {{ hcard.plan_name }} ({{ hcard.hmo_pct|floatformat:0 }}% HMO)</span>
+                            </div>
+                            <div style="font-size:11.5px;color:#475569;font-weight:700;margin-top:3px;">
+                                Batch: <strong>{{ hcard.batch_code }}</strong> &bull; Enrollee ID: <span style="font-family:monospace;">{{ hcard.enrollee_id }}</span>
+                                {% if hcard.pa_code %} &bull; PA: <strong style="color:#059669;">{{ hcard.pa_code }}</strong>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0;">
+                        <div style="font-size:17px;font-weight:900;color:#0369a1;">₦{{ hcard.hmo_bill_total|floatformat:0 }}</div>
+                        {% if hcard.claim_status != 'pending' %}
+                        <span class="hb-badge" style="background:#e0f2fe;color:#0369a1;margin-top:4px;">&check; SENT TO CLAIM</span>
+                        {% else %}
+                        <span class="hb-badge" style="background:#fef3c7;color:#b45309;margin-top:4px;">READY FOR CLAIM</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div style="margin-top:9px;padding-top:9px;border-top:1px dashed #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <div style="font-size:12px;color:#475569;font-weight:600;">{{ hcard.services|join:" • " }}</div>
+                    <form method="POST" style="margin:0;" onsubmit="return confirm('Clear this HMO Bill batch?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action_type" value="delete_hmo_invoice">
+                        <input type="hidden" name="delete_invoice_ids" value="{{ hcard.invoice_ids|join:',' }}">
+                        <button type="submit" style="background:none;border:none;color:#dc2626;font-size:16px;font-weight:900;cursor:pointer;" title="Clear">&times;</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align:center;padding:36px 16px;color:#64748b;font-weight:600;">No generated HMO bills yet. Select items under <strong>All</strong> and click <strong>1. Generate</strong>.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- #------ HMO BILLING COMPLETE SECTION 3 OF 4: RIGHT SPLIT PANEL, 4 ACTION BUTTONS & PRINT MODAL ------# -->
+    <div class="hb-panel">
+        <h3 style="margin:0 0 4px;font-size:18px;font-weight:900;color:#0f172a;">HMO Bill &amp; Split Generator</h3>
+        <p style="margin:0 0 14px;font-size:12.5px;color:#64748b;font-weight:600;">Select cards for one HMO patient to generate split, collect patient co-pay, print &amp; send claim</p>
+
+        <div id="hbEmptySummary" style="text-align:center;padding:30px 14px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:13px;font-weight:700;">
+            Check any HMO patient card on the left to compute their HMO vs Patient split.
+        </div>
+
+        <div id="hbActiveSummary" style="display:none;">
+            <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+                <div style="font-size:15px;font-weight:900;color:#0f172a;" id="hbSumPatientName">--</div>
+                <div style="font-size:12px;font-weight:700;color:#0f766e;margin-top:2px;" id="hbSumHmoMeta">--</div>
+                <div id="hbSumStatusPills" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"></div>
+            </div>
+
+            <form method="POST" id="hbProcessForm">
+                {% csrf_token %}
+                <input type="hidden" name="selected_invoice_ids" id="hbSelectedIdsInput">
+
+                <label class="hb-lbl">Who Pays Control</label>
+                <select name="split_mode" id="hbSplitModeSelect" class="hb-inp" onchange="recomputeHmoSummary()">
+                    <option value="plan">Use HMO Plan Split (Default)</option>
+                    <option value="hmo_all">HMO Pays All (100% HMO / 0% Patient)</option>
+                    <option value="patient_all">Patient Pays All (0% HMO / 100% Patient)</option>
+                </select>
+
+                <label class="hb-lbl">HMO Pre-Authorization (PA) Code</label>
+                <input type="text" name="hmo_authorization_code" id="hbPaCodeInput" class="hb-inp" placeholder="e.g. PA/LDW/2026/8841">
+
+                <div class="hb-split-box">
+                    <div class="hb-split-row">
+                        <span style="color:#475569;">Selected Items (<span id="hbItemCount">0</span>)</span>
+                        <span style="font-size:15px;font-weight:900;color:#0f172a;" id="hbTotalTariffDisp">₦0</span>
+                    </div>
+                    <div class="hb-split-row" style="border-top:1px dashed #cbd5e1;margin-top:6px;padding-top:8px;">
+                        <span style="color:#0f766e;" id="hbHmoLabelDisp">HMO Portion</span>
+                        <span style="font-size:16px;font-weight:900;color:#0f766e;" id="hbHmoAmtDisp">₦0</span>
+                    </div>
+                    <div class="hb-split-row">
+                        <span style="color:#b45309;" id="hbPatLabelDisp">Patient Co-Pay</span>
+                        <span style="font-size:16px;font-weight:900;color:#b45309;" id="hbPatAmtDisp">₦0</span>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+                    <button type="submit" name="action_type" value="generate_hmo_bill" style="background:#0f172a;color:#ffffff;border:none;border-radius:10px;padding:11px 10px;font-size:13px;font-weight:800;cursor:pointer;">
+                        1. Generate
+                    </button>
+
+                    <button type="submit" name="action_type" value="mark_patient_copay_paid" style="background:#f59e0b;color:#ffffff;border:none;border-radius:10px;padding:11px 10px;font-size:13px;font-weight:800;cursor:pointer;">
+                        2. Mark as Paid (Patient %)
+                    </button>
+
+                    <button type="button" onclick="openHmoReceiptPreview()" style="background:#0d9488;color:#ffffff;border:none;border-radius:10px;padding:11px 10px;font-size:13px;font-weight:800;cursor:pointer;">
+                        3. Print
+                    </button>
+
+                    <button type="submit" name="action_type" value="send_to_hmo_claim" style="background:#10b981;color:#ffffff;border:none;border-radius:10px;padding:11px 10px;font-size:13px;font-weight:800;cursor:pointer;">
+                        4. Send to Claim (HMO %)
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="hbReceiptOverlay" class="hb-overlay" onclick="if(event.target===this) this.style.display='none'">
+    <div class="hb-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="font-size:16px;color:#0f172a;">HMO Billing Receipt Preview</strong>
+            <button type="button" onclick="document.getElementById('hbReceiptOverlay').style.display='none'" style="background:none;border:none;font-size:22px;color:#64748b;cursor:pointer;">&times;</button>
+        </div>
+
+        <div id="hbPrintableReceiptBox" style="border:1.5px solid #cbd5e1;border-radius:12px;padding:16px;background:#ffffff;color:#0f172a;font-size:12.5px;"></div>
+
+        <div class="hb-print-grid">
+            <button type="button" onclick="printHmoReceiptMode('patient')" style="background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:9px;padding:9px;font-size:12px;font-weight:800;cursor:pointer;">
+                Print Patient Receipt
+            </button>
+            <button type="button" onclick="printHmoReceiptMode('hmo')" style="background:#f0fdfa;border:1.5px solid #5eead4;color:#0f766e;border-radius:9px;padding:9px;font-size:12px;font-weight:800;cursor:pointer;">
+                Print HMO Voucher
+            </button>
+            <button type="button" onclick="printHmoReceiptMode('full')" style="background:#0f172a;border:none;color:#ffffff;border-radius:9px;padding:9px;font-size:12px;font-weight:800;cursor:pointer;">
+                Print Full Tariff
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- #------ HMO BILLING COMPLETE SECTION 4 OF 4: COMPLETE JAVASCRIPT & CLOSING BLOCK ------# -->
+<script>
+let activeBillTab = 'all';
+let selectedPayloads = [];
+
+function filterHmoBillTab(tabKey, btn) {
+    activeBillTab = tabKey;
+    document.querySelectorAll('.hb-tab').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    document.getElementById('hbAllPane').style.display = (tabKey === 'all') ? 'block' : 'none';
+    document.getElementById('hbPatientPaidPane').style.display = (tabKey === 'patient_paid') ? 'block' : 'none';
+    document.getElementById('hbHmoBillPane').style.display = (tabKey === 'hmo_bill') ? 'block' : 'none';
+    applyHmoBillFilters();
+}
+
+function applyHmoBillFilters() {
+    const q = (document.getElementById('hbSearchInput').value || '').toLowerCase().trim();
+    document.querySelectorAll('.hb-filter-item').forEach(card => {
+        const txt = card.getAttribute('data-search') || '';
+        card.style.display = (!q || txt.includes(q)) ? '' : 'none';
+    });
+}
+
+function onHmoCardCheckChange(chk) {
+    document.querySelectorAll('.hb-hmobill-chk').forEach(c => c.checked = false);
+    const checkedBoxes = Array.from(document.querySelectorAll('.hb-card-chk:checked'));
+    selectedPayloads = checkedBoxes.map(b => JSON.parse(b.getAttribute('data-payload')));
+    const firstItem = selectedPayloads.at(0);
+    const lockedPatientId = firstItem ? String(firstItem.patient_id) : null;
+
+    document.querySelectorAll('#hbAllPane .hb-bill-card').forEach(card => {
+        const cb = card.querySelector('.hb-card-chk');
+        const pid = card.getAttribute('data-patient-id');
+        card.classList.toggle('is-checked', cb.checked);
+        cb.disabled = Boolean(lockedPatientId && pid !== lockedPatientId);
+    });
+    recomputeHmoSummary();
+}
+
+function onHmoBatchCardSelect(chk) {
+    document.querySelectorAll('.hb-card-chk').forEach(c => { c.checked = false; c.disabled = false; });
+    document.querySelectorAll('.hb-hmobill-chk').forEach(c => { if (c !== chk) c.checked = false; });
+    selectedPayloads = chk.checked ? JSON.parse(chk.getAttribute('data-payload-list')) : [];
+    recomputeHmoSummary();
+}
+
+function recomputeHmoSummary() {
+    const emptyBox = document.getElementById('hbEmptySummary');
+    const activeBox = document.getElementById('hbActiveSummary');
+    const first = selectedPayloads.at(0);
+    if (!first) {
+        emptyBox.style.display = 'block';
+        activeBox.style.display = 'none';
+        return;
+    }
+    emptyBox.style.display = 'none';
+    activeBox.style.display = 'block';
+
+    const hmoPct = Number(first.hmo_pct || 0);
+    const patPct = Number(first.pat_pct || 0);
+
+    document.getElementById('hbSelectedIdsInput').value = selectedPayloads.map(x => x.invoice_id).join(',');
+    document.getElementById('hbSumPatientName').textContent = first.patient_name + ' (' + first.folder_number + ')';
+    document.getElementById('hbSumHmoMeta').textContent = first.hmo_name + ' • ' + first.plan_name + ' (' + Math.round(hmoPct) + '% HMO / ' + Math.round(patPct) + '% Patient) • ID: ' + first.hmo_enrollee_id;
+    document.getElementById('hbItemCount').textContent = selectedPayloads.length;
+
+    const allPatPaid = selectedPayloads.every(x => x.invoice_state === 'paid');
+    const allClaimSent = selectedPayloads.every(x => x.claim_status && x.claim_status !== 'pending');
+    const batchTag = (selectedPayloads.find(x => x.batch_code) || {}).batch_code || '';
+    document.getElementById('hbSumStatusPills').innerHTML =
+        (allPatPaid
+            ? '<span class="hb-badge" style="background:#dcfce7;color:#15803d;">&check; Patient Paid</span>'
+            : '<span class="hb-badge" style="background:#fef3c7;color:#b45309;">Patient Unpaid</span>') +
+        (allClaimSent
+            ? '<span class="hb-badge" style="background:#e0f2fe;color:#0369a1;">&check; Sent to Claim ' + (batchTag ? '(' + batchTag + ')' : '') + '</span>'
+            : (batchTag ? '<span class="hb-badge" style="background:#ffffff;border:1px solid #cbd5e1;color:#334155;">HMO Bill ' + batchTag + '</span>' : ''));
+
+    const existingPa = selectedPayloads.find(x => x.pa_code);
+    const paInp = document.getElementById('hbPaCodeInput');
+    if (existingPa && !paInp.value) paInp.value = existingPa.pa_code;
+
+    const total = selectedPayloads.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+    const mode = document.getElementById('hbSplitModeSelect').value;
+    let hmoAmt = 0, patAmt = 0;
+
+    if (mode === 'hmo_all') {
+        hmoAmt = total; patAmt = 0;
+        document.getElementById('hbHmoLabelDisp').textContent = 'HMO Pays All (100%)';
+        document.getElementById('hbPatLabelDisp').textContent = 'Patient Co-Pay (0%)';
+    } else if (mode === 'patient_all') {
+        hmoAmt = 0; patAmt = total;
+        document.getElementById('hbHmoLabelDisp').textContent = 'HMO Portion (0%)';
+        document.getElementById('hbPatLabelDisp').textContent = 'Patient Pays All (100%)';
+    } else {
+        hmoAmt = Math.round(total * (hmoPct / 100));
+        patAmt = Math.round(total * (patPct / 100));
+        document.getElementById('hbHmoLabelDisp').textContent = 'HMO Portion (' + Math.round(hmoPct) + '%)';
+        document.getElementById('hbPatLabelDisp').textContent = 'Patient Co-Pay (' + Math.round(patPct) + '%)';
+    }
+
+    document.getElementById('hbTotalTariffDisp').textContent = '₦' + total.toLocaleString();
+    document.getElementById('hbHmoAmtDisp').textContent = '₦' + hmoAmt.toLocaleString();
+    document.getElementById('hbPatAmtDisp').textContent = '₦' + patAmt.toLocaleString();
+    renderReceiptHtml('full');
+}
+
+function renderReceiptHtml(receiptType) {
+    const first = selectedPayloads.at(0);
+    if (!first) return;
+    const hmoPct = Number(first.hmo_pct || 0);
+    const patPct = Number(first.pat_pct || 0);
+    const paCode = (document.getElementById('hbPaCodeInput').value || 'Pending PA').trim();
+    const total = selectedPayloads.reduce((acc, i) => acc + Number(i.amount || 0), 0);
+    const mode = document.getElementById('hbSplitModeSelect').value;
+    const hmoAmt = mode === 'hmo_all' ? total : (mode === 'patient_all' ? 0 : Math.round(total * (hmoPct / 100)));
+    const patAmt = mode === 'patient_all' ? total : (mode === 'hmo_all' ? 0 : Math.round(total * (patPct / 100)));
+
+    const titleMap = {
+        patient: 'PATIENT CO-PAY RECEIPT',
+        hmo: 'HMO CLAIM VOUCHER',
+        full: 'FULL HMO TARIFF STATEMENT'
+    };
+
+    const rowsHtml = selectedPayloads.map(i => `<tr><td style="padding:6px 0;border-bottom:1px solid #f1f5f9;">${i.service_description}</td><td style="padding:6px 0;text-align:right;font-weight:700;border-bottom:1px solid #f1f5f9;">₦${Number(i.amount).toLocaleString()}</td></tr>`).join('');
+
+    let totalsBlock = '';
+    if (receiptType === 'patient') {
+        totalsBlock = `<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:900;color:#b45309;margin-top:10px;"><span>PATIENT CO-PAY PAID:</span><span>₦${patAmt.toLocaleString()}</span></div>`;
+    } else if (receiptType === 'hmo') {
+        totalsBlock = `<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:900;color:#0f766e;margin-top:10px;"><span>HMO CLAIM AMOUNT:</span><span>₦${hmoAmt.toLocaleString()}</span></div>`;
+    } else {
+        totalsBlock = `
+            <div style="display:flex;justify-content:space-between;font-weight:800;margin-top:8px;"><span>Total Tariff:</span><span>₦${total.toLocaleString()}</span></div>
+            <div style="display:flex;justify-content:space-between;font-weight:800;color:#0f766e;"><span>HMO Covers:</span><span>₦${hmoAmt.toLocaleString()}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#b45309;margin-top:4px;"><span>Patient Co-Pay:</span><span>₦${patAmt.toLocaleString()}</span></div>
+        `;
+    }
+
+    document.getElementById('hbPrintableReceiptBox').innerHTML = `
+        <div style="text-align:center;border-bottom:1.5px dashed #cbd5e1;padding-bottom:10px;margin-bottom:10px;">
+            <div style="font-size:15px;font-weight:900;">{{ hospital_config.hero_title|escapejs }}</div>
+            <div style="font-size:11px;color:#64748b;">{{ hospital_config.contact_address|escapejs }}</div>
+            <div style="margin-top:6px;font-size:12px;font-weight:900;color:#0d9488;">${titleMap[receiptType]}</div>
+        </div>
+        <div style="font-size:12px;line-height:1.55;margin-bottom:10px;">
+            <div><strong>Patient:</strong> ${first.patient_name} (${first.folder_number})</div>
+            <div><strong>HMO / Plan:</strong> ${first.hmo_name} — ${first.plan_name}</div>
+            <div><strong>Enrollee ID:</strong> ${first.hmo_enrollee_id} &bull; <strong>PA Code:</strong> ${paCode}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">${rowsHtml}</table>
+        <div style="border-top:1.5px dashed #cbd5e1;margin-top:10px;padding-top:6px;">${totalsBlock}</div>
+    `;
+}
+
+function openHmoReceiptPreview() {
+    renderReceiptHtml('full');
+    document.getElementById('hbReceiptOverlay').style.display = 'flex';
+}
+
+function printHmoReceiptMode(mode) {
+    renderReceiptHtml(mode);
+    const boxHtml = document.getElementById('hbPrintableReceiptBox').innerHTML;
+    const w = window.open('', '_blank', 'width=460,height=640');
+    w.document.write('<html><head><title>Print HMO Receipt</title></head><body style="font-family:sans-serif;padding:20px;">' + boxHtml + '<script>window.onload=function(){window.print();window.close();}<\/script></body></html>');
+    w.document.close();
+}
+
+document.addEventListener('DOMContentLoaded', applyHmoBillFilters);
+</script>
+{% endblock %}

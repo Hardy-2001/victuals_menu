@@ -78,6 +78,9 @@ urlpatterns = [
 
     path('<slug:slug>/hmo-enrollees/', views.hmo_enrollees_view, name='hmo_enrollees_view'),
 
+    path('<slug:slug>/hmo-billing/', views.hmo_billing_view, name='hmo_billing_view'),
+    path('<slug:slug>/hmo-claims/', views.hmo_claims_view, name='hmo_claims_view'),
+
     # 📸 Interactive Frontend Background Avatar Ajax Image Upload Endpoint Handle
     path('<slug:slug>/portal/avatar-upload/', views.ajax_portal_avatar_upload_view,
          name='ajax_portal_avatar_upload_view'),

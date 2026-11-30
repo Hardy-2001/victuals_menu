@@ -617,6 +617,39 @@ class PatientBillingInvoice(models.Model):
     hmo_authorization_code = models.CharField(max_length=100, blank=True, null=True,
                                               verbose_name="HMO Auth Approval Key Code")
 
+    hmo_portion_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00,
+                                             verbose_name="HMO Covered Portion (₦)")
+    patient_copay_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00,
+                                               verbose_name="Patient Co-Pay Portion (₦)")
+    split_mode = models.CharField(max_length=20, default='plan',
+                                  verbose_name="Split Mode (plan / hmo_all / patient_all)")
+
+    HMO_CLAIM_STATES = [
+        ('pending', 'Pending Review'),
+        ('submitted', 'Submitted to HMO'),
+        ('paid', 'Approved / Paid'),
+        ('rejected', 'Rejected'),
+    ]
+    hmo_claim_status = models.CharField(
+        max_length=20,
+        choices=HMO_CLAIM_STATES,
+        default='pending',
+        verbose_name="HMO Claim Reconciliation Status"
+    )
+    hmo_claim_updated_at = models.DateTimeField(auto_now=True)
+
+    hmo_claim_batch_code = models.CharField(
+        max_length=40,
+        blank=True,
+        null=True,
+        db_index=True,
+        verbose_name="Merged HMO Claim Batch ID (e.g. CLM-034)"
+    )
+
+
+
+
+
     cashier_staff = models.ForeignKey(ClinicalStaffProfile, on_delete=models.SET_NULL, null=True, blank=True,
                                       limit_choices_to={'staff_functional_role': 'receptionist'})
     created_date = models.DateTimeField(auto_now_add=True)
