@@ -1,0 +1,173 @@
+{% extends 'farm_project/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}{{ platform_config.business_name }} | Organic Nigerian Farm & US Export{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/index.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- 🌴 HERO PALM & FARM CANOPY -->
+<section class="farm-hero-section">
+    {% if platform_config.hero_banner_image %}
+        <img src="{{ platform_config.hero_banner_image.url }}" alt="Nigerian Farm Harvest" class="farm-hero-bg-img">
+    {% endif %}
+
+    <div class="farm-hero-container">
+        <div>
+            <span class="hero-leaf-pill">
+                <i class="fa-solid fa-tree"></i> {{ platform_config.hero_badge }}
+            </span>
+            <h1>{{ platform_config.hero_title }}</h1>
+            <p>{{ platform_config.hero_subtitle }}</p>
+
+            <div class="hero-cta-group">
+                <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}" class="btn-palm-primary">
+                    <i class="fa-solid fa-basket-shopping"></i> Explore Our Harvest
+                </a>
+                <a href="{% url 'farm_export_view' slug=platform_config.slug_name %}" class="btn-nature-outline">
+                    <i class="fa-solid fa-plane-departure"></i> US Diaspora Export
+                </a>
+            </div>
+        </div>
+
+        <div class="hero-harvest-showcase">
+            <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #86efac; font-weight: 700;">
+                <i class="fa-solid fa-circle-check"></i> Verified Farm & Export Supply
+            </span>
+            <h3 style="font-size: 22px; margin: 10px 0 8px; color: #fff;">Direct From Nigerian Soil to Lagos & USA</h3>
+            <p style="font-size: 13px; color: #d1e3d8; margin-bottom: 0;">
+                Every batch of red palm oil, Benue yam, Ijebu garri, smoked tree meat, and handwoven Aso-Oke is sourced directly from trusted local farms and artisans.
+            </p>
+
+            <div class="harvest-stat-row">
+                <div class="harvest-stat-box">
+                    <strong>{{ platform_config.stat_farmers }}</strong>
+                    <span>Partner Farms</span>
+                </div>
+                <div class="harvest-stat-box">
+                    <strong>{{ platform_config.stat_lagos_deliveries }}</strong>
+                    <span>Lagos Orders</span>
+                </div>
+                <div class="harvest-stat-box">
+                    <strong>{{ platform_config.stat_exports }}</strong>
+                    <span>US Exports</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 🧺 OUR 4 SPECIALIZED DIVISIONS (SEPARATING FARM PRODUCE FROM NATIVE CLOTHS) -->
+<section class="section-wrapper">
+    <div class="section-header-center">
+        <span class="section-kicker">Our Services & Catalog Divisions</span>
+        <h2>Nature's Harvest & Cultural Heritage</h2>
+        <p>Browse our organized catalogs for fresh Lagos doorstep delivery or vacuum-sealed international air cargo to the United States.</p>
+    </div>
+
+       <div class="divisions-quad-grid">
+        {% for cat in service_categories %}
+            <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}?category={{ cat.slug }}" class="division-portal-card">
+                <div class="division-icon-circle">
+                    {% if cat.slug == 'farm-products' %}
+                        <!-- Wheat / Harvest SVG -->
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"/></svg>
+                    {% elif cat.slug == 'agro-export' %}
+                        <!-- Export Globe / Cargo SVG -->
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                    {% elif cat.slug == 'native-cloths' %}
+                        <!-- Native Fabric / Weave SVG -->
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+                    {% elif cat.slug == 'tree-meat' %}
+                        <!-- Smoked Delicacy / Flame SVG -->
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                    {% else %}
+                        <!-- Default Leaf SVG for any new Admin-created catalog -->
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                    {% endif %}
+                </div>
+                <h3>{{ cat.name }}</h3>
+                <p>{{ cat.description }}</p>
+                <span class="division-link-arrow">Explore {{ cat.name }} &rarr;</span>
+            </a>
+        {% endfor %}
+    </div>
+
+</section>
+
+<!-- 🛒 FEATURED HARVEST & NATIVE ITEMS -->
+<section class="section-wrapper">
+    <div class="section-header-center">
+        <span class="section-kicker">Freshly Stocked</span>
+        <h2>Featured Harvest & Native Selections</h2>
+        <p>Add items to your basket to compile an instant WhatsApp order for Lagos delivery or US export shipping.</p>
+    </div>
+
+    <div class="product-grid">
+        {% for item in featured_products %}
+            <article class="farm-product-card">
+                <div class="product-img-box">
+                    <span class="scope-badge">{{ item.get_delivery_scope_display }}</span>
+                    {% if item.product_image %}
+                        <img src="{{ item.product_image.url }}" alt="{{ item.product_name }}">
+                    {% endif %}
+                </div>
+                <div class="product-card-body">
+                    <span class="product-meta-tag">{{ item.farm_origin }}</span>
+                    <h3>{{ item.product_name }}</h3>
+                    <p>{{ item.short_description|truncatewords:18 }}</p>
+                    <div class="product-price-row">
+                        <div class="price-tag-naira">
+                            ₦{{ item.price_naira|floatformat:0|intcomma }}
+                            <small>{{ item.unit_measure }}</small>
+                        </div>
+                        <button type="button" class="add-cart-btn"
+                                onclick="addToFarmCart({{ item.id }}, '{{ item.product_name|escapejs }}', '{{ item.price_naira }}', '{{ item.unit_measure|escapejs }}', '{{ item.get_service_category_display|escapejs }}')">
+                            <i class="fa-solid fa-plus"></i> Add to Basket
+                        </button>
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 48px 20px; background: var(--card-white); border-radius: 16px; border: 1px dashed var(--border-soft);">
+                <i class="fa-solid fa-seedling" style="font-size: 32px; color: var(--leaf-accent); margin-bottom: 12px;"></i>
+                <h3 style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; margin-bottom: 6px;">Fresh Harvest Items Coming Soon</h3>
+                <p style="font-size: 13px; color: var(--text-muted);">Log into the Admin panel to add red palm oil, yams, garri, native cloths, and export products.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div style="text-align: center; margin-top: 36px;">
+        <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}" class="btn-palm-primary">
+            View Full Catalog & Filter Categories <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+</section>
+
+<!-- 🌿 CLEAN COFOD-INSPIRED ORIGIN STORY SPLIT -->
+<section class="section-wrapper">
+    <div class="origin-split-card">
+        <div class="origin-split-media">
+            {% if platform_config.about_banner_image %}
+                <img src="{{ platform_config.about_banner_image.url }}" alt="About Our Farm">
+            {% else %}
+                <div style="text-align: center; padding: 40px; color: var(--forest-mid);">
+                    <i class="fa-solid fa-tractor" style="font-size: 56px; margin-bottom: 12px;"></i>
+                    <p style="font-weight: 700; font-size: 14px;">100% Traceable Nigerian Farm Origin</p>
+                </div>
+            {% endif %}
+        </div>
+        <div class="origin-split-content">
+            <span class="section-kicker">Our Story & Standards</span>
+            <h2>{{ platform_config.about_headline }}</h2>
+            <p>{{ platform_config.about_story }}</p>
+            <a href="{% url 'farm_about_view' slug=platform_config.slug_name %}" class="btn-palm-primary">
+                Read More About Our Farm <i class="fa-solid fa-leaf"></i>
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

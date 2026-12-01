@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'email_sender_app',
     'belmedicare',
     'documentation_hms',
+    'farm_project',
 ]
 
 MIDDLEWARE = [

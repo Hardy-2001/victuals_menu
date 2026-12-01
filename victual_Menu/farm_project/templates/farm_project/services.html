@@ -1,0 +1,71 @@
+{% extends 'farm_project/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}{{ category_heading }} | {{ platform_config.business_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/services.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="subpage-nature-banner">
+    <span class="banner-pill"><i class="fa-solid fa-leaf"></i> Our Services & Harvest Divisions</span>
+    <h1>{{ category_heading }}</h1>
+    <p>Select items to add to your harvest basket. Orders can be delivered across Lagos or vacuum-sealed for international cargo export to the United States.</p>
+</section>
+
+<section class="catalog-container">
+    <!-- DYNAMIC ADMIN-CONTROLLED CATEGORY FILTER TABS -->
+    <div class="category-filter-bar">
+        <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}?category=all"
+           class="cat-filter-pill {% if active_category == 'all' %}active-cat{% endif %}">
+            <i class="fa-solid fa-border-all"></i> All Services
+        </a>
+        {% for cat in service_categories %}
+            <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}?category={{ cat.slug }}"
+               class="cat-filter-pill {% if active_category == cat.slug %}active-cat{% endif %}">
+                <i class="{{ cat.icon_class }}"></i> {{ cat.name }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <!-- FILTERED PRODUCT CARDS GRID -->
+    <div class="product-grid">
+        {% for item in products %}
+            <article class="farm-product-card">
+                <div class="product-img-box">
+                    <span class="scope-badge">{{ item.get_delivery_scope_display }}</span>
+                    {% if item.product_image %}
+                        <img src="{{ item.product_image.url }}" alt="{{ item.product_name }}">
+                    {% endif %}
+                </div>
+                <div class="product-card-body">
+                    <span class="product-meta-tag">{{ item.farm_origin }} • {{ item.get_service_category_display }}</span>
+                    <h3>{{ item.product_name }}</h3>
+                    <p>{{ item.short_description }}</p>
+                    <div class="product-price-row">
+                        <div class="price-tag-naira">
+                            ₦{{ item.price_naira|floatformat:0|intcomma }}
+                            <small>{{ item.unit_measure }}</small>
+                        </div>
+                        <button type="button" class="add-cart-btn"
+                                onclick="addToFarmCart({{ item.id }}, '{{ item.product_name|escapejs }}', '{{ item.price_naira }}', '{{ item.unit_measure|escapejs }}', '{{ item.get_service_category_display|escapejs }}')">
+                            <i class="fa-solid fa-plus"></i> Add to Basket
+                        </button>
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: var(--card-white); border-radius: 16px; border: 1px dashed var(--border-soft);">
+                <i class="fa-solid fa-seedling" style="font-size: 36px; color: var(--leaf-accent); margin-bottom: 12px;"></i>
+                <h3 style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; margin-bottom: 6px;">No Items Listed in This Category Yet</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">Add products under this category from the Admin panel, or view all available items.</p>
+                <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}?category=ALL" class="add-cart-btn" style="padding: 12px 20px;">
+                    View All Available Items
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

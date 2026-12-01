@@ -1,0 +1,57 @@
+{% extends 'farm_project/base.html' %}
+{% load static %}
+
+{% block title %}Contact & Export Inquiry | {{ platform_config.business_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/services.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="subpage-nature-banner">
+    <span class="banner-pill"><i class="fa-solid fa-headset"></i> Lagos Depot & US Export Desk</span>
+    <h1>Contact Our Farm & Export Team</h1>
+    <p>Reach out for bulk Lagos restaurant supplies, custom Aso-Oke/Adire orders, or US container & air cargo export quotes.</p>
+</section>
+
+<section class="catalog-container">
+    <div class="contact-split-grid">
+        <div class="nature-info-card">
+            <h3 style="font-size: 20px; margin-bottom: 16px;">Lagos Farm & Packaging Hub</h3>
+            <p style="margin-bottom: 20px;">Visit our Lagos depot or connect directly via WhatsApp for real-time harvest availability and cargo rates.</p>
+
+            <ul style="list-style: none; font-size: 13px; color: var(--text-dark);">
+                <li style="margin-bottom: 14px;"><i class="fa-solid fa-location-dot" style="color: var(--leaf-accent); width: 22px;"></i> <strong>Address:</strong> {{ platform_config.contact_address }}</li>
+                <li style="margin-bottom: 14px;"><i class="fa-solid fa-phone" style="color: var(--leaf-accent); width: 22px;"></i> <strong>Phone:</strong> {{ platform_config.contact_phone }}</li>
+                <li style="margin-bottom: 14px;"><i class="fa-brands fa-whatsapp" style="color: #16a34a; width: 22px;"></i> <strong>WhatsApp:</strong> +{{ platform_config.whatsapp_number }}</li>
+                <li style="margin-bottom: 14px;"><i class="fa-solid fa-envelope" style="color: var(--leaf-accent); width: 22px;"></i> <strong>Email:</strong> {{ platform_config.contact_email }}</li>
+            </ul>
+        </div>
+
+        <div class="nature-info-card">
+            <h3 style="font-size: 20px; margin-bottom: 16px;">Direct WhatsApp Quick Inquiry</h3>
+            <div class="farm-form-group">
+                <label>Your Full Name</label>
+                <input type="text" id="inqName" class="farm-form-control" placeholder="e.g. Mrs. Adeyemi / John Doe">
+            </div>
+            <div class="farm-form-group">
+                <label>Inquiry Type</label>
+                <select id="inqType" class="farm-form-control">
+                    <option value="Lagos Bulk Farm Produce">Lagos Farm Produce Order (Red Oil, Yam, Garri)</option>
+                    <option value="US Foodstuff Export">US Foodstuff Air/Sea Export</option>
+                    <option value="Native Cloths Order">Native Cloths (Aso-Oke / Adire)</option>
+                    <option value="Smoked Tree Meat">Smoked Tree / Bush Meat</option>
+                </select>
+            </div>
+            <div class="farm-form-group">
+                <label>Message / Item List</label>
+                <textarea id="inqMsg" rows="4" class="farm-form-control" placeholder="Tell us the quantities and delivery destination (Lagos or US State)..."></textarea>
+            </div>
+            <button type="button" class="whatsapp-checkout-btn"
+                    onclick="window.open('https://wa.me{{ platform_config.whatsapp_number }}?text=' + encodeURIComponent('Hello {{ platform_config.business_name|escapejs }}, my name is ' + document.getElementById('inqName').value + '. Inquiry: ' + document.getElementById('inqType').value + ' - ' + document.getElementById('inqMsg').value), '_blank')">
+                <i class="fa-brands fa-whatsapp" style="font-size: 18px;"></i> Send Inquiry via WhatsApp
+            </button>
+        </div>
+    </div>
+</section>
+{% endblock %}

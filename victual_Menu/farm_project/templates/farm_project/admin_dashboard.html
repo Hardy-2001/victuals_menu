@@ -1,0 +1,184 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store Manager | {{ platform_config.business_name }}</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/admin_portal.css' %}">
+</head>
+<body>
+
+    <header class="owner-topbar">
+        <div class="owner-topbar-brand">
+            <strong>{{ platform_config.business_name }}</strong>
+            <small>Store Owner Catalog & Product Manager</small>
+        </div>
+        <div class="owner-topbar-actions">
+            <a href="{% url 'farm_index_view' slug=platform_config.slug_name %}" target="_blank" class="btn-topbar-link">View Live Site</a>
+            <a href="{% url 'farm_admin_logout_view' slug=platform_config.slug_name %}" class="btn-topbar-logout">Logout</a>
+        </div>
+    </header>
+
+    <main class="owner-main-container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert-banner {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="owner-two-col-grid">
+            <!-- LEFT COLUMN: ADD & DELETE CATALOGS -->
+            <div>
+                <section class="panel-card">
+                    <h2>Create New Catalog</h2>
+                    <p class="panel-sub">Add a new category (e.g., Farm Products, Native Cloths, Spices).</p>
+
+                    <form method="POST">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_catalog">
+
+                        <div class="form-group">
+                            <label>Catalog Name *</label>
+                            <input type="text" name="name" class="form-input" placeholder="e.g. Native Cloths" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Short Subtitle</label>
+                            <input type="text" name="subtitle" class="form-input" placeholder="e.g. Aso-Oke, Adire & Fabrics">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Short Description</label>
+                            <textarea name="description" rows="2" class="form-input" placeholder="Brief summary shown on the homepage card..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-primary-submit">+ Add Catalog</button>
+                    </form>
+                </section>
+
+                <section class="panel-card">
+                    <h2>Active Catalogs ({{ service_categories.count }})</h2>
+                    <p class="panel-sub">Deleting a catalog removes it from your menu and storefront.</p>
+
+                    {% for cat in service_categories %}
+                        <div class="catalog-list-item">
+                            <div>
+                                <strong>{{ cat.name }}</strong>
+                                <small>{{ cat.subtitle }} &bull; {{ cat.products.count }} item(s)</small>
+                            </div>
+                            <form method="POST" onsubmit="return confirm('Delete {{ cat.name|escapejs }} and all products inside it?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_catalog">
+                                <input type="hidden" name="category_id" value="{{ cat.id }}">
+                                <button type="submit" class="btn-delete-cat">Delete</button>
+                            </form>
+                        </div>
+                    {% empty %}
+                        <p style="font-size: 13px; color: var(--text-muted);">No catalogs created yet. Add one above.</p>
+                    {% endfor %}
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: ADD NEW PRODUCT & RECENT ITEMS -->
+            <div>
+                <section class="panel-card">
+                    <h2>Add New Product</h2>
+                    <p class="panel-sub">Upload a new farm produce item, native cloth, or US export pack.</p>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_product">
+
+                        <div class="form-group">
+                            <label>Product Name *</label>
+                            <input type="text" name="product_name" class="form-input" placeholder="e.g. 25L Unrefined Red Palm Oil" required>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label>Select Catalog *</label>
+                                <select name="category_id" class="form-input" required>
+                                    <option value="">-- Choose Catalog --</option>
+                                    {% for cat in service_categories %}
+                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Price in Naira (₦) *</label>
+                                <input type="number" name="price_naira" step="0.01" class="form-input" placeholder="e.g. 35000" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label>Unit / Packaging Measure</label>
+                                <input type="text" name="unit_measure" class="form-input" placeholder="e.g. 25 Liters Keg / 5 Yards">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Farm / Craft Origin</label>
+                                <input type="text" name="farm_origin" class="form-input" placeholder="e.g. Ondo Harvest / Abeokuta">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Delivery / Market Scope</label>
+                            <select name="delivery_scope" class="form-input">
+                                <option value="BOTH">Lagos Delivery & US Export</option>
+                                <option value="LAGOS_ONLY">Lagos Local Delivery Only</option>
+                                <option value="US_EXPORT">US Export Ready Pack</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Product Photo *</label>
+                            <input type="file" name="product_image" accept="image/*" class="form-input" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Short Description</label>
+                            <textarea name="short_description" rows="2" class="form-input" placeholder="Freshly harvested, naturally processed, and hygienically sealed..."></textarea>
+                        </div>
+
+                        <label class="checkbox-row">
+                            <input type="checkbox" name="is_featured_on_home" checked>
+                            Showcase this product on the Home Page
+                        </label>
+
+                        <button type="submit" class="btn-primary-submit">+ Publish Product to Store</button>
+                    </form>
+                </section>
+
+                <section class="panel-card">
+                    <h2>Recently Added Products ({{ all_products.count }})</h2>
+                    <p class="panel-sub">Latest items currently live on your storefront.</p>
+
+                    {% for item in all_products|slice:":8" %}
+                        <div class="recent-prod-row">
+                            {% if item.product_image %}
+                                <img src="{{ item.product_image.url }}" alt="{{ item.product_name }}">
+                            {% endif %}
+                            <div style="flex: 1;">
+                                <strong style="font-size: 14px; display: block;">{{ item.product_name }}</strong>
+                                <small style="font-size: 11px; color: var(--text-muted);">
+                                    {{ item.category.name|default:"General" }} &bull; ₦{{ item.price_naira|floatformat:0|intcomma }} ({{ item.unit_measure }})
+                                </small>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p style="font-size: 13px; color: var(--text-muted);">No products uploaded yet.</p>
+                    {% endfor %}
+                </section>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

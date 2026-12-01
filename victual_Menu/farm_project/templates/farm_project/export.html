@@ -1,0 +1,70 @@
+{% extends 'farm_project/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}US Export & Diaspora Cargo | {{ platform_config.business_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/services.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="subpage-nature-banner">
+    <span class="banner-pill"><i class="fa-solid fa-plane-departure"></i> Nigeria to USA Export Desk</span>
+    <h1>Exporting Authentic Nigerian Foods & Native Cloths to the USA</h1>
+    <p>From vacuum-sealed Ijebu garri, red palm oil, and smoked tree meat to handwoven Aso-Oke and Adire—packaged for smooth international cargo delivery across all 50 US states.</p>
+</section>
+
+<section class="catalog-container">
+    <div class="info-steps-grid">
+        <div class="nature-info-card">
+            <div class="step-badge">01</div>
+            <h3>Farm Sourcing & Sorting</h3>
+            <p>We harvest directly from vetted farms in Oyo, Ondo, and Benue, selecting only export-grade, sun-dried, and moisture-controlled produce.</p>
+        </div>
+        <div class="nature-info-card">
+            <div class="step-badge">02</div>
+            <h3>Export-Standard Sealing</h3>
+            <p>Oils are triple-sealed in leak-proof export kegs, while garri, dried yams, spices, and smoked tree meat are vacuum-packed to lock in freshness.</p>
+        </div>
+        <div class="nature-info-card">
+            <div class="step-badge">03</div>
+            <h3>Air & Sea Freight to USA</h3>
+            <p>We ship via DHL Express Air Cargo (3–5 working days) or consolidated sea freight for wholesale Afro-Caribbean stores in Houston, Atlanta, New York, and Maryland.</p>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-bottom: 32px;">
+        <h2 style="font-size: 28px; color: var(--forest-dark); margin-bottom: 8px;">US Export-Ready Products</h2>
+        <p style="font-size: 14px; color: var(--text-muted);">Add export items to your basket and select <strong>Export to United States (USA)</strong> at checkout.</p>
+    </div>
+
+    <div class="product-grid">
+        {% for item in export_products %}
+            <article class="farm-product-card">
+                <div class="product-img-box">
+                    <span class="scope-badge">{{ item.get_delivery_scope_display }}</span>
+                    {% if item.product_image %}
+                        <img src="{{ item.product_image.url }}" alt="{{ item.product_name }}">
+                    {% endif %}
+                </div>
+                <div class="product-card-body">
+                    <span class="product-meta-tag">{{ item.farm_origin }}</span>
+                    <h3>{{ item.product_name }}</h3>
+                    <p>{{ item.short_description|truncatewords:18 }}</p>
+                    <div class="product-price-row">
+                        <div class="price-tag-naira">
+                            ₦{{ item.price_naira|floatformat:0|intcomma }}
+                            <small>{{ item.unit_measure }}</small>
+                        </div>
+                        <button type="button" class="add-cart-btn"
+onclick="addToFarmCart({{ item.id }}, '{{ item.product_name|escapejs }}', '{{ item.price_naira }}', '{{ item.unit_measure|escapejs }}', '{{ item.category.name|default:"Harvest"|escapejs }}')">
+                            <i class="fa-solid fa-plus"></i> Add to Basket
+                        </button>
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

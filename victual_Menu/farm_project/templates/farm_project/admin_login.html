@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Owner Login | {{ platform_config.business_name }}</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/admin_portal.css' %}">
+</head>
+<body>
+
+    <div class="login-page-wrapper">
+        <div class="login-card-box">
+            <div class="login-icon-badge">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+
+            <h1>{{ platform_config.business_name }}</h1>
+            <p>Enter your private store owner password to manage catalogs and products.</p>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert-banner alert-error">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="adminPassword">Store Owner Password</label>
+                    <input type="password" id="adminPassword" name="admin_password" class="form-input" placeholder="Enter your password..." required autofocus>
+                </div>
+
+                <button type="submit" class="btn-primary-submit">Access Store Manager</button>
+            </form>
+
+            <div style="margin-top: 20px;">
+                <a href="{% url 'farm_index_view' slug=platform_config.slug_name %}" style="font-size: 12px; color: var(--text-muted); text-decoration: none; font-weight: 600;">
+                    &larr; Back to Public Storefront
+                </a>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

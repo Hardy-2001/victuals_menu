@@ -1,0 +1,41 @@
+{% extends 'farm_project/base.html' %}
+{% load static %}
+
+{% block title %}About Our Farm | {{ platform_config.business_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/index.css' %}">
+<link rel="stylesheet" href="{% static 'css/services.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="subpage-nature-banner">
+    <span class="banner-pill"><i class="fa-solid fa-seedling"></i> Our Agricultural Heritage</span>
+    <h1>{{ platform_config.about_headline }}</h1>
+    <p>Preserving traditional Nigerian farming and artisan weaving while delivering pure, unrefined quality to Lagos homes and US diaspora communities.</p>
+</section>
+
+<section class="section-wrapper">
+    <div class="origin-split-card">
+        <div class="origin-split-media">
+            {% if platform_config.about_banner_image %}
+                <img src="{{ platform_config.about_banner_image.url }}" alt="About Our Farm">
+            {% else %}
+                <div style="text-align: center; padding: 40px; color: var(--forest-mid);">
+                    <i class="fa-solid fa-tree" style="font-size: 60px; margin-bottom: 12px;"></i>
+                    <p style="font-weight: 700;">100% Natural Nigerian Harvest</p>
+                </div>
+            {% endif %}
+        </div>
+        <div class="origin-split-content">
+            <span class="section-kicker">Who We Are</span>
+            <h2>Farm-Direct Purity & Cultural Craftsmanship</h2>
+            <p>{{ platform_config.about_story }}</p>
+            <p>Whether you are stocking your kitchen in Lagos with fresh red palm oil, Benue yams, and smoked tree meat, or ordering custom Aso-Oke and export food packs in the United States, every item is inspected and packed with care.</p>
+            <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}" class="btn-palm-primary">
+                Browse Our Services <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,290 @@
+/* =========================================================================
+   🌴 HOME PAGE NATURE HERO & PALM CANOPY
+   ========================================================================= */
+.farm-hero-section {
+    position: relative;
+    background: linear-gradient(125deg, rgba(18, 53, 36, 0.92) 0%, rgba(30, 86, 49, 0.85) 100%);
+    color: #ffffff;
+    padding: 90px 5% 80px;
+    overflow: hidden;
+}
+
+.farm-hero-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.28;
+    z-index: 0;
+}
+
+.farm-hero-container {
+    position: relative;
+    z-index: 1;
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 48px;
+    align-items: center;
+}
+
+.hero-leaf-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(134, 239, 172, 0.16);
+    border: 1px solid rgba(134, 239, 172, 0.35);
+    color: #bbf7d0;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 50px;
+    margin-bottom: 20px;
+    letter-spacing: 0.4px;
+}
+
+.farm-hero-container h1 {
+    font-size: 46px;
+    line-height: 1.15;
+    margin-bottom: 18px;
+    color: #ffffff;
+}
+
+.farm-hero-container p {
+    font-size: 16px;
+    color: #dcebe2;
+    margin-bottom: 30px;
+    max-width: 580px;
+}
+
+.hero-cta-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.btn-palm-primary {
+    background: var(--palm-gold);
+    color: #ffffff;
+    padding: 14px 26px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.2s, background 0.2s;
+}
+
+.btn-palm-primary:hover {
+    background: #b05c16;
+    transform: translateY(-2px);
+}
+
+.btn-nature-outline {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 14px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.2s;
+}
+
+.btn-nature-outline:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* HERO RIGHT HARVEST CARD */
+.hero-harvest-showcase {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    padding: 26px;
+}
+
+.harvest-stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 18px;
+    text-align: center;
+}
+
+.harvest-stat-box {
+    background: rgba(18, 53, 36, 0.7);
+    padding: 14px 8px;
+    border-radius: 12px;
+}
+
+.harvest-stat-box strong {
+    display: block;
+    font-size: 20px;
+    color: #86efac;
+    font-weight: 800;
+}
+
+.harvest-stat-box span {
+    font-size: 11px;
+    color: #d1e3d8;
+}
+
+/* =========================================================================
+   🧺 4 SERVICE DIVISIONS PORTAL GRID
+   ========================================================================= */
+.section-wrapper {
+    max-width: 1180px;
+    margin: 70px auto;
+    padding: 0 5%;
+}
+
+.section-header-center {
+    text-align: center;
+    max-width: 660px;
+    margin: 0 auto 44px;
+}
+
+.section-kicker {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--leaf-accent);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.section-header-center h2 {
+    font-size: 34px;
+    color: var(--forest-dark);
+    margin-bottom: 12px;
+}
+
+.section-header-center p {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.divisions-quad-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 22px;
+}
+
+.division-portal-card {
+    background: var(--card-white);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 28px 22px;
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.division-portal-card:hover {
+    border-color: var(--leaf-accent);
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(18, 53, 36, 0.08);
+}
+
+.division-icon-circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: #e6f4ea;
+    color: var(--forest-mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 18px;
+}
+
+.division-portal-card h3 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--forest-dark);
+    margin-bottom: 8px;
+}
+
+.division-portal-card p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    flex: 1;
+}
+
+.division-link-arrow {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--palm-gold);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* =========================================================================
+   🌿 FARM ORIGIN STORY SPLIT (CLEAN COFOD-INSPIRED LAYOUT)
+   ========================================================================= */
+.origin-split-card {
+    background: var(--card-white);
+    border: 1px solid var(--border-soft);
+    border-radius: 22px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+}
+
+.origin-split-media {
+    height: 100%;
+    min-height: 360px;
+    background: #dce8df;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.origin-split-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.origin-split-content {
+    padding: 46px;
+}
+
+.origin-split-content h2 {
+    font-size: 30px;
+    color: var(--forest-dark);
+    margin-bottom: 14px;
+}
+
+.origin-split-content p {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+    line-height: 1.75;
+}
+
+@media (max-width: 860px) {
+    .farm-hero-container,
+    .origin-split-card {
+        grid-template-columns: 1fr;
+    }
+    .farm-hero-container h1 {
+        font-size: 34px;
+    }
+    .origin-split-content {
+        padding: 30px 24px;
+    }
+}

@@ -1,0 +1,148 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ platform_config.business_name }} | Natural Farm & US Export{% endblock %}</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body data-tenant-slug="{{ platform_config.slug_name }}"
+      data-whatsapp-phone="{{ platform_config.whatsapp_number }}"
+      data-business-name="{{ platform_config.business_name }}">
+
+    <div class="top-nature-strip">
+        <span><i class="fa-solid fa-seedling"></i> Fresh Nigerian Farm Harvest • Lagos Same-Day & US Air/Sea Export</span>
+        <span><i class="fa-brands fa-whatsapp"></i> Direct Order Line: {{ platform_config.contact_phone }}</span>
+    </div>
+
+    <header class="farm-navbar">
+        <a href="{% url 'farm_index_view' slug=platform_config.slug_name %}" class="brand-logo-wrap">
+            {% if platform_config.logo %}
+                <img src="{{ platform_config.logo.url }}" alt="{{ platform_config.business_name }}">
+            {% else %}
+                <div class="brand-fallback-icon"><i class="fa-solid fa-leaf"></i></div>
+            {% endif %}
+            <div class="brand-title-text">
+                <strong>{{ platform_config.business_name }}</strong>
+                <small>Agro Farm & Native Export</small>
+            </div>
+        </a>
+
+        <ul class="nav-links-list" id="farmNavMenu">
+            <li><a href="{% url 'farm_index_view' slug=platform_config.slug_name %}" class="{% if request.resolver_match.url_name == 'farm_index_view' %}active{% endif %}">Home</a></li>
+            <li><a href="{% url 'farm_about_view' slug=platform_config.slug_name %}" class="{% if request.resolver_match.url_name == 'farm_about_view' %}active{% endif %}">About Our Farm</a></li>
+
+            <li>
+                <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}" class="{% if request.resolver_match.url_name == 'farm_services_view' %}active{% endif %}">
+                    Our Services <i class="fa-solid fa-chevron-down" style="font-size: 11px;"></i>
+                </a>
+                                <div class="services-dropdown-menu">
+                    {% for cat in service_categories %}
+                        <a href="{% url 'farm_services_view' slug=platform_config.slug_name %}?category={{ cat.slug }}">
+                            <span style="width:28px; height:28px; background:#e3f1e7; color:var(--forest-mid); border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                            </span>
+                            <div>
+                                <div>{{ cat.name }}</div>
+                                <small style="font-size:11px; color:var(--text-muted); font-weight:400;">{{ cat.subtitle }}</small>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+
+
+            </li>
+
+            <li><a href="{% url 'farm_export_view' slug=platform_config.slug_name %}" class="{% if request.resolver_match.url_name == 'farm_export_view' %}active{% endif %}">US Export</a></li>
+            <li><a href="{% url 'farm_contact_view' slug=platform_config.slug_name %}" class="{% if request.resolver_match.url_name == 'farm_contact_view' %}active{% endif %}">Contact</a></li>
+        </ul>
+
+                <div class="nav-actions">
+            <button class="cart-trigger-btn" onclick="toggleCartDrawer(true)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                <span class="basket-label-text">Basket</span> <span class="cart-count-pill" id="cartBadgeCount">0</span>
+            </button>
+            <button class="mobile-menu-toggle" aria-label="Toggle Menu" onclick="document.getElementById('farmNavMenu').classList.toggle('mobile-open')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <div class="cart-backdrop" id="cartBackdrop" onclick="toggleCartDrawer(false)"></div>
+    <aside class="cart-drawer" id="cartDrawer">
+        <div class="cart-header">
+            <div>
+                <h3 style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px;">Your Harvest Basket</h3>
+                <small style="font-size: 11px; color: #a7f3d0;">Lagos Delivery & US Export Orders</small>
+            </div>
+            <button onclick="toggleCartDrawer(false)" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">&times;</button>
+        </div>
+        <div class="cart-items-list" id="cartItemsContainer"></div>
+        <div class="cart-footer">
+            <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-weight:700; font-size:15px;">
+                <span>Estimated Total:</span>
+                <span id="cartTotalDisplay">₦0</span>
+            </div>
+            <select id="deliveryDestinationSelect" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border-soft); margin-bottom:12px; font-size:13px; font-weight:600;">
+                <option value="Lagos Local Delivery">Delivery: Lagos, Nigeria</option>
+                <option value="USA International Export">Delivery: Export to United States (USA)</option>
+            </select>
+            <button class="whatsapp-checkout-btn" onclick="checkoutViaWhatsApp()">
+                <i class="fa-brands fa-whatsapp" style="font-size:18px;"></i> Complete Order on WhatsApp
+            </button>
+        </div>
+    </aside>
+
+      <footer class="farm-footer">
+        <div class="footer-grid">
+            <div>
+                <h4><i class="fa-solid fa-leaf" style="color:#86efac; margin-right:6px;"></i> {{ platform_config.business_name }}</h4>
+                <p style="font-size: 13px; line-height: 1.7;">Connecting Nigerian farms and traditional artisans directly to kitchens in Lagos and diaspora families across the United States.</p>
+            </div>
+            <div>
+                <h4>Our Services</h4>
+                <ul>
+                    {% for cat in service_categories %}
+                        <li><a href="{% url 'farm_services_view' slug=platform_config.slug_name %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+                    {% empty %}
+                        <li><a href="{% url 'farm_services_view' slug=platform_config.slug_name %}">All Harvest Products</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div>
+                <h4>Lagos Depot & Export Desk</h4>
+                <ul>
+                    <li><i class="fa-solid fa-location-dot" style="margin-right:6px;"></i> {{ platform_config.contact_address }}</li>
+                    <li><i class="fa-solid fa-phone" style="margin-right:6px;"></i> {{ platform_config.contact_phone }}</li>
+                    <li><i class="fa-solid fa-envelope" style="margin-right:6px;"></i> {{ platform_config.contact_email }}</li>
+                    <li style="margin-top: 12px;">
+                        <a href="{% url 'farm_admin_login_view' slug=platform_config.slug_name %}" style="color: #86efac; font-weight: 700;">
+                            <i class="fa-solid fa-lock" style="margin-right:6px;"></i> Store Admin Login
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+
+            &copy; {% now "Y" %} {{ platform_config.business_name }}. Powered by Corex Cloud Infrastructure.
+        </div>
+    </footer>
+
+    <script src="{% static 'js/base.js' %}?v=9"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

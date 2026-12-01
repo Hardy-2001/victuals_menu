@@ -159,7 +159,8 @@ class DomainEngine(models.Model):
         ('monitor_license', 'LIST_MONITORING (Monitor App)'),
         ('email_sender_app', '✉️ EMAIL_SENDER_TEMPLATE (Newsletter App)'),
         ('belmedicare','LIST_BELMEDICARE (HMS_App)'),
-        ('documentation_hms','LIST_DOCUMENTATION_HMS (Subscription App)')
+        ('documentation_hms','LIST_DOCUMENTATION_HMS (Subscription App)'),
+        ('farm_project','LIST_FARM_PROJECT (Farm App)')
     ]
 
     slug_name = models.CharField(max_length=100, unique=True,
