@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corex QR Studio | Branded QR Code Generator</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'qr_generator/css/qr_studio.css' %}?v=2">
+</head>
+<body data-render-url="/render-png/">
+
+    <header class="studio-navbar">
+
+            <div class="brand-mark">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+            </div>
+            <div class="brand-name-wrap">
+                <strong>COREX QR STUDIO</strong>
+                <span>Enterprise QR Generator</span>
+            </div>
+        </div>
+
+        <a href="https://corex.ng" class="nav-exit-btn">&larr; Corex Server</a>
+    </header>
+
+    <main class="workspace-wrapper">
+        <div class="workspace-header">
+            <h1>Generate Print-Ready QR Codes</h1>
+            <p>Turn any website or subdomain link into a high-resolution, rounded-module QR code ready for flyers, menus, product packaging, and social campaigns.</p>
+        </div>
+
+        <div class="studio-split-panel">
+            <!-- LEFT COLUMN: INPUT & COLOR CUSTOMIZATION -->
+            <div class="controls-column">
+                <div class="input-group">
+                    <label for="subdomainUrlInput">Destination Website or Subdomain URL</label>
+                    <input type="url"
+                           id="subdomainUrlInput"
+                           class="domain-input-box"
+                           placeholder="https://corex.ng"
+                           oninput="updateQrPreview()">
+                    <span class="input-hint">Type or paste any domain link—your QR code updates automatically in real time.</span>
+                </div>
+
+                <div class="input-group">
+                    <label>Select Brand Foreground Color</label>
+                    <div class="swatch-grid">
+                        <button type="button" class="swatch-dot active" style="background:#0f172a;" title="Midnight Slate" onclick="selectQrColor(this, '#0f172a')"></button>
+                        <button type="button" class="swatch-dot" style="background:#123524;" title="Forest Green" onclick="selectQrColor(this, '#123524')"></button>
+                        <button type="button" class="swatch-dot" style="background:#1d4ed8;" title="Royal Blue" onclick="selectQrColor(this, '#1d4ed8')"></button>
+                        <button type="button" class="swatch-dot" style="background:#9a3412;" title="Terracotta" onclick="selectQrColor(this, '#9a3412')"></button>
+                        <button type="button" class="swatch-dot" style="background:#6d28d9;" title="Deep Violet" onclick="selectQrColor(this, '#6d28d9')"></button>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-primary-generate" onclick="updateQrPreview()">
+                    Generate High-Res QR Code
+                </button>
+            </div>
+
+            <!-- RIGHT COLUMN: LIVE QR CANVAS & EXPORT -->
+            <div class="preview-column">
+                <div class="qr-canvas-card">
+                    <img id="qrPreviewImage" src="/render-png/?url=https%3A%2F%2Fcorex.ng" alt="Generated QR Code">
+                </div>
+
+                <div id="qrTargetLabel" class="encoded-url-pill">https://corex.ng</div>
+
+                <div class="preview-btn-group">
+                    <a id="downloadQrPngBtn" href="/render-png/?url=https%3A%2F%2Fcorex.ng&download=1" class="btn-download-highres">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Download High-Res PNG
+                    </a>
+                    <button type="button" id="copyLinkBtn" class="btn-secondary-copy" onclick="copySubdomainLink()">
+                        Copy Destination Link
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+    <footer class="studio-footer">
+        Corex Cloud Infrastructure &bull; High-Resolution Vector-Styled QR Engine
+    </footer>
+
+    <script src="{% static 'qr_generator/js/qr_studio.js' %}?v=4"></script>
+</body>
+</html>

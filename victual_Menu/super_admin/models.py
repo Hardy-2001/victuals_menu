@@ -160,7 +160,8 @@ class DomainEngine(models.Model):
         ('email_sender_app', '✉️ EMAIL_SENDER_TEMPLATE (Newsletter App)'),
         ('belmedicare','LIST_BELMEDICARE (HMS_App)'),
         ('documentation_hms','LIST_DOCUMENTATION_HMS (Subscription App)'),
-        ('farm_project','LIST_FARM_PROJECT (Farm App)')
+        ('farm_project','LIST_FARM_PROJECT (Farm App)'),
+        ('qr_generator','LIST_QR_GENERATOR (QR APP)'),
     ]
 
     slug_name = models.CharField(max_length=100, unique=True,

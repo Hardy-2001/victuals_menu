@@ -36,6 +36,7 @@ urlpatterns = [
     path('belmedicare/', include('belmedicare.urls')),
     path('documentation_hms/',include('documentation_hms.urls')),
     path('farm_project/', include('farm_project.urls')),
+    path('qr_generator/', include('qr_generator.urls')),
 
     # 🛡️ CATCH-ALL FALLBACK: Catches any wrong path even when DEBUG = True!
     re_path(r'^.*$', lambda request: render(request, '404.html', status=404)),

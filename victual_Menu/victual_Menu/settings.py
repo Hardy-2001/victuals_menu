@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     'belmedicare',
     'documentation_hms',
     'farm_project',
+    'qr_generator',
 ]
 
 MIDDLEWARE = [
