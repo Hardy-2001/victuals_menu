@@ -1,0 +1,284 @@
+{% extends "corex_netauto/base.html" %}
+
+{% block title %}Network Monitor — {{ workspace.noc_title }}{% endblock %}
+
+{% block content %}
+<!-- LIVE SCROLLING NOC OUTPUT TERMINAL -->
+<div class="card">
+    <div class="card-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="card-title">LIVE OUTPUT — Real-Time Link & Probe Feed</span>
+            <span class="pill pill-green">● ALWAYS RUNNING</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-clear-feed">Clear Feed</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-arm-audio">🔊 Voice Alarm: ON</button>
+        </div>
+    </div>
+
+    <div class="terminal-box" id="monitor-live-feed" style="max-height: 250px; font-size: 12.5px;">{% for link in links %}{% if link.is_active %}{% if link.status == "DOWN" %}<span class="diff-rem">{{ link.branch_name }} ({{ link.target_ip }}) | LOSS: {{ link.packet_loss_pct }}% | TCP:{{ link.tcp_port }} TIMEOUT | DOWN</span>{% else %}<span class="diff-add">{{ link.branch_name }} ({{ link.target_ip }}) | LATENCY: {{ link.latency_ms }} ms | TCP:{{ link.tcp_port }} OK | ACTIVE</span>{% endif %}{% endif %}{% endfor %}</div>
+</div>
+
+<!-- FULL-WIDTH MONITORED REAL TARGET IPS WITH ON/OFF SWITCH -->
+<div class="card">
+    <div class="card-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="card-title">📡 Monitored Real Target IPs</span>
+            <span class="pill pill-blue">{{ links.count }} Targets</span>
+        </div>
+        <a href="{% url 'corex_netauto:add_link' active_tenant.tenant_slug %}" class="btn btn-primary btn-sm">
+            + Add Link
+        </a>
+    </div>
+
+    <div style="max-height: 290px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+        <table>
+            <thead style="position: sticky; top: 0; background: var(--bg-card); z-index: 2;">
+                <tr>
+                    <th>Link / Branch</th>
+                    <th>Target IP : Port</th>
+                    <th>Status</th>
+                    <th>Latency</th>
+                    <th>Monitor (ON / OFF)</th>
+                </tr>
+            </thead>
+            <tbody id="links-table-body">
+                {% for link in links %}
+                <tr id="link-row-{{ link.id }}" style="{% if not link.is_active %}opacity: 0.55;{% endif %}">
+                    <td>
+                        <strong>{{ link.branch_name }}</strong><br>
+                        <small style="color: var(--text-muted);">{{ link.interface_name }}</small>
+                    </td>
+                    <td><code>{{ link.target_ip }}:{{ link.tcp_port }}</code></td>
+                    <td class="col-status">
+                        {% if not link.is_active %}
+                        <span class="pill pill-blue">PAUSED (OFF)</span>
+                        {% elif link.status == "DOWN" %}
+                        <span class="pill pill-red">DOWN ({{ link.packet_loss_pct }}% loss)</span>
+                        {% elif link.status == "WARNING" %}
+                        <span class="pill pill-blue">WARNING ({{ link.packet_loss_pct }}% loss)</span>
+                        {% else %}
+                        <span class="pill pill-green">ACTIVE</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-latency">{% if link.is_active %}{{ link.latency_ms }} ms{% else %}—{% endif %}</td>
+                    <td>
+                        <label class="noc-switch" title="Turn monitoring ON or OFF for this link">
+                            <input type="checkbox" class="toggle-link-switch" data-link-id="{{ link.id }}" {% if link.is_active %}checked{% endif %}>
+                            <span class="noc-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 28px; color: var(--text-muted);">
+                        No target links configured yet. Click <strong>"+ Add Link"</strong> above to add a real router or gateway IP.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const pollUrl = "{% url 'corex_netauto:poll_links' active_tenant.tenant_slug %}";
+    const toggleActiveUrl = "{% url 'corex_netauto:toggle_link_active' active_tenant.tenant_slug %}";
+    const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+    const feedEl = document.getElementById("monitor-live-feed");
+    const btnAudio = document.getElementById("btn-arm-audio");
+
+    let activeController = null;
+    let isNavigating = false;
+    let isPolling = false;
+    let voiceArmed = true;
+
+    const consecutiveFailures = {};
+
+    function playNocBeep() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.frequency.setValueAtTime(660, ctx.currentTime + 0.18);
+            gain.gain.setValueAtTime(0.25, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.45);
+        } catch (e) {}
+    }
+
+    function speakAllDownBranches(branchList) {
+        if (!voiceArmed || branchList.length === 0) return;
+        playNocBeep();
+
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+            const alertsText = branchList
+                .map((name) => `${name} link is down`)
+                .join(". ");
+            const utterance = new SpeechSynthesisUtterance(`Alert! ${alertsText}!`);
+            const voices = window.speechSynthesis.getVoices();
+            if (voices.length > 0) {
+                utterance.voice = voices.find((v) => v.lang.startsWith("en")) || voices[0];
+            }
+            utterance.rate = 0.98;
+            utterance.volume = 1.0;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    btnAudio?.addEventListener("click", () => {
+        voiceArmed = !voiceArmed;
+        if (voiceArmed) {
+            btnAudio.textContent = "🔊 Voice Alarm: ON";
+            btnAudio.className = "btn btn-primary btn-sm";
+            playNocBeep();
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(new SpeechSynthesisUtterance("Voice alarm armed and ready."));
+            }
+        } else {
+            window.speechSynthesis?.cancel();
+            btnAudio.textContent = "🔇 Voice Alarm: MUTED";
+            btnAudio.className = "btn btn-outline btn-sm";
+        }
+    });
+
+    // ON/OFF Toggle Switch per Link
+    document.querySelectorAll(".toggle-link-switch").forEach((sw) => {
+        sw.addEventListener("change", async () => {
+            const linkId = sw.getAttribute("data-link-id");
+            const formData = new FormData();
+            formData.append("link_id", linkId);
+
+            const resp = await fetch(toggleActiveUrl, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken },
+                body: formData,
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                const row = document.getElementById(`link-row-${data.id}`);
+                consecutiveFailures[data.id] = 0;
+
+                if (!data.is_active) {
+                    window.speechSynthesis?.cancel();
+                    if (row) {
+                        row.style.opacity = "0.55";
+                        row.querySelector(".col-status").innerHTML = `<span class="pill pill-blue">PAUSED (OFF)</span>`;
+                        row.querySelector(".col-latency").textContent = "—";
+                    }
+                    window.showSiteNotification?.(`⏸️ Paused monitoring for ${data.branch_name}`, "info");
+                } else {
+                    if (row) {
+                        row.style.opacity = "1";
+                        row.querySelector(".col-status").innerHTML = `<span class="pill pill-green">PROBING...</span>`;
+                    }
+                    window.showSiteNotification?.(`▶️ Resumed monitoring for ${data.branch_name}`, "success");
+                }
+            }
+        });
+    });
+
+    document.querySelectorAll("a.nav-link, a.btn").forEach((link) => {
+        link.addEventListener("click", () => {
+            isNavigating = true;
+            if (activeController) activeController.abort();
+            window.speechSynthesis?.cancel();
+        });
+    });
+
+    async function runLivePoll() {
+        if (isNavigating || isPolling) return;
+        isPolling = true;
+        activeController = new AbortController();
+
+        try {
+            const resp = await fetch(pollUrl, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrfToken },
+                signal: activeController.signal
+            });
+            if (!resp.ok || isNavigating) return;
+            const data = await resp.json();
+
+            let confirmedDownBranches = [];
+
+            data.results.forEach((item) => {
+                const row = document.getElementById(`link-row-${item.id}`);
+                const sw = row?.querySelector(".toggle-link-switch");
+                if (sw && !sw.checked) return;
+
+                if (item.status === "DOWN") {
+                    consecutiveFailures[item.id] = (consecutiveFailures[item.id] || 0) + 1;
+                    if (consecutiveFailures[item.id] >= 2) {
+                        confirmedDownBranches.push(item.branch_name);
+                    }
+                } else {
+                    consecutiveFailures[item.id] = 0;
+                }
+
+                if (feedEl) {
+                    const line = document.createElement("span");
+                    line.className = item.status === "DOWN" ? "diff-rem" : "diff-add";
+                    const passNote = item.status === "DOWN" && consecutiveFailures[item.id] === 1
+                        ? " [VERIFYING RUN 1/2]"
+                        : "";
+                    line.textContent = item.line_text + passNote;
+                    feedEl.appendChild(line);
+                    while (feedEl.children.length > 60) {
+                        feedEl.removeChild(feedEl.firstChild);
+                    }
+                    feedEl.scrollTop = feedEl.scrollHeight;
+                }
+
+                if (row) {
+                    row.querySelector(".col-latency").textContent = `${item.latency_ms} ms`;
+                    const statusCell = row.querySelector(".col-status");
+                    if (item.status === "DOWN") {
+                        statusCell.innerHTML = `<span class="pill pill-red">DOWN (${item.packet_loss_pct}% loss)</span>`;
+                    } else if (item.status === "WARNING") {
+                        statusCell.innerHTML = `<span class="pill pill-blue">WARNING (${item.packet_loss_pct}% loss)</span>`;
+                    } else {
+                        statusCell.innerHTML = `<span class="pill pill-green">ACTIVE</span>`;
+                    }
+                }
+            });
+
+            if (confirmedDownBranches.length > 0 && !isNavigating) {
+                if (typeof window.showSiteNotification === "function") {
+                    window.showSiteNotification(`🚨 Links Down: ${confirmedDownBranches.join(", ")}`, "error");
+                }
+                speakAllDownBranches(confirmedDownBranches);
+            }
+        } catch (err) {
+            if (err.name !== "AbortError") console.error("Poll error:", err);
+        } finally {
+            isPolling = false;
+        }
+    }
+
+    document.getElementById("btn-clear-feed")?.addEventListener("click", () => {
+        if (feedEl) feedEl.innerHTML = "";
+    });
+
+    runLivePoll();
+    setInterval(runLivePoll, 10000);
+});
+</script>
+{% endblock %}

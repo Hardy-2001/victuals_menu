@@ -1,0 +1,180 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ workspace.noc_title }} — Network Automation Platform{% endblock %}</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'corex_netauto/css/dashboard.css' %}">
+</head>
+<body>
+    {% csrf_token %}
+
+    <!-- LEFT WINBOX NAVIGATION SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-logo" style="overflow: hidden;">
+                {% if workspace.logo %}
+                    <img src="{{ workspace.logo.url }}"
+                         alt="{{ workspace.noc_title }}"
+                         style="width: 100%; height: 100%; object-fit: contain; border-radius: 6px;">
+                {% else %}
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="6" rx="1.5"/>
+                        <rect x="2" y="15" width="20" height="6" rx="1.5"/>
+                        <line x1="6" y1="6" x2="6.01" y2="6"/>
+                        <line x1="6" y1="18" x2="6.01" y2="18"/>
+                        <path d="M12 9v6"/>
+                    </svg>
+                {% endif %}
+            </div>
+            <div>
+                <div class="brand-title">COREX <span>NetAuto</span></div>
+                <div class="brand-sub">Network Automation Platform</div>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="{% url 'corex_netauto:dashboard' active_tenant.tenant_slug %}"
+               class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+                <span>🏠 Dashboard</span>
+            </a>
+            <a href="{% url 'corex_netauto:monitor' active_tenant.tenant_slug %}"
+               class="nav-link {% if active_nav == 'monitor' %}active{% endif %}">
+                <span>📡 Network Monitor</span>
+                {% if down_count > 0 %}<span class="pill pill-red">{{ down_count }}</span>{% endif %}
+            </a>
+            <a href="{% url 'corex_netauto:devices' active_tenant.tenant_slug %}"
+               class="nav-link {% if active_nav == 'devices' %}active{% endif %}">
+                <span>🖥️ Device Manager</span>
+            </a>
+            <a href="{% url 'corex_netauto:configuration' active_tenant.tenant_slug %}"
+               class="nav-link {% if active_nav == 'configuration' %}active{% endif %}">
+                <span>⚙️ Configuration</span>
+            </a>
+            <a href="{% url 'corex_netauto:tools' active_tenant.tenant_slug %}"
+               class="nav-link {% if active_nav == 'tools' %}active{% endif %}">
+                <span>🛠️ Automation Tools</span>
+            </a>
+            <a href="{% url 'corex_netauto:audit' active_tenant.tenant_slug %}"
+               class="nav-link {% if active_nav == 'audit' %}active{% endif %}">
+                <span>📋 Audit & Reports</span>
+            </a>
+            <a href="{% url 'corex_netauto:settings' active_tenant.tenant_slug %}"
+               class="nav-link {% if active_nav == 'settings' %}active{% endif %}">
+                <span>🔧 Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="footer-badge">🌐</div>
+            <div>Powered by COREX NetAuto</div>
+            <div class="footer-domain">netauto.corex.ng</div>
+        </div>
+    </aside>
+
+       <!-- MAIN CONTENT SHELL -->
+    <div class="main-wrapper">
+        <!-- TOP SYSTEM STATUS BAR -->
+        <header class="top-status-bar">
+            <div class="status-left">
+                <span class="status-dot"></span>
+                <span class="status-text">System Online</span>
+                <span class="divider">|</span>
+                <span id="live-clock" class="clock-text"></span>
+                <span class="badge-mode">{{ workspace.get_execution_mode_display }}</span>
+            </div>
+                        <div class="status-right">
+                <a href="{% url 'corex_netauto:monitor' active_tenant.tenant_slug %}"
+                   class="icon-btn"
+                   title="View Active Alarms in Network Monitor"
+                   style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">🔔</a>
+                <div class="user-chip">
+                    <span class="avatar">{{ request.user.username|default:"A"|first|upper }}</span>
+                    <span>{{ request.user.username|default:"admin" }}</span>
+                </div>
+                <a href="{% url 'corex_netauto:logout' active_tenant.tenant_slug %}"
+                   class="btn btn-outline btn-sm"
+                   title="Sign Out of NOC"
+                   style="text-decoration: none; font-size: 11.5px; padding: 5px 10px;">
+                    🚪 Sign Out
+                </a>
+            </div>
+
+        </header>
+
+        <!-- SITE NOTIFICATION TOAST STACK (DJANGO MESSAGES + LIVE AJAX ALERTS) -->
+        <div id="site-toast-container" class="toast-container">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="toast toast-{{ message.tags|default:'info' }}">
+                    <span>{{ message }}</span>
+                    <button type="button" class="toast-close" onclick="this.parentElement.remove()">✕</button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <!-- PERSISTENT 4 GRADIENT KPI HEADER CARDS (PICTURE 3) -->
+        <section class="kpi-header-grid">
+            <div class="kpi-grad-card grad-green">
+                <div class="kpi-icon-box icon-green">📟</div>
+                <div>
+                    <div class="kpi-title">Routers Online</div>
+                    <div class="kpi-num">{{ routers_online }} / {{ routers_total }}</div>
+                    <div class="kpi-sub text-green">Core &amp; Edge Gateways</div>
+                </div>
+            </div>
+
+            <div class="kpi-grad-card grad-blue">
+                <div class="kpi-icon-box icon-blue">🔀</div>
+                <div>
+                    <div class="kpi-title">Switches Online</div>
+                    <div class="kpi-num">{{ switches_online }} / {{ switches_total }}</div>
+                    <div class="kpi-sub text-cyan">Access &amp; Distribution</div>
+                </div>
+            </div>
+
+            <a href="{% url 'corex_netauto:monitor' active_tenant.tenant_slug %}"
+               class="kpi-grad-card grad-red"
+               style="text-decoration: none; color: inherit; cursor: pointer;">
+                <div class="kpi-icon-box icon-red">🔔</div>
+                <div>
+                    <div class="kpi-title">Active Alarms</div>
+                    <div class="kpi-num">{{ down_count }}</div>
+                    <div class="kpi-sub {% if down_count > 0 %}text-red{% else %}text-green{% endif %}">
+                        {% if down_count > 0 %}Requires Attention{% else %}All Links Healthy{% endif %}
+                    </div>
+                </div>
+            </a>
+
+            <div class="kpi-grad-card grad-purple">
+                <div class="kpi-icon-box icon-purple">🕒</div>
+                <div>
+                    <div class="kpi-title">Network Uptime</div>
+                    <div class="kpi-num">{{ uptime_percent|default:"100.0" }}%</div>
+                    <div class="kpi-sub text-green">SLA Target Monitored</div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- PAGE-SPECIFIC CONTENT -->
+        <main class="page-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        window.NETAUTO_CONFIG = {
+            executeUrl: "{% url 'corex_netauto:execute_action' active_tenant.tenant_slug %}",
+            linkToggleUrl: "{% url 'corex_netauto:toggle_link' active_tenant.tenant_slug %}",
+            voiceEnabled: {{ workspace.voice_alarm_enabled|yesno:"true,false" }}
+        };
+    </script>
+    <script src="{% static 'corex_netauto/js/dashboard.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start 1-Month Free Trial — {{ workspace.noc_title|default:"COREX NetAuto" }}</title>
+    <link rel="stylesheet" href="{% static 'corex_netauto/css/auth.css' %}?v=2">
+</head>
+<body class="saas-auth-body">
+
+    <!-- TOP SITE HEADER -->
+    <header class="saas-header">
+        <a href="{% url 'corex_netauto:login' slug %}" class="saas-brand">
+            <div class="saas-brand-logo">
+                {% if workspace.logo %}
+                    <img src="{{ workspace.logo.url }}" alt="COREX NetAuto" style="width: 100%; height: 100%; object-fit: contain;">
+                {% else %}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="6" rx="1.5"/>
+                        <rect x="2" y="15" width="20" height="6" rx="1.5"/>
+                        <path d="M12 9v6"/>
+                    </svg>
+                {% endif %}
+            </div>
+            <div class="saas-brand-name">COREX <span>NetAuto</span></div>
+        </a>
+
+        <nav class="saas-nav-actions">
+            <span class="saas-nav-link">Already registered?</span>
+            <a href="{% url 'corex_netauto:login' slug %}" class="saas-nav-btn">Sign In</a>
+        </nav>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="saas-main">
+        <div class="saas-container">
+
+            <!-- LEFT TRIAL & APPROVAL EXPLANATION -->
+            <div class="saas-info-col">
+                <span class="saas-trial-tag">1-Month Free Trial • No Credit Card Required</span>
+                <h1>Evaluate COREX NetAuto with Full Workspace Access</h1>
+                <p>
+                    Create your engineer account to begin your 30-day free trial. To protect network infrastructure
+                    and encrypted device credentials, all new trial registrations are reviewed and activated by our
+                    system administrator before sign-in is enabled.
+                </p>
+                <ul class="saas-checklist">
+                    <li>Full access to Configuration Studio &amp; Bulk Provisioning for 30 days</li>
+                    <li>Netmiko, Paramiko, and RESTCONF YANG automation drivers</li>
+                    <li>Automated pre-change and post-change configuration backups</li>
+                    <li>Instant activation once approved by the COREX Administrator</li>
+                </ul>
+            </div>
+
+            <!-- RIGHT REGISTRATION CARD -->
+            <div class="saas-card">
+                <div class="saas-card-header">
+                    <h2>Start your 1-month free trial</h2>
+                    <p>Submit your details below. Access unlocks once approved by Admin.</p>
+                </div>
+
+                {% if success_msg %}
+                    <div class="saas-alert alert-success">
+                        <strong>Registration Submitted:</strong> {{ success_msg }}
+                    </div>
+                {% endif %}
+
+                {% if error_msg %}
+                    <div class="saas-alert alert-error">
+                        {{ error_msg }}
+                    </div>
+                {% endif %}
+
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="saas-group">
+                        <label for="id_full_name">Full Name *</label>
+                        <div class="saas-input-box">
+                            <input type="text" id="id_full_name" name="full_name" placeholder="e.g. Chinedu Okafor" required>
+                        </div>
+                    </div>
+
+                    <div class="saas-group">
+                        <label for="id_username">Username *</label>
+                        <div class="saas-input-box">
+                            <input type="text" id="id_username" name="username" placeholder="Choose a username" required>
+                        </div>
+                    </div>
+
+                    <div class="saas-group">
+                        <label for="id_email">Work Email *</label>
+                        <div class="saas-input-box">
+                            <input type="email" id="id_email" name="email" placeholder="name@company.com" required>
+                        </div>
+                    </div>
+
+                    <div class="saas-group">
+                        <label for="id_password">Password (Min. 6 Characters) *</label>
+                        <div class="saas-input-box">
+                            <input type="password" id="id_password" name="password" placeholder="Create a password" required>
+                            <button type="button" class="saas-pwd-btn" onclick="togglePwd('id_password', this)">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="saas-group">
+                        <label for="id_confirm_password">Confirm Password *</label>
+                        <div class="saas-input-box">
+                            <input type="password" id="id_confirm_password" name="confirm_password" placeholder="Confirm your password" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="saas-submit">Submit for Admin Approval</button>
+                </form>
+
+                <div class="saas-card-footer">
+                    Already approved? <a href="{% url 'corex_netauto:login' slug %}">Sign in to your account</a>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- BOTTOM CORPORATE FOOTER -->
+    <footer class="saas-footer">
+        <div>&copy; 2026 COREX Ltd. All rights reserved. • Lekki, Lagos</div>
+        <div class="saas-footer-links">
+            <a href="{% url 'corex_netauto:login' slug %}">Sign In</a>
+            <a href="{% url 'corex_netauto:register' slug %}">1-Month Free Trial</a>
+            <a href="/admin/">Admin Portal</a>
+        </div>
+    </footer>
+
+    <script>
+        function togglePwd(inputId, btn) {
+            const el = document.getElementById(inputId);
+            if (el.type === 'password') {
+                el.type = 'text';
+                btn.textContent = 'Hide';
+            } else {
+                el.type = 'password';
+                btn.textContent = 'Show';
+            }
+        }
+    </script>
+</body>
+</html>

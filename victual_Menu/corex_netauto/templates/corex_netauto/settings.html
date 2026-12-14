@@ -1,0 +1,144 @@
+{% extends "corex_netauto/base.html" %}
+
+{% block title %}Settings & Device Vault — {{ workspace.noc_title }}{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <!-- LEFT CARD: REGISTER REAL OR SIMULATED CISCO DEVICE -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">➕ Register Network Device (Encrypted Credential Vault)</span>
+            <a href="{% url 'corex_netauto:devices' active_tenant.tenant_slug %}" class="btn btn-outline btn-sm">
+                ← Back to Device Manager
+            </a>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="form_action" value="add_device">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Device Hostname</label>
+                    <input type="text" name="hostname" placeholder="e.g., Office-Core-Router" required>
+                </div>
+
+                <div class="form-group">
+                    <label>IP Address or Sandbox FQDN</label>
+                    <input type="text" name="ip_address" placeholder="e.g., 192.168.1.1 or https://cisco.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Platform / OS Type</label>
+                    <select name="device_type">
+                        <option value="cisco_xe">Cisco IOS-XE (Catalyst 9000 / 8000v / CSR)</option>
+                        <option value="cisco_ios">Cisco IOS (2960 / 2911 / 4321)</option>
+                        <option value="mikrotik_routeros">MikroTik RouterOS (CCR / RB / CHR)</option>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Device Role</label>
+                    <select name="role">
+                        <option value="ROUTER">Router (Edge / Core)</option>
+                        <option value="SWITCH">Switch (Access / Distribution)</option>
+                        <option value="RADIO">Wireless / Point-to-Point Radio</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Supported Management Protocol</label>
+                    <select name="protocol">
+                        <option value="BOTH">Dual-Stack (SSH CLI + RESTCONF)</option>
+                        <option value="SSH">SSH CLI Only (Netmiko / Paramiko)</option>
+                        <option value="RESTCONF">RESTCONF API Only (HTTPS 443)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>SSH Port</label>
+                    <input type="number" name="ssh_port" value="22" min="1" max="65535" required>
+                </div>
+
+                <div class="form-group">
+                    <label>SSH / RESTCONF Username</label>
+                    <input type="text" name="username" placeholder="e.g., admin or cisco" required>
+                </div>
+
+                <div class="form-group">
+                    <label>SSH / RESTCONF Password (Fernet Encrypted)</label>
+                    <input type="password" name="password" placeholder="Enter device password" required>
+                </div>
+            </div>
+
+            <div style="margin-top: 14px; padding: 10px 12px; background: var(--bg-card-inner); border-radius: 8px; border: 1px solid var(--border-color);">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px;">
+                    <input type="checkbox" name="is_simulated">
+                    <span>
+                        <strong>Mark as Simulated Demo Device</strong>
+                        <small style="display: block; color: var(--text-secondary);">
+                            Leave unchecked to connect to a real live router or switch via SSH / RESTCONF.
+                        </small>
+                    </span>
+                </label>
+            </div>
+
+            <div style="margin-top: 16px; display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">🔐 Encrypt & Save Device</button>
+                <a href="{% url 'corex_netauto:devices' active_tenant.tenant_slug %}" class="btn btn-outline">
+                    Go to Device Manager →
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- RIGHT CARD: WORKSPACE EXECUTION MODE & VOICE ALARM SETTINGS -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">🔧 Workspace & NOC Alert Settings</span>
+            <span class="pill pill-green">{{ active_tenant.organization_name }}</span>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="form_action" value="workspace_prefs">
+
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label>Global Workspace Mode</label>
+                <select name="execution_mode">
+                    <option value="LIVE" {% if workspace.execution_mode == "LIVE" %}selected{% endif %}>
+                        Production Live Mode (Real SSH / RESTCONF)
+                    </option>
+                    <option value="DEMO" {% if workspace.execution_mode == "DEMO" %}selected{% endif %}>
+                        Interview & Public Demo Mode
+                    </option>
+                </select>
+            </div>
+
+            <div style="padding: 10px 12px; background: var(--bg-card-inner); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px;">
+                    <input type="checkbox" name="voice_alarm_enabled" {% if workspace.voice_alarm_enabled %}checked{% endif %}>
+                    <span>
+                        <strong>Enable Spoken Voice Alarms on Link Down</strong>
+                        <small style="display: block; color: var(--text-secondary);">
+                            Speaks branch alerts aloud when monitored links fail 2 consecutive checks.
+                        </small>
+                    </span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Workspace Settings</button>
+        </form>
+
+        <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+                <strong>Security Architecture Note:</strong>
+            </div>
+            <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
+                All device passwords are encrypted at rest using <strong>AES-128 Fernet symmetric encryption</strong> before being written to the database and are only decrypted in memory during active Netmiko/Paramiko/RESTCONF sessions.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

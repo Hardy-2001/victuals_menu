@@ -63,6 +63,8 @@ INSTALLED_APPS = [
     'documentation_hms',
     'farm_project',
     'qr_generator',
+    'corex_netauto',
+
 ]
 
 MIDDLEWARE = [

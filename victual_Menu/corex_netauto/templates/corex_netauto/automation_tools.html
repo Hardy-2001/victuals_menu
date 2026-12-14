@@ -1,0 +1,408 @@
+{% extends "corex_netauto/base.html" %}
+{% load static %}
+
+{% block title %}Automation Tools — {{ workspace.noc_title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'corex_netauto/css/automation_tools.css' %}?v=4">
+
+<!-- TOP BAR: AUTOMATION TOOLS & PROTOCOL SELECTOR -->
+<div class="at-header-bar">
+    <div class="at-title-wrap">
+        <div class="at-title-icon">🛠️</div>
+        <div>
+            <h1>Automation Tools</h1>
+            <p>Execute fleet-wide network automation tasks with one click.</p>
+        </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span style="font-size: 12px; color: var(--text-secondary);">Automation Driver:</span>
+        <select id="protocolEngineSelect">
+            <option value="NETMIKO">Netmiko (Multi-Vendor SSH)</option>
+            <option value="PARAMIKO">Paramiko (Direct SSH)</option>
+            <option value="RESTCONF">RESTCONF (HTTPS / YANG)</option>
+        </select>
+        <a href="{% url 'corex_netauto:audit' active_tenant.tenant_slug %}" class="btn btn-outline">
+            📋 Audit Ledger
+        </a>
+    </div>
+</div>
+
+<!-- 5 CLEAN AUTOMATION CARDS (AUTO VLAN REMOVED; BULK CONFIG OPENS DEDICATED PAGE) -->
+<div class="at-cards-grid">
+
+    <a href="{% url 'corex_netauto:bulk_configuration' active_tenant.tenant_slug %}" class="at-tool-card" id="toolcard-BULK_CONFIG" style="text-decoration: none;">
+        <div class="at-card-top">
+            <div class="at-card-icon ic-blue">📦</div>
+            <div>
+                <div class="at-card-title">Bulk Configuration</div>
+                <div class="at-card-desc">Open the full multi-feature builder (Hostname, VLANs, Trunks, IPs, Routes, NOC) to configure multiple devices at once.</div>
+            </div>
+        </div>
+        <div class="at-card-footer">
+            <span class="btn btn-primary btn-sm">Open Builder ›</span>
+        </div>
+    </a>
+
+    <div class="at-tool-card active" id="toolcard-INTERFACE_BOUNCE" onclick="selectToolTask('INTERFACE_BOUNCE')">
+        <div class="at-card-top">
+            <div class="at-card-icon ic-green">🔄</div>
+            <div>
+                <div class="at-card-title">Interface Bounce</div>
+                <div class="at-card-desc">Bring interfaces down and up remotely with verification.</div>
+            </div>
+        </div>
+        <div class="at-card-footer">
+            <button type="button" class="btn btn-success btn-sm">▶ Run Tool ›</button>
+        </div>
+    </div>
+
+    <div class="at-tool-card" id="toolcard-SCHEDULE_JOBS" onclick="selectToolTask('SCHEDULE_JOBS')">
+        <div class="at-card-top">
+            <div class="at-card-icon ic-amber">⏰</div>
+            <div>
+                <div class="at-card-title">Schedule Jobs</div>
+                <div class="at-card-desc">Schedule recurring automation and backup tasks.</div>
+            </div>
+        </div>
+        <div class="at-card-footer">
+            <button type="button" class="btn btn-sm" style="background: #d97706; color: #fff;">▶ Run Tool ›</button>
+        </div>
+    </div>
+
+    <div class="at-tool-card" id="toolcard-CONFIG_DRIFT" onclick="selectToolTask('CONFIG_DRIFT')">
+        <div class="at-card-top">
+            <div class="at-card-icon ic-cyan">🔍</div>
+            <div>
+                <div class="at-card-title">Config Drift Check</div>
+                <div class="at-card-desc">Detect unauthorized running-config changes via difflib.</div>
+            </div>
+        </div>
+        <div class="at-card-footer">
+            <button type="button" class="btn btn-sm" style="background: #0284c7; color: #fff;">▶ Run Tool ›</button>
+        </div>
+    </div>
+
+    <div class="at-tool-card" id="toolcard-NETWORK_DISCOVERY" onclick="selectToolTask('NETWORK_DISCOVERY')">
+        <div class="at-card-top">
+            <div class="at-card-icon ic-teal">📡</div>
+            <div>
+                <div class="at-card-title">Network Discovery</div>
+                <div class="at-card-desc">Scan and discover active SSH/HTTPS nodes on your subnet.</div>
+            </div>
+        </div>
+        <div class="at-card-footer">
+            <button type="button" class="btn btn-sm" style="background: #0d9488; color: #fff;">▶ Run Tool ›</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- MIDDLE SPLIT: CLEAN SINGLE-TASK EXECUTION + QUICK SCRIPTS -->
+<div class="at-mid-grid">
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">⚡ Execute Automation Task</div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <span class="pill pill-blue">{{ workspace.get_execution_mode_display|truncatechars:22 }}</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllFleetCheckboxes()">Select All</button>
+            </div>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="form-group">
+                <label>Selected Automation Task</label>
+                <select id="taskTypeSelect" onchange="syncTaskParameters()">
+                    <option value="INTERFACE_BOUNCE">Interface Bounce</option>
+                    <option value="SCHEDULE_JOBS">Schedule Jobs</option>
+                    <option value="CONFIG_DRIFT">Config Drift Check</option>
+                    <option value="NETWORK_DISCOVERY">Network Discovery</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="paramGroup-INTERFACE_BOUNCE">
+                <label>Target Interface to Bounce</label>
+                <input type="text" id="bounceInterfaceInput" value="GigabitEthernet0/0/2">
+            </div>
+
+            <div class="form-group" id="paramGroup-SCHEDULE_JOBS" style="display: none;">
+                <label>Recurring Schedule Interval</label>
+                <select id="scheduleIntervalSelect">
+                    <option value="Every 6 Hours">Every 6 Hours</option>
+                    <option value="Daily at 02:00 WAT">Daily at 02:00 WAT</option>
+                    <option value="Weekly (Sunday 00:00)">Weekly (Sunday 00:00)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="paramGroup-CONFIG_DRIFT" style="display: none;">
+                <label>Baseline Snapshot Source</label>
+                <input type="text" value="Latest Saved ConfigBackup Snapshot" readonly>
+            </div>
+
+            <div class="form-group" id="paramGroup-NETWORK_DISCOVERY" style="display: none;">
+                <label>Subnet Prefix (/24 Scan)</label>
+                <input type="text" id="discoverySubnetInput" value="127.0.0" placeholder="e.g. 192.168.10">
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 12px;">
+            <label>Target Fleet Devices (<span id="selectedCountBadge">{{ devices|length }}</span> Selected)</label>
+            <div class="at-device-pills">
+                {% for dev in devices %}
+                    <label class="at-dev-chip">
+                        <input type="checkbox" class="at-dev-cb" value="{{ dev.id }}" checked onchange="updateSelectedDeviceCount()">
+                        <span>{{ dev.hostname }}</span>
+                        <span style="color: var(--accent-cyan); font-size: 10px;">[{% if dev.is_simulated %}SIM{% else %}LIVE{% endif %}]</span>
+                    </label>
+                {% empty %}
+                    <span style="font-size: 12px; color: var(--text-secondary);">No devices registered.</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="at-desc-banner" id="taskDescBanner">
+            ℹ️ <strong>Task Description:</strong> Remotely shut down and re-enable the target interface (shutdown -&gt; no shutdown) and verify post-bounce link state.
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+            <button type="button" class="btn btn-primary" onclick="executeSelectedTool()">
+                🚀 Start Automation ›
+            </button>
+            <button type="button" class="btn btn-outline" onclick="resetConsole()">
+                ↻ Reset
+            </button>
+        </div>
+    </div>
+
+
+        <!-- RIGHT: QUICK AUTOMATION SCRIPTS -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">&lt;/&gt; Quick Automation Scripts</div>
+            <span style="font-size: 11px; color: var(--accent-cyan);">1-Click Fleet Actions</span>
+        </div>
+
+        <div class="at-script-row">
+            <span>▶ Show Interface Status</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="runQuickScript('SCRIPT_SHOW_INTERFACES')">Run</button>
+        </div>
+
+        <div class="at-script-row">
+            <span>▶ Clear Interface Counters</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="runQuickScript('SCRIPT_CLEAR_COUNTERS')">Run</button>
+        </div>
+
+        <div class="at-script-row">
+            <span>▶ Backup Config (All Devices)</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="runQuickScript('SCRIPT_BACKUP_ALL')">Run</button>
+        </div>
+
+        <div class="at-script-row">
+            <span>▶ Check Link &amp; Routing Status</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="runQuickScript('SCRIPT_CHECK_LINK_STATUS')">Run</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- BOTTOM SPLIT: REAL-TIME EXECUTION CONSOLE + AUTOMATION JOB HISTORY -->
+<div class="at-bot-grid">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">📟 Real-Time Execution Console</div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="pill pill-green" id="consoleStatePill">● Ready</span>
+                <button type="button" class="btn btn-danger btn-sm" onclick="resetConsole()">■ Clear</button>
+            </div>
+        </div>
+        <div class="terminal-box" id="realtimeConsoleBox" style="min-height: 185px; max-height: 250px;">[READY] Select an automation tool above, open Bulk Configuration Builder, or click a Quick Script.</div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🕒 Automation Job History</div>
+            <a href="{% url 'corex_netauto:audit' active_tenant.tenant_slug %}" style="font-size: 11.5px; color: var(--accent-cyan); text-decoration: none;">
+                View All →
+            </a>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Task</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="jobHistoryTableBody">
+                {% for job in recent_jobs %}
+                    <tr>
+                        <td style="color: var(--text-muted);">#{{ job.id }}</td>
+                        <td>{{ job.action_title|truncatechars:26 }}</td>
+                        <td>
+                            <span class="pill {% if job.status == 'SUCCESS' %}pill-green{% else %}pill-red{% endif %}">
+                                {{ job.status }}
+                            </span>
+                        </td>
+                        <td style="color: var(--text-secondary);">{{ job.created_at|date:"H:i" }}</td>
+                        <td>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="inspectJobLog(`{{ job.output_log|escapejs }}`)">
+                                View
+                            </button>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr id="emptyJobRow">
+                        <td colspan="5" style="text-align: center; color: var(--text-secondary);">No automation jobs recorded yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const TASK_DESCRIPTIONS = {
+        INTERFACE_BOUNCE: "Remotely shut down and re-enable the target interface (shutdown -> no shutdown) and verify post-bounce link state.",
+        SCHEDULE_JOBS: "Register a recurring maintenance/backup job schedule across selected devices and run an immediate baseline check.",
+        CONFIG_DRIFT: "Compare live running-config on selected devices against their latest saved ConfigBackup snapshot via Python difflib.",
+        NETWORK_DISCOVERY: "Scan your local or branch management subnet for active SSH (22/2222) and HTTPS/RESTCONF (443) endpoints."
+    };
+
+    function getCsrfToken() {
+        const el = document.querySelector('[name=csrfmiddlewaretoken]');
+        return el ? el.value : '';
+    }
+
+    function selectToolTask(taskKey) {
+        document.getElementById('taskTypeSelect').value = taskKey;
+        document.querySelectorAll('.at-tool-card').forEach(c => c.classList.remove('active'));
+        const card = document.getElementById('toolcard-' + taskKey);
+        if (card) card.classList.add('active');
+        syncTaskParameters();
+    }
+
+    function syncTaskParameters() {
+        const taskKey = document.getElementById('taskTypeSelect').value;
+        document.querySelectorAll('[id^="paramGroup-"]').forEach(el => el.style.display = 'none');
+        const activeGroup = document.getElementById('paramGroup-' + taskKey);
+        if (activeGroup) activeGroup.style.display = 'flex';
+        document.getElementById('taskDescBanner').innerHTML = `ℹ️ <strong>Task Description:</strong> ${TASK_DESCRIPTIONS[taskKey] || ''}`;
+    }
+
+    function updateSelectedDeviceCount() {
+        const count = document.querySelectorAll('.at-dev-cb:checked').length;
+        document.getElementById('selectedCountBadge').textContent = count;
+    }
+
+    function toggleAllFleetCheckboxes() {
+        const cbs = document.querySelectorAll('.at-dev-cb');
+        const allChecked = Array.from(cbs).every(cb => cb.checked);
+        cbs.forEach(cb => cb.checked = !allChecked);
+        updateSelectedDeviceCount();
+    }
+
+    function getSelectedIds() {
+        return Array.from(document.querySelectorAll('.at-dev-cb:checked')).map(cb => cb.value).join(',');
+    }
+
+    function resetConsole() {
+        document.getElementById('realtimeConsoleBox').textContent = '[READY] Console cleared. Ready for next automation run.';
+        document.getElementById('consoleStatePill').textContent = '● Ready';
+        document.getElementById('consoleStatePill').className = 'pill pill-green';
+    }
+
+    function inspectJobLog(logText) {
+        document.getElementById('realtimeConsoleBox').textContent = logText || 'No transcript stored for this job.';
+        document.getElementById('consoleStatePill').textContent = '● Viewing History';
+        document.getElementById('consoleStatePill').className = 'pill pill-blue';
+    }
+
+    async function dispatchAutomationJob(taskType) {
+        const ids = getSelectedIds();
+        if (!ids && taskType !== 'NETWORK_DISCOVERY') {
+            alert('Please select at least one target device.');
+            return;
+        }
+
+        if (taskType === 'INTERFACE_BOUNCE') {
+            const iface = document.getElementById('bounceInterfaceInput').value;
+            if (!confirm(`Confirm Interface Bounce on ${iface}? This will briefly interrupt traffic on that port.`)) {
+                return;
+            }
+        }
+
+        const consoleBox = document.getElementById('realtimeConsoleBox');
+        const statePill = document.getElementById('consoleStatePill');
+        const engine = document.getElementById('protocolEngineSelect').value;
+
+        statePill.textContent = '● Running...';
+        statePill.className = 'pill pill-blue';
+        consoleBox.textContent = `[STARTING] Dispatching ${taskType} via ${engine} engine...`;
+
+        const formData = new URLSearchParams();
+        formData.append('task_type', taskType);
+        formData.append('protocol_choice', engine);
+        formData.append('device_ids', ids);
+        formData.append('bounce_interface', document.getElementById('bounceInterfaceInput').value);
+        formData.append('schedule_interval', document.getElementById('scheduleIntervalSelect').value);
+        formData.append('discovery_subnet', document.getElementById('discoverySubnetInput').value);
+
+        try {
+            const res = await fetch("{% url 'corex_netauto:run_automation_tool' active_tenant.tenant_slug %}", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": getCsrfToken(),
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: formData.toString(),
+            });
+            const data = await res.json();
+            consoleBox.textContent = data.console || 'Execution finished.';
+
+            if (data.success) {
+                statePill.textContent = '● Completed ✔';
+                statePill.className = 'pill pill-green';
+            } else {
+                statePill.textContent = '● Warning / Failed';
+                statePill.className = 'pill pill-red';
+            }
+
+            if (data.job) {
+                const emptyRow = document.getElementById('emptyJobRow');
+                if (emptyRow) emptyRow.remove();
+
+                const tbody = document.getElementById('jobHistoryTableBody');
+                const tr = document.createElement('tr');
+                const badgeClass = data.job.status === 'SUCCESS' ? 'pill-green' : 'pill-red';
+                tr.innerHTML = `
+                    <td style="color: var(--text-muted);">#${data.job.id}</td>
+                    <td>${data.job.task.substring(0, 26)}</td>
+                    <td><span class="pill ${badgeClass}">${data.job.status}</span></td>
+                    <td style="color: var(--text-secondary);">${data.job.time}</td>
+                    <td><button type="button" class="btn btn-primary btn-sm">View</button></td>
+                `;
+                tr.querySelector('button').onclick = () => inspectJobLog(data.job.output);
+                tbody.prepend(tr);
+            }
+        } catch (err) {
+            statePill.textContent = '● Error';
+            statePill.className = 'pill pill-red';
+            consoleBox.textContent = `[ERROR] Failed to reach server: ${err}`;
+        }
+    }
+
+    function executeSelectedTool() {
+        dispatchAutomationJob(document.getElementById('taskTypeSelect').value);
+    }
+
+    function runQuickScript(scriptTask) {
+        dispatchAutomationJob(scriptTask);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,181 @@
+/* ==========================================================================
+   COREX NETAUTO — AUTOMATION TOOLS (PICTURE 3 GLOWING 6-CARD DESIGN)
+   ========================================================================== */
+
+.at-header-bar {
+    background: linear-gradient(180deg, #101b33 0%, #0b1324 100%);
+    border: 1px solid #1e2d4a;
+    border-radius: 12px;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.at-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.at-title-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.at-title-wrap h1 {
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+}
+
+.at-title-wrap p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 2px 0 0;
+}
+
+/* 6 TOOL CARDS GRID (3x2 WITH PICTURE 3 COLORED GLOW BORDERS) */
+.at-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.at-tool-card {
+    background: linear-gradient(145deg, #101c36 0%, #0b1222 100%);
+    border: 1px solid #1e2d4a;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: 0.18s ease;
+    cursor: pointer;
+}
+
+.at-tool-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+#toolcard-BULK_CONFIG { border-color: rgba(59, 130, 246, 0.45); }
+#toolcard-INTERFACE_BOUNCE { border-color: rgba(34, 197, 94, 0.42); }
+#toolcard-AUTO_VLAN { border-color: rgba(168, 85, 247, 0.45); }
+#toolcard-SCHEDULE_JOBS { border-color: rgba(245, 158, 11, 0.45); }
+#toolcard-CONFIG_DRIFT { border-color: rgba(6, 182, 212, 0.45); }
+#toolcard-NETWORK_DISCOVERY { border-color: rgba(16, 185, 129, 0.45); }
+
+.at-tool-card.active {
+    border-width: 2px;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+}
+
+.at-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.at-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.ic-blue   { background: rgba(37, 99, 235, 0.22); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+.ic-green  { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+.ic-purple { background: rgba(168, 85, 247, 0.22); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); }
+.ic-amber  { background: rgba(245, 158, 11, 0.22); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+.ic-cyan   { background: rgba(56, 189, 248, 0.22); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
+.ic-teal   { background: rgba(20, 184, 166, 0.22); color: #2dd4bf; border: 1px solid rgba(20, 184, 166, 0.35); }
+
+.at-card-title { font-size: 14px; font-weight: 700; color: #fff; }
+.at-card-desc { font-size: 11.5px; color: var(--text-secondary); margin-top: 3px; line-height: 1.4; }
+.at-card-footer { display: flex; justify-content: flex-end; }
+
+/* MIDDLE & BOTTOM 2-COLUMN GRIDS */
+.at-mid-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+}
+
+.at-bot-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+}
+
+.at-device-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 8px 10px;
+    max-height: 92px;
+    overflow-y: auto;
+}
+
+.at-dev-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.at-desc-banner {
+    background: rgba(37, 99, 235, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 12px 0;
+}
+
+.at-script-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+@media (max-width: 1050px) {
+    .at-cards-grid { grid-template-columns: repeat(2, 1fr); }
+    .at-mid-grid, .at-bot-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+    .at-cards-grid { grid-template-columns: 1fr; }
+}

@@ -162,6 +162,8 @@ class DomainEngine(models.Model):
         ('documentation_hms','LIST_DOCUMENTATION_HMS (Subscription App)'),
         ('farm_project','LIST_FARM_PROJECT (Farm App)'),
         ('qr_generator','LIST_QR_GENERATOR (QR APP)'),
+        ('corex_netauto', '🌐 COREX_NETAUTO (Network Automation App)'),
+
     ]
 
     slug_name = models.CharField(max_length=100, unique=True,

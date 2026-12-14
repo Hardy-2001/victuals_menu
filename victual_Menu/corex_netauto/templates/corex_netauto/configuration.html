@@ -1,0 +1,679 @@
+{% extends "corex_netauto/base.html" %}
+{% load static %}
+
+{% block title %}Configuration Management — {{ workspace.noc_title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'corex_netauto/css/configuration.css' %}">
+
+<div class="cfg-header-bar">
+    <div class="cfg-title-group">
+        <div class="cfg-title-icon">⚙️</div>
+        <div>
+            <h1>Configuration Management</h1>
+            <p>Manage device configurations, provision network resources and track changes.</p>
+        </div>
+    </div>
+
+    <div class="cfg-device-bar">
+        <span style="font-size: 12px; color: var(--text-secondary);">Select Device:</span>
+        <select id="cfgDeviceSelect" onchange="syncDeviceInfo()">
+            {% for dev in devices %}
+                <option value="{{ dev.id }}"
+                        data-hostname="{{ dev.hostname }}"
+                        data-ip="{{ dev.ip_address }}"
+                        data-model="{{ dev.get_device_type_display }}"
+                        data-sim="{{ dev.is_simulated|yesno:'SIMULATED LAB,LIVE DEVICE' }}">
+                    {{ dev.hostname }} ({{ dev.ip_address }})
+                </option>
+            {% empty %}
+                <option value="">No Devices Registered</option>
+            {% endfor %}
+        </select>
+        <span class="pill pill-green">● Connected</span>
+    </div>
+</div>
+
+<div class="cfg-cat-grid">
+    <button type="button" class="cfg-cat-card" id="card-INTERFACE" onclick="selectCategory('INTERFACE')">
+        <div class="cfg-cat-left">
+            <div class="cfg-cat-icon">🔌</div>
+            <div>
+                <div class="cfg-cat-name">Interface Configuration</div>
+                <div class="cfg-cat-desc">Manage interfaces &amp; IPs</div>
+            </div>
+        </div>
+        <span>›</span>
+    </button>
+
+    <button type="button" class="cfg-cat-card active" id="card-VLAN" onclick="selectCategory('VLAN')">
+        <div class="cfg-cat-left">
+            <div class="cfg-cat-icon">🔀</div>
+            <div>
+                <div class="cfg-cat-name">VLAN Management</div>
+                <div class="cfg-cat-desc">Create &amp; assign VLANs</div>
+            </div>
+        </div>
+        <span>›</span>
+    </button>
+
+    <button type="button" class="cfg-cat-card" id="card-ROUTING" onclick="selectCategory('ROUTING')">
+        <div class="cfg-cat-left">
+            <div class="cfg-cat-icon">🧭</div>
+            <div>
+                <div class="cfg-cat-name">Routing Configuration</div>
+                <div class="cfg-cat-desc">Static &amp; dynamic routing</div>
+            </div>
+        </div>
+        <span>›</span>
+    </button>
+
+    <button type="button" class="cfg-cat-card" id="card-ACL" onclick="selectCategory('ACL')">
+        <div class="cfg-cat-left">
+            <div class="cfg-cat-icon">🛡️</div>
+            <div>
+                <div class="cfg-cat-name">ACL &amp; Security</div>
+                <div class="cfg-cat-desc">Access control lists</div>
+            </div>
+        </div>
+        <span>›</span>
+    </button>
+
+    <button type="button" class="cfg-cat-card" id="card-SERVICES" onclick="selectCategory('SERVICES')">
+        <div class="cfg-cat-left">
+            <div class="cfg-cat-icon">🛰️</div>
+            <div>
+                <div class="cfg-cat-name">Network Services</div>
+                <div class="cfg-cat-desc">DHCP, NTP, SNMP, Syslog</div>
+            </div>
+        </div>
+        <span>›</span>
+    </button>
+
+    <button type="button" class="cfg-cat-card" id="card-TEMPLATES" onclick="selectCategory('TEMPLATES')">
+        <div class="cfg-cat-left">
+            <div class="cfg-cat-icon">📄</div>
+            <div>
+                <div class="cfg-cat-name">Configuration Templates</div>
+                <div class="cfg-cat-desc">Use ready templates</div>
+            </div>
+        </div>
+        <span>›</span>
+    </button>
+
+    <button type="button" class="cfg-cat-card" id="card-DIFF" onclick="selectCategory('DIFF')">
+        <div class="cfg-cat-left">
+            <div class="cfg-cat-icon">⚖️</div>
+            <div>
+                <div class="cfg-cat-name">Config Backup &amp; Diff</div>
+                <div class="cfg-cat-desc">Save &amp; compare configs</div>
+            </div>
+        </div>
+        <span>›</span>
+    </button>
+
+    <button type="button" class="cfg-cat-card" id="card-ROLLBACK" onclick="selectCategory('ROLLBACK')">
+        <div class="cfg-cat-left">
+            <div class="cfg-cat-icon">⏪</div>
+            <div>
+                <div class="cfg-cat-name">Rollback &amp; History</div>
+                <div class="cfg-cat-desc">Restore previous config</div>
+            </div>
+        </div>
+        <span>›</span>
+    </button>
+</div>
+
+<div class="cfg-workspace-grid">
+
+    <!-- LEFT COLUMN: ALL 8 CONFIGURATION PANELS -->
+    <div class="card">
+
+        <!-- 1. VLAN MANAGEMENT -->
+        <div id="panel-VLAN" class="cfg-panel">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">🔀 VLAN Management</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);">Create VLANs, assign access ports and configure trunks.</div>
+                </div>
+                <span class="pill pill-blue">802.1Q Provisioning</span>
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="form-group">
+                    <label>VLAN ID *</label>
+                    <input type="number" id="vlan_id" value="20" min="2" max="4094" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>VLAN Name *</label>
+                    <input type="text" id="vlan_name" value="FINANCE" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="vlan_type" onchange="refreshPreview()">
+                        <option value="Data">Data</option>
+                        <option value="Voice">Voice</option>
+                        <option value="Management">Management</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 12px;">
+                <label>Select Ports / Interfaces</label>
+                <div class="cfg-port-box">
+                    <label><input type="checkbox" class="vlan-port-cb" value="GigabitEthernet0/0/1" checked onchange="refreshPreview()"> Gi0/0/1</label>
+                    <label><input type="checkbox" class="vlan-port-cb" value="GigabitEthernet0/0/2" checked onchange="refreshPreview()"> Gi0/0/2</label>
+                    <label><input type="checkbox" class="vlan-port-cb" value="GigabitEthernet0/0/3" onchange="refreshPreview()"> Gi0/0/3</label>
+                    <label><input type="checkbox" class="vlan-port-cb" value="GigabitEthernet0/0/4" onchange="refreshPreview()"> Gi0/0/4</label>
+                    <label><input type="checkbox" class="vlan-port-cb" value="GigabitEthernet0/0/5" onchange="refreshPreview()"> Gi0/0/5</label>
+                </div>
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: repeat(3, 1fr); margin-top: 12px;">
+                <div class="form-group">
+                    <label>Uplink Trunk Port</label>
+                    <input type="text" id="trunk_port" value="GigabitEthernet0/0/0" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Allowed VLANs (Trunk)</label>
+                    <input type="text" id="allowed_vlans" value="1,20,30" oninput="refreshPreview()">
+                </div>
+                <div class="form-group" style="justify-content: flex-end;">
+                    <label style="display: flex; align-items: center; gap: 7px; cursor: pointer; padding-bottom: 9px;">
+                        <input type="checkbox" id="portfast" checked onchange="refreshPreview()"> Enable PortFast
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. INTERFACE CONFIGURATION -->
+        <div id="panel-INTERFACE" class="cfg-panel hidden">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">🔌 Interface Configuration</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);">Configure IP addresses, descriptions and admin state.</div>
+                </div>
+                <span class="pill pill-blue">Layer 3 / Port Control</span>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Interface Name</label>
+                    <input type="text" id="iface_name" value="GigabitEthernet0/0/2" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <input type="text" id="iface_desc" value="BRANCH_WAN_UPLINK" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>IPv4 Address</label>
+                    <input type="text" id="iface_ip" value="172.16.10.1" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Subnet Mask</label>
+                    <input type="text" id="iface_mask" value="255.255.255.252" oninput="refreshPreview()">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 12px;">
+                <label>Administrative State</label>
+                <select id="iface_state" onchange="refreshPreview()">
+                    <option value="up">Enable Interface (no shutdown)</option>
+                    <option value="down">Disable Interface (shutdown — Requires Confirmation)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 3. ROUTING CONFIGURATION -->
+        <div id="panel-ROUTING" class="cfg-panel hidden">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">🧭 Routing Configuration</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);">Deploy static branch routes and OSPF statements.</div>
+                </div>
+                <span class="pill pill-blue">Static &amp; OSPF</span>
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="form-group">
+                    <label>Destination Network</label>
+                    <input type="text" id="dest_network" value="10.50.0.0" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Subnet Mask</label>
+                    <input type="text" id="dest_mask" value="255.255.0.0" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Next-Hop Gateway</label>
+                    <input type="text" id="next_hop" value="10.10.20.254" oninput="refreshPreview()">
+                </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 12px;">
+                <div class="form-group">
+                    <label>OSPF Process ID (Optional)</label>
+                    <input type="text" id="ospf_pid" placeholder="e.g. 10" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>OSPF Network + Wildcard (Area 0)</label>
+                    <input type="text" id="ospf_network" placeholder="e.g. 192.168.10.0 0.0.0.255" oninput="refreshPreview()">
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. ACL & SECURITY -->
+        <div id="panel-ACL" class="cfg-panel hidden">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">🛡️ ACL &amp; Security Policy</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);">Create extended Access Control Lists to restrict subnet traffic.</div>
+                </div>
+                <span class="pill pill-blue">Firewall / ACL</span>
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="form-group">
+                    <label>ACL Policy Name</label>
+                    <input type="text" id="acl_name" value="COREX_GUEST_ISOLATION" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Action</label>
+                    <select id="acl_action" onchange="refreshPreview()">
+                        <option value="deny">deny</option>
+                        <option value="permit">permit</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Protocol</label>
+                    <select id="acl_protocol" onchange="refreshPreview()">
+                        <option value="ip">ip</option>
+                        <option value="tcp">tcp</option>
+                        <option value="udp">udp</option>
+                        <option value="icmp">icmp</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 12px;">
+                <div class="form-group">
+                    <label>Source Network + Wildcard</label>
+                    <input type="text" id="src_ip" value="192.168.20.0 0.0.0.255" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Destination Network + Wildcard</label>
+                    <input type="text" id="dst_ip" value="192.168.10.0 0.0.0.255" oninput="refreshPreview()">
+                </div>
+            </div>
+        </div>
+
+                <!-- 5. NETWORK SERVICES -->
+        <div id="panel-SERVICES" class="cfg-panel hidden">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">🛰️ Network Services (NTP, SNMP, Syslog, DNS)</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);">Standardize telemetry and clock sync across devices.</div>
+                </div>
+                <span class="pill pill-blue">Enterprise NOC</span>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>NTP Time Server</label>
+                    <input type="text" id="ntp_server" value="216.239.35.0" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>SNMP Read-Only Community</label>
+                    <input type="text" id="snmp_community" value="COREX_NOC_MONITOR" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Syslog Collector IP</label>
+                    <input type="text" id="syslog_ip" value="10.10.20.100" oninput="refreshPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Primary DNS Server</label>
+                    <input type="text" id="dns_server" value="8.8.8.8" oninput="refreshPreview()">
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. CONFIGURATION TEMPLATES -->
+        <div id="panel-TEMPLATES" class="cfg-panel hidden">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">📄 Golden Configuration Templates</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);">Load reusable Cisco IOS-XE hardening &amp; baseline templates.</div>
+                </div>
+                <select id="templatePreset" onchange="loadPresetTemplate()" style="font-size: 12px; padding: 6px 10px;">
+                    <option value="HARDENING">Cisco SSHv2 &amp; Security Hardening</option>
+                    <option value="BRANCH_SWITCH">Standard Access Switch Baseline</option>
+                    <option value="QOS_VOICE">Enterprise Voice QoS Policy</option>
+                </select>
+            </div>
+
+            <textarea id="raw_commands" class="cfg-textarea" rows="7" oninput="refreshPreview()">ip ssh version 2
+ip ssh time-out 60
+ip ssh authentication-retries 3
+service password-encryption
+no ip http server
+banner motd ^Authorized COREX NOC Access Only^</textarea>
+        </div>
+
+        <!-- 7. CONFIG BACKUP & DIFF -->
+        <div id="panel-DIFF" class="cfg-panel hidden">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">⚖️ Config Backup &amp; Git-Style Diff</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);">Saved PRE_CHANGE and POST_CHANGE snapshots.</div>
+                </div>
+                <span class="pill pill-blue">{{ backups|length }} Snapshots</span>
+            </div>
+
+            <div style="max-height: 210px; overflow-y: auto;">
+                {% for bk in backups %}
+                    <div class="cfg-snapshot-item">
+                        <div>
+                            <div style="font-size: 12.5px; font-weight: 700; color: #fff;">
+                                {{ bk.device.hostname }}
+                                <span class="pill pill-blue" style="margin-left: 6px;">{{ bk.trigger_type }}</span>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">
+                                {{ bk.created_at|date:"Y-m-d H:i:s" }}
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="loadSnapshotIntoRollback(`{{ bk.config_text|escapejs }}`)">
+                            Load Snapshot →
+                        </button>
+                    </div>
+                {% empty %}
+                    <p style="font-size: 12px; color: var(--text-secondary);">
+                        No snapshots captured yet. Deploy any configuration to record Pre/Post backups automatically.
+                    </p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 8. ROLLBACK & HISTORY -->
+        <div id="panel-ROLLBACK" class="cfg-panel hidden">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">⏪ Rollback &amp; Recovery Editor</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary);">Review or paste a known-good config block to restore device state safely.</div>
+                </div>
+                <span class="pill pill-green">Safe Recovery</span>
+            </div>
+
+            <textarea id="rollback_commands" class="cfg-textarea" rows="7" oninput="refreshPreview()"
+                      placeholder="Select a snapshot from 'Config Backup & Diff' or paste IOS-XE recovery commands here..."></textarea>
+        </div>
+
+        <!-- BOTTOM ACTION BAR -->
+        <div class="cfg-action-bar">
+            <button type="button" class="btn btn-outline" onclick="refreshPreview()">▶ Preview Config</button>
+            <button type="button" class="btn btn-success" onclick="submitConfigJob('VALIDATE')">✓ Validate</button>
+            <button type="button" class="btn btn-primary" onclick="submitConfigJob('DEPLOY')">🚀 Deploy to Device</button>
+            <button type="button" class="btn btn-outline" style="margin-left: auto;" onclick="resetCurrentForm()">↻ Reset</button>
+        </div>
+
+    </div><!-- END LEFT COLUMN -->
+    <!-- RIGHT COLUMN: DEVICE INFO & LIVE CONFIGURATION PREVIEW -->
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+
+        <!-- DEVICE INFORMATION CARD -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">🖥️ Device Information</div>
+                <span class="pill pill-green" id="infoModeBadge">READY</span>
+            </div>
+            <div class="cfg-info-list">
+                <span class="cfg-info-label">Hostname:</span>
+                <span class="cfg-info-val" id="infoHostname">--</span>
+
+                <span class="cfg-info-label">IP Address:</span>
+                <span class="cfg-info-val" id="infoIp" style="font-family: monospace; color: var(--accent-cyan);">--</span>
+
+                <span class="cfg-info-label">Platform / OS:</span>
+                <span class="cfg-info-val" id="infoModel">--</span>
+
+                <span class="cfg-info-label">Total Changes:</span>
+                <span class="cfg-info-val">{{ total_changes }} Logged</span>
+            </div>
+        </div>
+
+        <!-- LIVE CONFIGURATION PREVIEW -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">📟 Configuration Preview</div>
+                <div style="display: flex; gap: 6px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="copyPreview()">Copy</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="downloadPreview()">Download</button>
+                </div>
+            </div>
+            <div class="terminal-box" id="configPreviewBox" style="min-height: 185px; max-height: 230px;"></div>
+        </div>
+
+    </div><!-- END RIGHT COLUMN -->
+
+</div><!-- END WORKSPACE SPLIT -->
+
+<!-- BOTTOM VERIFICATION & GIT-STYLE DIFF ROW -->
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">📡 Deployment &amp; Verification Log</div>
+            <span class="pill pill-blue" id="deployProtoTag">IDLE</span>
+        </div>
+        <div class="terminal-box" id="deployOutputBox" style="min-height: 130px;">Click "Validate" to check CLI safety or "Deploy to Device" to run Backup → Apply → Verify.</div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🔍 Pre/Post Configuration Diff (Python difflib)</div>
+            <span style="font-size: 11px; color: var(--text-muted);">Auto-Audited</span>
+        </div>
+        <div class="terminal-box" id="deployDiffBox" style="min-height: 130px; color: var(--text-secondary);">Before/After diff lines (+ added / - removed) will appear here after deployment.</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let activeCategory = 'VLAN';
+
+    function getCsrfToken() {
+        const el = document.querySelector('[name=csrfmiddlewaretoken]');
+        return el ? el.value : '';
+    }
+
+    function syncDeviceInfo() {
+        const sel = document.getElementById('cfgDeviceSelect');
+        const opt = sel && sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+        document.getElementById('infoHostname').textContent = opt.dataset.hostname || '--';
+        document.getElementById('infoIp').textContent = opt.dataset.ip || '--';
+        document.getElementById('infoModel').textContent = opt.dataset.model || '--';
+        document.getElementById('infoModeBadge').textContent = opt.dataset.sim || 'READY';
+    }
+
+    function selectCategory(cat) {
+        activeCategory = cat;
+        document.querySelectorAll('.cfg-panel').forEach(p => p.classList.add('hidden'));
+        const panel = document.getElementById('panel-' + cat);
+        if (panel) panel.classList.remove('hidden');
+
+        document.querySelectorAll('.cfg-cat-card').forEach(c => c.classList.remove('active'));
+        const card = document.getElementById('card-' + cat);
+        if (card) card.classList.add('active');
+
+        refreshPreview();
+    }
+
+    function collectPayload() {
+        const ports = Array.from(document.querySelectorAll('.vlan-port-cb:checked')).map(cb => cb.value).join(',');
+        const rawCmds = activeCategory === 'ROLLBACK'
+            ? document.getElementById('rollback_commands').value
+            : document.getElementById('raw_commands').value;
+
+        return {
+            category: activeCategory,
+            vlan_id: document.getElementById('vlan_id').value,
+            vlan_name: document.getElementById('vlan_name').value,
+            ports: ports,
+            trunk_port: document.getElementById('trunk_port').value,
+            allowed_vlans: document.getElementById('allowed_vlans').value,
+            portfast: document.getElementById('portfast').checked ? 'true' : 'false',
+            iface_name: document.getElementById('iface_name').value,
+            description: document.getElementById('iface_desc').value,
+            ip_address: document.getElementById('iface_ip').value,
+            subnet_mask: document.getElementById('iface_mask').value,
+            admin_state: document.getElementById('iface_state').value,
+            dest_network: document.getElementById('dest_network').value,
+            dest_mask: document.getElementById('dest_mask').value,
+            next_hop: document.getElementById('next_hop').value,
+            ospf_pid: document.getElementById('ospf_pid').value,
+            ospf_network: document.getElementById('ospf_network').value,
+            acl_name: document.getElementById('acl_name').value,
+            acl_action: document.getElementById('acl_action').value,
+            acl_protocol: document.getElementById('acl_protocol').value,
+            src_ip: document.getElementById('src_ip').value,
+            dst_ip: document.getElementById('dst_ip').value,
+            ntp_server: document.getElementById('ntp_server').value,
+            snmp_community: document.getElementById('snmp_community').value,
+            syslog_ip: document.getElementById('syslog_ip').value,
+            dns_server: document.getElementById('dns_server').value,
+            raw_commands: rawCmds,
+        };
+    }
+
+    function refreshPreview() {
+        const p = collectPayload();
+        const lines = [`!! COREX NetAuto — ${activeCategory} Preview`];
+
+        if (activeCategory === 'VLAN') {
+            lines.push(`vlan ${p.vlan_id}`, ` name ${p.vlan_name.toUpperCase()}`, `exit`, `!`);
+            if (p.ports) {
+                p.ports.split(',').forEach(port => {
+                    lines.push(`interface ${port}`, ` switchport mode access`, ` switchport access vlan ${p.vlan_id}`);
+                    if (p.portfast === 'true') lines.push(` spanning-tree portfast`);
+                    lines.push(`exit`);
+                });
+            }
+            if (p.trunk_port) {
+                lines.push(`!`, `interface ${p.trunk_port}`, ` switchport mode trunk`, ` switchport trunk allowed vlan ${p.allowed_vlans}`, `exit`);
+            }
+        } else if (activeCategory === 'INTERFACE') {
+            lines.push(`interface ${p.iface_name}`, ` description ${p.description}`);
+            if (p.ip_address) lines.push(` ip address ${p.ip_address} ${p.subnet_mask}`);
+            lines.push(p.admin_state === 'up' ? ` no shutdown` : ` shutdown`, `exit`);
+        } else if (activeCategory === 'ROUTING') {
+            lines.push(`ip route ${p.dest_network} ${p.dest_mask} ${p.next_hop}`);
+            if (p.ospf_pid && p.ospf_network) {
+                lines.push(`router ospf ${p.ospf_pid}`, ` network ${p.ospf_network} area 0`, `exit`);
+            }
+        } else if (activeCategory === 'ACL') {
+            lines.push(`ip access-list extended ${p.acl_name.toUpperCase()}`, ` ${p.acl_action} ${p.acl_protocol} ${p.src_ip} ${p.dst_ip}`, ` permit ip any any`, `exit`);
+        } else if (activeCategory === 'SERVICES') {
+            lines.push(`ntp server ${p.ntp_server}`, `snmp-server community ${p.snmp_community} RO`, `logging host ${p.syslog_ip}`, `ip name-server ${p.dns_server}`);
+        } else {
+            lines.push(p.raw_commands || '!! Enter or load configuration commands on the left');
+        }
+
+        document.getElementById('configPreviewBox').textContent = lines.join('\n');
+    }
+
+    function loadPresetTemplate() {
+        const preset = document.getElementById('templatePreset').value;
+        const box = document.getElementById('raw_commands');
+        if (preset === 'HARDENING') {
+            box.value = "ip ssh version 2\nip ssh time-out 60\nip ssh authentication-retries 3\nservice password-encryption\nno ip http server\nbanner motd ^Authorized COREX NOC Access Only^";
+        } else if (preset === 'BRANCH_SWITCH') {
+            box.value = "spanning-tree mode rapid-pvst\nspanning-tree portfast default\nspanning-tree portfast bpduguard default\nerrdisable recovery cause bpduguard";
+        } else if (preset === 'QOS_VOICE') {
+            box.value = "mls qos\nclass-map match-any VOICE\n match dscp ef\npolicy-map COREX_QOS\n class VOICE\n  priority percent 30";
+        }
+        refreshPreview();
+    }
+
+    function loadSnapshotIntoRollback(cfgText) {
+        document.getElementById('rollback_commands').value = cfgText;
+        selectCategory('ROLLBACK');
+    }
+
+    function copyPreview() {
+        navigator.clipboard.writeText(document.getElementById('configPreviewBox').textContent);
+        alert('Configuration preview copied to clipboard.');
+    }
+
+    function downloadPreview() {
+        const content = document.getElementById('configPreviewBox').textContent;
+        const blob = new Blob([content], { type: 'text/plain' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `corex_${activeCategory.toLowerCase()}_config.cfg`;
+        a.click();
+    }
+
+    function resetCurrentForm() {
+        selectCategory(activeCategory);
+        document.getElementById('deployOutputBox').textContent = 'Form reset. Ready for validation or deployment.';
+    }
+
+    async function submitConfigJob(mode) {
+        const deviceId = document.getElementById('cfgDeviceSelect').value;
+        if (!deviceId) {
+            alert('Please select a target device first.');
+            return;
+        }
+
+        if (mode === 'DEPLOY' && activeCategory === 'INTERFACE' && document.getElementById('iface_state').value === 'down') {
+            if (!confirm('Warning: Shutting down an interface can disconnect remote management access. Continue?')) {
+                return;
+            }
+        }
+
+        const outBox = document.getElementById('deployOutputBox');
+        const tag = document.getElementById('deployProtoTag');
+        outBox.textContent = `[${mode}] Executing ${activeCategory} workflow...`;
+        tag.textContent = 'RUNNING';
+
+        const formData = new URLSearchParams();
+        formData.append('device_id', deviceId);
+        formData.append('mode', mode);
+        const payload = collectPayload();
+        for (const [k, v] of Object.entries(payload)) {
+            formData.append(k, v);
+        }
+
+        try {
+            const res = await fetch("{% url 'corex_netauto:deploy_configuration' active_tenant.tenant_slug %}", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": getCsrfToken(),
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: formData.toString(),
+            });
+            const data = await res.json();
+            tag.textContent = data.protocol || mode;
+            outBox.textContent = data.output || 'No output returned.';
+
+            const diffBox = document.getElementById('deployDiffBox');
+            if (data.diff) {
+                diffBox.innerHTML = data.diff.split('\n').map(line => {
+                    const esc = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    if (line.startsWith('+')) return `<span class="diff-add">${esc}</span>`;
+                    if (line.startsWith('-')) return `<span class="diff-rem">${esc}</span>`;
+                    return `<div>${esc}</div>`;
+                }).join('');
+            }
+        } catch (err) {
+            tag.textContent = 'ERROR';
+            outBox.textContent = `Request Error: ${err}`;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        syncDeviceInfo();
+        refreshPreview();
+    });
+</script>
+{% endblock %}

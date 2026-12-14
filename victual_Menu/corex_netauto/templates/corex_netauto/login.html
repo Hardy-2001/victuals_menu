@@ -1,0 +1,125 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — {{ workspace.noc_title|default:"COREX NetAuto" }}</title>
+    <link rel="stylesheet" href="{% static 'corex_netauto/css/auth.css' %}?v=2">
+</head>
+<body class="saas-auth-body">
+
+    <!-- TOP SITE HEADER -->
+    <header class="saas-header">
+        <a href="{% url 'corex_netauto:login' slug %}" class="saas-brand">
+            <div class="saas-brand-logo">
+                {% if workspace.logo %}
+                    <img src="{{ workspace.logo.url }}" alt="COREX NetAuto" style="width: 100%; height: 100%; object-fit: contain;">
+                {% else %}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="6" rx="1.5"/>
+                        <rect x="2" y="15" width="20" height="6" rx="1.5"/>
+                        <path d="M12 9v6"/>
+                    </svg>
+                {% endif %}
+            </div>
+            <div class="saas-brand-name">COREX <span>NetAuto</span></div>
+        </a>
+
+        <nav class="saas-nav-actions">
+            <a href="{% url 'corex_netauto:register' slug %}" class="saas-nav-link">1-Month Free Trial</a>
+            <a href="{% url 'corex_netauto:register' slug %}" class="saas-nav-btn">Create Account</a>
+        </nav>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="saas-main">
+        <div class="saas-container">
+
+            <!-- LEFT PRODUCT OVERVIEW -->
+            <div class="saas-info-col">
+                <span class="saas-trial-tag">1-Month Free Trial Available for New Teams</span>
+                <h1>Network Configuration &amp; Operations Management</h1>
+                <p>
+                    Centralize Cisco IOS-XE and MikroTik RouterOS automation, monitor branch link availability,
+                    and track configuration changes with automated pre/post backups.
+                </p>
+                <ul class="saas-checklist">
+                    <li>Multi-device VLAN, interface, and routing provisioning</li>
+                    <li>Encrypted device credential storage and role-based access</li>
+                    <li>Automated running-config snapshots and line-by-line diffs</li>
+                    <li>Real-time TCP/ICMP branch link monitoring and alerts</li>
+                </ul>
+            </div>
+
+            <!-- RIGHT SIGN-IN CARD -->
+            <div class="saas-card">
+                <div class="saas-card-header">
+                    <h2>Sign in to your workspace</h2>
+                    <p>Enter your approved engineer credentials to continue.</p>
+                </div>
+
+                {% if pending_msg %}
+                    <div class="saas-alert alert-pending">
+                        <strong>Pending Administrator Approval:</strong> {{ pending_msg }}
+                    </div>
+                {% endif %}
+
+                {% if error_msg %}
+                    <div class="saas-alert alert-error">
+                        {{ error_msg }}
+                    </div>
+                {% endif %}
+
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="saas-group">
+                        <label for="id_username">Username</label>
+                        <div class="saas-input-box">
+                            <input type="text" id="id_username" name="username" placeholder="Enter your username" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="saas-group">
+                        <label for="id_password">Password</label>
+                        <div class="saas-input-box">
+                            <input type="password" id="id_password" name="password" placeholder="Enter your password" required>
+                            <button type="button" class="saas-pwd-btn" onclick="togglePwd('id_password', this)">Show</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="saas-submit">Sign In</button>
+                </form>
+
+                <div class="saas-card-footer">
+                    New to COREX NetAuto? <a href="{% url 'corex_netauto:register' slug %}">Start your 1-month free trial</a>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- BOTTOM CORPORATE FOOTER -->
+    <footer class="saas-footer">
+        <div>&copy; 2026 COREX Ltd. All rights reserved. • Lekki, Lagos</div>
+        <div class="saas-footer-links">
+            <a href="{% url 'corex_netauto:login' slug %}">Sign In</a>
+            <a href="{% url 'corex_netauto:register' slug %}">1-Month Free Trial</a>
+            <a href="/admin/">Admin Portal</a>
+        </div>
+    </footer>
+
+    <script>
+        function togglePwd(inputId, btn) {
+            const el = document.getElementById(inputId);
+            if (el.type === 'password') {
+                el.type = 'text';
+                btn.textContent = 'Hide';
+            } else {
+                el.type = 'password';
+                btn.textContent = 'Show';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,416 @@
+{% extends "corex_netauto/base.html" %}
+{% load static %}
+
+{% block title %}Bulk Configuration — {{ workspace.noc_title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'corex_netauto/css/automation_tools.css' %}?v=5">
+
+<style>
+    .bc-card {
+        background: linear-gradient(145deg, #0f1a30 0%, #0a101f 100%);
+        border: 1px solid #1e2d4a;
+        border-radius: 12px;
+        padding: 16px 18px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+    .bc-card:hover { border-color: rgba(56, 189, 248, 0.38); }
+    .bc-section-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #f8fafc;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .bc-badge-opt {
+        font-size: 10.5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.12);
+        color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .bc-deploy-btn {
+        width: 100%;
+        padding: 12px 16px;
+        font-size: 13.5px;
+        font-weight: 700;
+        border-radius: 9px;
+        border: none;
+        cursor: pointer;
+        color: #fff;
+        background: linear-gradient(90deg, #2563eb 0%, #0284c7 100%);
+        box-shadow: 0 4px 16px rgba(37, 99, 235, 0.4);
+        transition: 0.18s ease;
+    }
+    .bc-deploy-btn:hover { transform: translateY(-1px); }
+    .bc-deploy-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+</style>
+
+<!-- TOP HEADER BAR -->
+<div class="at-header-bar">
+    <div class="at-title-wrap">
+        <div class="at-title-icon">📦</div>
+        <div>
+            <h1>Bulk Configuration Studio</h1>
+            <p>Select target devices, fill any optional feature sections, and click Start Automation.</p>
+        </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <select id="bulkProtocolSelect">
+            <option value="NETMIKO">Netmiko (SSH CLI)</option>
+            <option value="PARAMIKO">Paramiko (Direct SSH)</option>
+            <option value="RESTCONF">RESTCONF (YANG API)</option>
+        </select>
+        <a href="{% url 'corex_netauto:tools' active_tenant.tenant_slug %}" class="btn btn-outline">
+            ← Back to Tools
+        </a>
+    </div>
+</div>
+
+<!-- FLEET TARGET DEVICE BAR -->
+<div class="bc-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+        <div class="bc-section-title">🎯 Target Fleet Devices (<span id="bulkSelectedCount">{{ devices|length }}</span> Selected)</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllBulkDevices()">Toggle All</button>
+    </div>
+    <div class="at-device-pills">
+        {% for dev in devices %}
+            <label class="at-dev-chip">
+                <input type="checkbox" class="bulk-dev-cb" value="{{ dev.id }}" checked onchange="updateBulkCount()">
+                <strong>{{ dev.hostname }}</strong>
+                <span style="color: var(--text-muted); font-size: 11px;">({{ dev.ip_address }})</span>
+                <span style="color: var(--accent-cyan); font-size: 10px;">[{% if dev.is_simulated %}SIM{% else %}LIVE{% endif %}]</span>
+            </label>
+        {% empty %}
+            <span style="font-size: 12px; color: var(--text-secondary);">No devices registered. Add devices in Settings first.</span>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- MAIN 2-COLUMN WORKSPACE -->
+<div class="at-mid-grid">
+
+    <!-- LEFT: OPTIONAL FEATURE SECTIONS -->
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+
+        <!-- 1. DEVICE SELECTION & IDENTITY -->
+        <div class="bc-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div class="bc-section-title">🏷️ 1. Device Selection &amp; Identity</div>
+                <span class="bc-badge-opt">Optional</span>
+            </div>
+            <div class="form-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="form-group">
+                    <label>Select Device Profile</label>
+                    <select id="singleDeviceProfileSelect" onchange="applyDeviceDropdownChoice()">
+                        <option value="">-- All Checked Fleet --</option>
+                        {% for dev in devices %}
+                            <option value="{{ dev.id }}" data-hostname="{{ dev.hostname }}">{{ dev.hostname }} ({{ dev.ip_address }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Set New Hostname</label>
+                    <input type="text" id="bulk_hostname" placeholder="e.g. CORE-SW-LEKKI-01" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>IP Domain Name</label>
+                    <input type="text" id="bulk_domain" placeholder="e.g. corex.ng" oninput="refreshBulkPreview()">
+                </div>
+            </div>
+        </div>
+        <!-- 2. VLAN, ACCESS & TRUNK PORTS -->
+        <div class="bc-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div class="bc-section-title">🔀 2. VLAN, Access Port &amp; Trunk Assignment</div>
+                <span class="bc-badge-opt">Optional</span>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>VLAN ID (2–4094)</label>
+                    <input type="number" id="vlan_id" placeholder="e.g. 100" min="2" max="4094" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>VLAN Name</label>
+                    <input type="text" id="vlan_name" placeholder="e.g. ENGINEERING" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Assign Access Interface</label>
+                    <input type="text" id="access_port" placeholder="e.g. GigabitEthernet0/0/1" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Uplink Trunk Interface</label>
+                    <input type="text" id="trunk_port" placeholder="e.g. GigabitEthernet0/0/0" oninput="refreshBulkPreview()">
+                </div>
+            </div>
+            <div class="form-group" style="margin-top: 10px;">
+                <label>Trunk Allowed VLANs</label>
+                <input type="text" id="allowed_vlans" placeholder="e.g. 1,10,20,100" oninput="refreshBulkPreview()">
+            </div>
+        </div>
+
+        <!-- 3. INTERFACE IP, MASK & DESCRIPTION -->
+        <div class="bc-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div class="bc-section-title">🔌 3. Interface IPv4, Subnet Mask &amp; Description</div>
+                <span class="bc-badge-opt">Optional</span>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Interface Name</label>
+                    <input type="text" id="bulk_iface" placeholder="e.g. GigabitEthernet0/0/2" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <input type="text" id="bulk_desc" placeholder="e.g. WAN_UPLINK" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>IPv4 Address</label>
+                    <input type="text" id="bulk_ip" placeholder="e.g. 172.16.30.1" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Subnet Mask</label>
+                    <input type="text" id="bulk_mask" value="255.255.255.0" oninput="refreshBulkPreview()">
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. ROUTING, NOC SERVICES & CUSTOM CLI -->
+        <div class="bc-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div class="bc-section-title">🧭 4. Static Route, NOC Telemetry &amp; Custom CLI</div>
+                <span class="bc-badge-opt">Optional</span>
+            </div>
+            <div class="form-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="form-group">
+                    <label>Destination Network</label>
+                    <input type="text" id="bulk_dest_net" placeholder="e.g. 10.60.0.0" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Route Mask</label>
+                    <input type="text" id="bulk_dest_mask" value="255.255.0.0" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Next-Hop Gateway</label>
+                    <input type="text" id="bulk_next_hop" placeholder="e.g. 10.10.20.254" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>NTP Server</label>
+                    <input type="text" id="bulk_ntp" placeholder="e.g. 216.239.35.0" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>SNMP Community</label>
+                    <input type="text" id="bulk_snmp" placeholder="e.g. COREX_NOC_RO" oninput="refreshBulkPreview()">
+                </div>
+                <div class="form-group">
+                    <label>Syslog Collector IP</label>
+                    <input type="text" id="bulk_syslog" placeholder="e.g. 10.10.20.100" oninput="refreshBulkPreview()">
+                </div>
+            </div>
+            <div class="form-group" style="margin-top: 10px;">
+                <label>Extra Custom CLI Commands</label>
+                <textarea id="custom_commands" rows="2" oninput="refreshBulkPreview()"
+                          placeholder="Optional: Add any extra Cisco IOS-XE or MikroTik commands..."
+                          style="width: 100%; background: var(--bg-terminal); border: 1px solid var(--border-color); color: #38bdf8; font-family: monospace; font-size: 12px; border-radius: 8px; padding: 9px;"></textarea>
+            </div>
+        </div>
+
+    </div><!-- END LEFT COLUMN -->
+
+    <!-- RIGHT COLUMN: LIVE COMPILED PREVIEW & START AUTOMATION BUTTON -->
+    <div style="display: flex; flex-direction: column; gap: 16px; position: sticky; top: 16px;">
+        <div class="bc-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div class="bc-section-title">📟 Live Configuration Preview</div>
+                <button type="button" class="btn btn-outline btn-sm" onclick="clearAllBulkFields()">↻ Clear</button>
+            </div>
+
+            <div class="terminal-box" id="bulkPreviewBox" style="min-height: 250px; max-height: 360px;">!! All fields are optional — fill any feature on the left and click "Start Automation".</div>
+
+            <div id="bulkStatusAlert" style="display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;"></div>
+
+            <div style="margin-top: 14px;">
+                <button type="button" id="startBulkAutoBtn" class="bc-deploy-btn" onclick="runBulkAndReturn()">
+                    🚀 Start Automation
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div><!-- END 2-COLUMN WORKSPACE -->
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+    function getCsrfToken() {
+        const el = document.querySelector('[name=csrfmiddlewaretoken]');
+        return el ? el.value : '';
+    }
+
+    function updateBulkCount() {
+        document.getElementById('bulkSelectedCount').textContent = document.querySelectorAll('.bulk-dev-cb:checked').length;
+    }
+
+    function toggleAllBulkDevices() {
+        const cbs = document.querySelectorAll('.bulk-dev-cb');
+        const allChecked = Array.from(cbs).every(cb => cb.checked);
+        cbs.forEach(cb => cb.checked = !allChecked);
+        updateBulkCount();
+    }
+
+    function applyDeviceDropdownChoice() {
+        const sel = document.getElementById('singleDeviceProfileSelect');
+        const chosenId = sel.value;
+        if (!chosenId) return;
+
+        document.querySelectorAll('.bulk-dev-cb').forEach(cb => {
+            cb.checked = (cb.value === chosenId);
+        });
+        updateBulkCount();
+        refreshBulkPreview();
+    }
+
+    function getBulkPayload() {
+        return {
+            bulk_hostname: document.getElementById('bulk_hostname').value.trim(),
+            bulk_domain: document.getElementById('bulk_domain').value.trim(),
+            vlan_id: document.getElementById('vlan_id').value.trim(),
+            vlan_name: document.getElementById('vlan_name').value.trim(),
+            access_port: document.getElementById('access_port').value.trim(),
+            trunk_port: document.getElementById('trunk_port').value.trim(),
+            allowed_vlans: document.getElementById('allowed_vlans').value.trim(),
+            bulk_iface: document.getElementById('bulk_iface').value.trim(),
+            bulk_desc: document.getElementById('bulk_desc').value.trim(),
+            bulk_ip: document.getElementById('bulk_ip').value.trim(),
+            bulk_mask: document.getElementById('bulk_mask').value.trim(),
+            bulk_dest_net: document.getElementById('bulk_dest_net').value.trim(),
+            bulk_dest_mask: document.getElementById('bulk_dest_mask').value.trim(),
+            bulk_next_hop: document.getElementById('bulk_next_hop').value.trim(),
+            bulk_ntp: document.getElementById('bulk_ntp').value.trim(),
+            bulk_snmp: document.getElementById('bulk_snmp').value.trim(),
+            bulk_syslog: document.getElementById('bulk_syslog').value.trim(),
+            custom_commands: document.getElementById('custom_commands').value.trim(),
+        };
+    }
+
+    function refreshBulkPreview() {
+        const p = getBulkPayload();
+        const lines = [];
+
+        if (p.bulk_hostname) lines.push(`hostname ${p.bulk_hostname}`);
+        if (p.bulk_domain) lines.push(`ip domain-name ${p.bulk_domain}`);
+        if (p.vlan_id) {
+            lines.push(`vlan ${p.vlan_id}`);
+            if (p.vlan_name) lines.push(` name ${p.vlan_name.toUpperCase()}`);
+            lines.push(`exit`);
+        }
+        if (p.access_port && p.vlan_id) {
+            lines.push(`interface ${p.access_port}`, ` switchport mode access`, ` switchport access vlan ${p.vlan_id}`, ` spanning-tree portfast`, `exit`);
+        }
+        if (p.trunk_port) {
+            lines.push(`interface ${p.trunk_port}`, ` switchport mode trunk`);
+            if (p.allowed_vlans) lines.push(` switchport trunk allowed vlan ${p.allowed_vlans}`);
+            else if (p.vlan_id) lines.push(` switchport trunk allowed vlan add ${p.vlan_id}`);
+            lines.push(`exit`);
+        }
+        if (p.bulk_iface && (p.bulk_ip || p.bulk_desc)) {
+            lines.push(`interface ${p.bulk_iface}`);
+            if (p.bulk_desc) lines.push(` description ${p.bulk_desc}`);
+            if (p.bulk_ip) lines.push(` ip address ${p.bulk_ip} ${p.bulk_mask || '255.255.255.0'}`);
+            lines.push(` no shutdown`, `exit`);
+        }
+        if (p.bulk_dest_net && p.bulk_next_hop) {
+            lines.push(`ip route ${p.bulk_dest_net} ${p.bulk_dest_mask || '255.255.0.0'} ${p.bulk_next_hop}`);
+        }
+        if (p.bulk_ntp) lines.push(`ntp server ${p.bulk_ntp}`);
+        if (p.bulk_snmp) lines.push(`snmp-server community ${p.bulk_snmp} RO`);
+        if (p.bulk_syslog) lines.push(`logging host ${p.bulk_syslog}`);
+        if (p.custom_commands) lines.push(p.custom_commands);
+
+        document.getElementById('bulkPreviewBox').textContent = lines.length
+            ? `!! Compiled Configuration (${lines.length} statements)\n` + lines.join('\n')
+            : `!! All fields are optional — fill any feature on the left and click "Start Automation".`;
+        return lines.length;
+    }
+
+    function clearAllBulkFields() {
+        document.querySelectorAll('input[type="text"], input[type="number"], textarea').forEach(el => {
+            if (el.id !== 'bulk_mask' && el.id !== 'bulk_dest_mask') el.value = '';
+        });
+        document.getElementById('singleDeviceProfileSelect').value = '';
+        refreshBulkPreview();
+    }
+
+    async function runBulkAndReturn() {
+        const ids = Array.from(document.querySelectorAll('.bulk-dev-cb:checked')).map(cb => cb.value).join(',');
+        if (!ids) {
+            alert('Please select at least one target device.');
+            return;
+        }
+        if (!refreshBulkPreview()) {
+            alert('Please fill at least one optional configuration feature first.');
+            return;
+        }
+
+        const btn = document.getElementById('startBulkAutoBtn');
+        const alertBox = document.getElementById('bulkStatusAlert');
+        const engine = document.getElementById('bulkProtocolSelect').value;
+
+        btn.disabled = true;
+        btn.textContent = '⏳ Running Automation Across Fleet...';
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'rgba(56, 189, 248, 0.14)';
+        alertBox.style.color = '#38bdf8';
+        alertBox.textContent = `Executing bulk configuration via ${engine}... Please wait.`;
+
+        const formData = new URLSearchParams();
+        formData.append('task_type', 'BULK_CONFIG');
+        formData.append('protocol_choice', engine);
+        formData.append('device_ids', ids);
+
+        const payload = getBulkPayload();
+        for (const [k, v] of Object.entries(payload)) {
+            formData.append(k, v);
+        }
+
+        try {
+            const res = await fetch("{% url 'corex_netauto:run_automation_tool' active_tenant.tenant_slug %}", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": getCsrfToken(),
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: formData.toString(),
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                alertBox.style.background = 'rgba(34, 197, 94, 0.16)';
+                alertBox.style.color = '#4ade80';
+                alertBox.textContent = '✔ Automation completed & verified! Returning to Automation Tools...';
+                setTimeout(() => {
+                    window.location.href = "{% url 'corex_netauto:tools' active_tenant.tenant_slug %}";
+                }, 900);
+            } else {
+                btn.disabled = false;
+                btn.textContent = '🚀 Start Automation';
+                alertBox.style.background = 'rgba(239, 68, 68, 0.16)';
+                alertBox.style.color = '#f87171';
+                alertBox.textContent = data.console || 'Automation reported an error.';
+            }
+        } catch (err) {
+            btn.disabled = false;
+            btn.textContent = '🚀 Start Automation';
+            alertBox.style.background = 'rgba(239, 68, 68, 0.16)';
+            alertBox.style.color = '#f87171';
+            alertBox.textContent = `Request Error: ${err}`;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', refreshBulkPreview);
+</script>
+{% endblock %}

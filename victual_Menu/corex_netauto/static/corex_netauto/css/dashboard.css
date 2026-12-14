@@ -1,0 +1,700 @@
+:root {
+    --bg-main: #060b16;
+    --bg-sidebar: #091020;
+    --bg-card: #0f172a;
+    --bg-card-inner: #152038;
+    --bg-terminal: #040811;
+    --border-color: #1e293b;
+    --accent-blue: #2563eb;
+    --accent-blue-hover: #1d4ed8;
+    --accent-cyan: #38bdf8;
+    --status-green: #22c55e;
+    --status-red: #ef4444;
+    --status-amber: #f59e0b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* ==========================================================================
+   1. LEFT WINBOX SIDEBAR
+   ========================================================================== */
+.sidebar {
+    width: 245px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 14px;
+    flex-shrink: 0;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 8px 18px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 16px;
+}
+
+.brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.brand-title {
+    font-weight: 800;
+    font-size: 16px;
+    color: #fff;
+}
+
+.brand-title span {
+    color: var(--accent-cyan);
+}
+
+.brand-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.nav-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+}
+
+.nav-link {
+    text-decoration: none;
+    color: var(--text-secondary);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: 0.15s ease;
+}
+
+.nav-link:hover {
+    background: var(--bg-card);
+    color: #fff;
+}
+
+.nav-link.active {
+    background: linear-gradient(90deg, #1d4ed8, #2563eb);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.sidebar-footer {
+    margin-top: 20px;
+    padding: 14px 10px;
+    border-top: 1px solid var(--border-color);
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.footer-badge {
+    font-size: 20px;
+    margin-bottom: 4px;
+}
+
+.footer-domain {
+    color: var(--accent-cyan);
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+/* ==========================================================================
+   2. MAIN SHELL & TOP STATUS BAR
+   ========================================================================== */
+.main-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.top-status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 24px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-color);
+    font-size: 12px;
+}
+
+.status-left, .status-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--status-green);
+    box-shadow: 0 0 8px var(--status-green);
+}
+
+.status-text {
+    font-weight: 600;
+    color: var(--status-green);
+}
+
+.divider { color: var(--border-color); }
+.clock-text { color: var(--text-secondary); }
+
+.badge-mode {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: var(--accent-cyan);
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.icon-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: #fff;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.user-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    padding: 4px 10px 4px 5px;
+    border-radius: 999px;
+}
+
+.avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 11px;
+}
+
+/* ==========================================================================
+   3. SITE TOAST NOTIFICATIONS (WHATSAPP-STYLE SLIDE IN / OUT)
+   ========================================================================== */
+.toast-container {
+    position: fixed;
+    top: 16px;
+    right: 18px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 360px;
+    width: calc(100% - 36px);
+    pointer-events: none;
+}
+
+.toast {
+    pointer-events: auto;
+    background: #132238;
+    border-left: 4px solid var(--accent-cyan);
+    border-top: 1px solid var(--border-color);
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    color: #fff;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+    animation: slideInRight 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.toast-success { border-left-color: var(--status-green); }
+.toast-error, .toast-danger { border-left-color: var(--status-red); }
+
+.toast.toast-hiding {
+    animation: slideOutRight 0.35s ease forwards;
+}
+
+.toast-close {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 14px;
+}
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(110%); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideOutRight {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(110%); }
+}
+
+/* ==========================================================================
+   4. PERSISTENT 4 GRADIENT KPI HEADER CARDS (PICTURE 3)
+   ========================================================================== */
+.kpi-header-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 18px 24px 0;
+}
+
+.kpi-grad-card {
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.grad-green { background: linear-gradient(135deg, #0d3328 0%, #0f1f2e 100%); border-color: rgba(34, 197, 94, 0.28); }
+.grad-blue  { background: linear-gradient(135deg, #102a4c 0%, #0f172a 100%); border-color: rgba(56, 189, 248, 0.28); }
+.grad-red   { background: linear-gradient(135deg, #3b1522 0%, #16182c 100%); border-color: rgba(239, 68, 68, 0.32); }
+.grad-purple{ background: linear-gradient(135deg, #281b4b 0%, #12182d 100%); border-color: rgba(168, 85, 247, 0.28); }
+
+.kpi-icon-box {
+    width: 46px;
+    height: 46px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+.icon-green  { background: rgba(34, 197, 94, 0.16); }
+.icon-blue   { background: rgba(56, 189, 248, 0.16); }
+.icon-red    { background: rgba(239, 68, 68, 0.18); }
+.icon-purple { background: rgba(168, 85, 247, 0.18); }
+
+.kpi-title { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+.kpi-num   { font-size: 23px; font-weight: 800; color: #fff; margin: 2px 0; }
+.kpi-sub   { font-size: 11px; font-weight: 600; }
+
+.text-green { color: var(--status-green); }
+.text-red   { color: var(--status-red); }
+.text-cyan  { color: var(--accent-cyan); }
+
+
+/* ==========================================================================
+   5. PAGE CONTENT, CARDS & TABLES
+   ========================================================================== */
+.page-content {
+    padding: 18px 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 16px;
+}
+
+.grid-3 {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 0.85fr;
+    gap: 16px;
+}
+
+.grid-3-equal {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px 18px;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 8px;
+}
+
+.card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+th {
+    text-align: left;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    padding: 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+td {
+    padding: 9px 8px;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+    color: var(--text-primary);
+}
+
+.pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.pill-green { background: rgba(34, 197, 94, 0.15); color: var(--status-green); }
+.pill-red   { background: rgba(239, 68, 68, 0.16); color: var(--status-red); }
+.pill-blue  { background: rgba(37, 99, 235, 0.2); color: #60a5fa; }
+
+/* ==========================================================================
+   6. NETWORK HEALTH TOPOLOGY TREE (PICTURE 2)
+   ========================================================================== */
+.topology-box {
+    background: var(--bg-card-inner);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 18px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.topo-cloud {
+    background: linear-gradient(135deg, #1d4ed8, #0284c7);
+    color: #fff;
+    padding: 6px 18px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.topo-line-v {
+    width: 2px;
+    height: 18px;
+    background: var(--status-green);
+}
+
+.topo-core {
+    background: #0b1528;
+    border: 1px solid var(--accent-cyan);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.topo-branches {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    width: 100%;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 2px solid #26354d;
+}
+
+.topo-node {
+    background: #0b1324;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 6px;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.topo-node.node-down {
+    border-color: var(--status-red);
+    background: rgba(239, 68, 68, 0.1);
+}
+
+/* ==========================================================================
+   7. QUICK ACTION TILES & VOICE ALERT CARD (PICTURE 2)
+   ========================================================================== */
+.quick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.quick-tile {
+    border: none;
+    border-radius: 10px;
+    padding: 14px 8px;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: transform 0.15s ease;
+}
+
+.quick-tile:hover { transform: translateY(-2px); }
+.tile-blue   { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+.tile-green  { background: linear-gradient(135deg, #16a34a, #15803d); }
+.tile-teal   { background: linear-gradient(135deg, #0d9488, #0f766e); }
+.tile-orange { background: linear-gradient(135deg, #ea580c, #c2410c); }
+.tile-cyan   { background: linear-gradient(135deg, #0284c7, #0369a1); }
+.tile-emerald{ background: linear-gradient(135deg, #059669, #047857); }
+
+.voice-alert-card {
+    background: linear-gradient(180deg, #2a121d 0%, #16182c 100%);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.voice-icon {
+    font-size: 28px;
+    color: var(--status-red);
+}
+
+/* ==========================================================================
+   8. BUTTONS, FORMS & TERMINAL / DIFF BOXES
+   ========================================================================== */
+.btn {
+    border: none;
+    border-radius: 7px;
+    padding: 8px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.btn-primary { background: var(--accent-blue); color: #fff; }
+.btn-primary:hover { background: var(--accent-blue-hover); }
+.btn-outline { background: transparent; border: 1px solid var(--border-color); color: #fff; }
+.btn-danger  { background: var(--status-red); color: #fff; }
+.btn-sm      { padding: 5px 9px; font-size: 11px; }
+
+.terminal-box {
+    background: var(--bg-terminal);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 11.5px;
+    color: #38bdf8;
+    max-height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+.diff-add { color: #22c55e; display: block; }
+.diff-rem { color: #ef4444; display: block; }
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.form-group label {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+input, select {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    color: #fff;
+    padding: 9px 11px;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+/* ==========================================================================
+   9. MOBILE RESPONSIVENESS & WHATSAPP-STYLE TOP SLIDE NOTIFICATIONS
+   ========================================================================== */
+@media (max-width: 1024px) {
+    .kpi-header-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-3, .grid-3-equal { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+    body { flex-direction: column; }
+
+    .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        padding: 12px;
+    }
+
+    .nav-menu {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 6px;
+        padding-bottom: 4px;
+    }
+
+    .nav-link { white-space: nowrap; font-size: 12px; padding: 8px 10px; }
+    .sidebar-footer { display: none; }
+
+    .top-status-bar { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+    .kpi-header-grid { padding: 14px 14px 0; gap: 10px; }
+    .page-content { padding: 14px; }
+    .topo-branches { grid-template-columns: repeat(2, 1fr); }
+    .form-grid { grid-template-columns: 1fr; }
+    .card { overflow-x: auto; }
+
+    /* WhatsApp-style top slide-down/up notification banner on mobile */
+    .toast-container {
+        top: 10px;
+        left: 12px;
+        right: 12px;
+        max-width: none;
+        width: auto;
+    }
+
+    .toast {
+        border-left: none;
+        border-top: 3px solid var(--accent-cyan);
+        border-radius: 14px;
+        animation: slideDownMobile 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .toast-success { border-top-color: var(--status-green); }
+    .toast-error, .toast-danger { border-top-color: var(--status-red); }
+
+    .toast.toast-hiding {
+        animation: slideUpMobile 0.35s ease forwards;
+    }
+}
+
+@keyframes slideDownMobile {
+    from { opacity: 0; transform: translateY(-120%); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUpMobile {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-120%); }
+}
+
+/* ==========================================================================
+   🔘 NOC ON/OFF TOGGLE SWITCH (MONITORED LINKS)
+   ========================================================================== */
+.noc-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+}
+
+.noc-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.noc-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #334155;
+    border-radius: 999px;
+    transition: 0.25s;
+}
+
+.noc-slider::before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: 0.25s;
+}
+
+.noc-switch input:checked + .noc-slider {
+    background-color: var(--status-green);
+}
+
+.noc-switch input:checked + .noc-slider::before {
+    transform: translateX(20px);
+}

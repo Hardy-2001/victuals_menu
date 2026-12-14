@@ -1,0 +1,238 @@
+{% extends "corex_netauto/base.html" %}
+{% load static %}
+
+{% block title %}Audit &amp; Compliance Reports — {{ workspace.noc_title }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'corex_netauto/css/audit_reports.css' %}?v=1">
+
+<!-- TOP HEADER BAR -->
+<div class="ar-header-bar">
+    <div class="ar-title-wrap">
+        <div class="ar-title-icon">📋</div>
+        <div>
+            <h1>Audit &amp; Compliance Reports</h1>
+            <p>Full change-management ledger, protocol telemetry breakdown, and running-config snapshot vault.</p>
+        </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'corex_netauto:export_audit_csv' active_tenant.tenant_slug %}" class="btn btn-primary">
+            📥 Export CSV Report
+        </a>
+        <a href="{% url 'corex_netauto:tools' active_tenant.tenant_slug %}" class="btn btn-outline">
+            ← Back to Tools
+        </a>
+    </div>
+</div>
+
+<!-- 4 EXECUTIVE KPI SUMMARY CARDS -->
+<div class="ar-kpi-grid">
+    <div class="ar-kpi-card">
+        <div class="ar-kpi-label">Total Automation Jobs</div>
+        <div class="ar-kpi-value">{{ kpis.total_logs }}</div>
+        <div class="ar-kpi-sub">{{ kpis.success_count }} Succeeded · {{ kpis.failed_count }} Failed</div>
+    </div>
+
+    <div class="ar-kpi-card">
+        <div class="ar-kpi-label">Deployment Success Rate</div>
+        <div class="ar-kpi-value" style="color: #4ade80;">{{ kpis.success_rate }}%</div>
+        <div class="ar-kpi-sub">Pre/Post Verified Execution</div>
+    </div>
+
+    <div class="ar-kpi-card">
+        <div class="ar-kpi-label">Saved Config Snapshots</div>
+        <div class="ar-kpi-value">{{ kpis.total_backups }}</div>
+        <div class="ar-kpi-sub">PRE_CHANGE, POST_CHANGE &amp; Manual</div>
+    </div>
+
+    <div class="ar-kpi-card">
+        <div class="ar-kpi-label">Protocol Usage Breakdown</div>
+        <div class="ar-kpi-value" style="font-size: 16px; margin-top: 10px;">
+            Netmiko: {{ kpis.netmiko_count }} · Paramiko: {{ kpis.paramiko_count }}
+        </div>
+        <div class="ar-kpi-sub">RESTCONF API Calls: {{ kpis.restconf_count }}</div>
+    </div>
+</div>
+
+<!-- LIVE INSPECTOR DRAWER (POPULATED WHEN CLICKING "INSPECT" ON ANY ROW) -->
+<div class="card" id="auditInspectorCard" style="display: none; border-color: var(--accent-cyan);">
+    <div class="card-header">
+        <div class="card-title" id="inspectorTitle">🔍 Audit Record Inspector</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeInspector()">✕ Close</button>
+    </div>
+
+    <div class="ar-inspector-grid">
+        <div>
+            <div style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 6px;">Commands / API Payload Sent:</div>
+            <div class="terminal-box" id="inspectorCommandsBox" style="min-height: 130px; max-height: 220px;"></div>
+        </div>
+        <div>
+            <div style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 6px;">Execution Transcript &amp; Config Diff:</div>
+            <div class="terminal-box" id="inspectorOutputBox" style="min-height: 130px; max-height: 220px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- FILTERABLE AUTOMATION & CHANGE AUDIT LEDGER -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">📜 Change-Management &amp; Automation Audit Ledger</div>
+
+        <form method="get" class="ar-filter-form">
+            <select name="device" style="font-size: 12px; padding: 6px 10px;">
+                <option value="">All Devices</option>
+                {% for dev in devices %}
+                    <option value="{{ dev.id }}" {% if selected_device == dev.id|stringformat:"s" %}selected{% endif %}>
+                        {{ dev.hostname }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <select name="protocol" style="font-size: 12px; padding: 6px 10px;">
+                <option value="">All Protocols</option>
+                <option value="NETMIKO" {% if selected_protocol == "NETMIKO" %}selected{% endif %}>Netmiko SSH</option>
+                <option value="PARAMIKO" {% if selected_protocol == "PARAMIKO" %}selected{% endif %}>Paramiko SSH</option>
+                <option value="RESTCONF" {% if selected_protocol == "RESTCONF" %}selected{% endif %}>RESTCONF API</option>
+                <option value="SIMULATOR" {% if selected_protocol == "SIMULATOR" %}selected{% endif %}>Simulator</option>
+            </select>
+
+            <select name="status" style="font-size: 12px; padding: 6px 10px;">
+                <option value="">All Statuses</option>
+                <option value="SUCCESS" {% if selected_status == "SUCCESS" %}selected{% endif %}>SUCCESS</option>
+                <option value="FAILED" {% if selected_status == "FAILED" %}selected{% endif %}>FAILED</option>
+            </select>
+
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a href="{% url 'corex_netauto:audit' active_tenant.tenant_slug %}" class="btn btn-outline btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Action / Change Title</th>
+                    <th>Target Device</th>
+                    <th>Protocol</th>
+                    <th>User</th>
+                    <th>Status</th>
+                    <th>Inspect</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in audit_logs %}
+                    <tr>
+                        <td style="color: var(--text-muted);">#{{ log.id }}</td>
+                        <td style="color: var(--text-secondary); font-size: 12px;">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+                        <td style="font-weight: 600; color: #fff;">{{ log.action_title }}</td>
+                        <td>
+                            {% if log.device %}
+                                {{ log.device.hostname }} <span style="color: var(--text-muted); font-size: 11px;">({{ log.device.ip_address }})</span>
+                            {% else %}
+                                <span style="color: var(--accent-cyan);">Multi-Device Fleet</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="pill pill-blue">{{ log.protocol_used }}</span></td>
+                        <td style="color: var(--text-secondary);">{{ log.executed_by }}</td>
+                        <td>
+                            <span class="pill {% if log.status == 'SUCCESS' %}pill-green{% else %}pill-red{% endif %}">
+                                {{ log.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    onclick="openLogInspector('#{{ log.id }} — {{ log.action_title|escapejs }}', `{{ log.commands_sent|escapejs }}`, `{{ log.output_log|escapejs }}`, `{{ log.diff_report|escapejs }}`)">
+                                🔍 Inspect
+                            </button>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: var(--text-secondary); padding: 18px;">
+                            No audit records match your current filter.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- SAVED CONFIGURATION SNAPSHOTS VAULT -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">💾 Saved Configuration Backup Snapshots</div>
+        <span class="pill pill-green">{{ backups|length }} Recent Snapshots</span>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Snapshot ID</th>
+                    <th>Device</th>
+                    <th>Trigger Type</th>
+                    <th>Captured At</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bk in backups %}
+                    <tr>
+                        <td style="color: var(--text-muted);">#BK-{{ bk.id }}</td>
+                        <td style="font-weight: 600; color: #fff;">{{ bk.device.hostname }} ({{ bk.device.ip_address }})</td>
+                        <td><span class="pill pill-blue">{{ bk.trigger_type }}</span></td>
+                        <td style="color: var(--text-secondary);">{{ bk.created_at|date:"Y-m-d H:i:s" }}</td>
+                        <td>
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    onclick="openSnapshotInspector('Snapshot #BK-{{ bk.id }} — {{ bk.device.hostname|escapejs }} ({{ bk.trigger_type }})', `{{ bk.config_text|escapejs }}`)">
+                                📄 View Config
+                            </button>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 16px;">
+                            No configuration snapshots saved yet.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openLogInspector(title, commands, output, diff) {
+        const card = document.getElementById('auditInspectorCard');
+        card.style.display = 'block';
+        document.getElementById('inspectorTitle').textContent = '🔍 ' + title;
+        document.getElementById('inspectorCommandsBox').textContent = commands || 'No CLI/API commands recorded.';
+
+        let fullTranscript = output || 'No execution transcript recorded.';
+        if (diff && diff.trim()) {
+            fullTranscript += '\n\n================ CONFIGURATION DIFF (DIFFLIB) ================\n' + diff;
+        }
+        document.getElementById('inspectorOutputBox').textContent = fullTranscript;
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openSnapshotInspector(title, configText) {
+        const card = document.getElementById('auditInspectorCard');
+        card.style.display = 'block';
+        document.getElementById('inspectorTitle').textContent = '💾 ' + title;
+        document.getElementById('inspectorCommandsBox').textContent = 'Captured Running Configuration Snapshot';
+        document.getElementById('inspectorOutputBox').textContent = configText || 'Empty configuration snapshot.';
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeInspector() {
+        document.getElementById('auditInspectorCard').style.display = 'none';
+    }
+</script>
+{% endblock %}
