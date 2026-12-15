@@ -163,6 +163,8 @@ class DomainEngine(models.Model):
         ('farm_project','LIST_FARM_PROJECT (Farm App)'),
         ('qr_generator','LIST_QR_GENERATOR (QR APP)'),
         ('corex_netauto', '🌐 COREX_NETAUTO (Network Automation App)'),
+        ('deblest_telecom', 'LIST_DEBLEST_TELECOM (Telecom & Network App)'),
+
 
     ]
 

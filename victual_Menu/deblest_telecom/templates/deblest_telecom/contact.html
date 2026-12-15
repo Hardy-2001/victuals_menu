@@ -1,0 +1,79 @@
+{% extends 'deblest_telecom/base.html' %}
+{% load static %}
+
+{% block title %}Book Site Survey &amp; Contact | {{ platform_config.business_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_pages.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="deblest-page-banner">
+    <span class="page-banner-tag">Lagos Engineering Desk &amp; Site Assessment</span>
+    <h1>Request a Technical Site Survey or Consultation</h1>
+    <p>Connect directly with Engr. Blessed Oluebube Akudinobi and the Deblest Enterprise engineering team for telecom deployment, enterprise networking, power integration, or mentorship inquiries.</p>
+</section>
+
+<section class="page-content-wrap">
+    <div class="survey-split-layout">
+        <!-- LEFT: LAGOS OFFICE DETAILS -->
+        <div class="spec-card-box">
+            <h3 style="font-size: 20px; margin-bottom: 12px;">Lagos Corporate Headquarters</h3>
+            <p style="margin-bottom: 22px;">
+                Available for site inspections, infrastructure audits, and project deployments across Lagos Island, Lekki, Victoria Island, Ikeja, and nationwide across Nigeria.
+            </p>
+
+            <ul style="list-style: none; font-size: 13.5px; color: var(--text-dark);">
+                <li style="margin-bottom: 14px;"><strong>Office Location:</strong> {{ platform_config.contact_address }}</li>
+                <li style="margin-bottom: 14px;"><strong>Direct Line:</strong> {{ platform_config.contact_phone }}</li>
+                <li style="margin-bottom: 14px;"><strong>WhatsApp Desk:</strong> +{{ platform_config.whatsapp_number }}</li>
+                <li style="margin-bottom: 14px;"><strong>Corporate Email:</strong> {{ platform_config.contact_email }}</li>
+                <li style="margin-bottom: 14px;"><strong>Principal Engineer:</strong> {{ platform_config.founder_name }}</li>
+            </ul>
+        </div>
+
+        <!-- RIGHT: DIRECT WHATSAPP SITE SURVEY BRIEF -->
+        <div class="spec-card-box">
+            <h3 style="font-size: 20px; margin-bottom: 16px;">Send Engineering Brief via WhatsApp</h3>
+
+            <div class="survey-form-group">
+                <label for="deblestInqName">Your Full Name *</label>
+                <input type="text" id="deblestInqName" class="survey-input-field" placeholder="e.g. Engr. Chinedu Okafor / Mr. Adewale">
+            </div>
+
+            <div class="survey-form-group">
+                <label for="deblestInqCompany">Organization / Company Name</label>
+                <input type="text" id="deblestInqCompany" class="survey-input-field" placeholder="e.g. Apex Towers / Lekki Corporate Plaza">
+            </div>
+
+            <div class="survey-form-group">
+                <label for="deblestInqService">Engineering Division Required</label>
+                <select id="deblestInqService" class="survey-input-field">
+                    {% for div in service_divisions %}
+                        <option value="{{ div.name }}">{{ div.name }}</option>
+                    {% empty %}
+                        <option value="Telecommunications Deployment & Integration">Telecommunications Deployment &amp; Integration</option>
+                        <option value="Enterprise Network Infrastructure">Enterprise Network Infrastructure</option>
+                        <option value="Electrical & Telecom Power Systems">Electrical &amp; Telecom Power Systems</option>
+                        <option value="Engineering Mentorship & Training">Engineering Mentorship &amp; Training</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="survey-form-group">
+                <label for="deblestInqLocation">Site Location in Nigeria</label>
+                <input type="text" id="deblestInqLocation" class="survey-input-field" placeholder="e.g. Lekki Phase 1, Lagos / Abuja / Port Harcourt">
+            </div>
+
+            <div class="survey-form-group">
+                <label for="deblestInqScope">Project Scope &amp; Technical Requirements</label>
+                <textarea id="deblestInqScope" rows="4" class="survey-input-field" placeholder="Describe your telecom link, network cabling, server room, inverter/power setup, or mentorship inquiry..."></textarea>
+            </div>
+
+            <button type="button" class="btn-wa-submit" onclick="submitDeblestInquiryForm()">
+                Send Project Brief via WhatsApp &rarr;
+            </button>
+        </div>
+    </div>
+</section>
+{% endblock %}

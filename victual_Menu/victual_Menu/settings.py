@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'farm_project',
     'qr_generator',
     'corex_netauto',
+    'deblest_telecom'
 
 ]
 

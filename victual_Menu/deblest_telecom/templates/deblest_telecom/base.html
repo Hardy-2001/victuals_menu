@@ -1,0 +1,144 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ platform_config.business_name }} | Telecoms, Networking & Power Engineering{% endblock %}</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_base.css' %}?v=3">
+    {% block extra_css %}{% endblock %}
+</head>
+<body data-whatsapp-phone="{{ platform_config.whatsapp_number }}"
+      data-business-name="{{ platform_config.business_name }}">
+
+    <!-- TOP LAGOS TELECOM & NETWORK STATUS BAR -->
+    <div class="top-telecom-bar">
+        <span><span class="pulse-dot"></span> Telecommunications Deployment, Network Integration & Power Engineering • Lagos, Nigeria</span>
+        <span>{{ platform_config.contact_phone }} &bull; {{ platform_config.contact_email }}</span>
+    </div>
+
+    <!-- MAIN ENTERPRISE NAVIGATION -->
+    <header class="deblest-navbar">
+        <a href="{% url 'deblest_index_view' slug=platform_config.slug_name %}" class="deblest-brand">
+            {% if platform_config.logo %}
+                <img src="{{ platform_config.logo.url }}" alt="{{ platform_config.business_name }}">
+            {% else %}
+                <div class="deblest-logo-badge">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+                        <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+                        <circle cx="12" cy="12" r="2"></circle>
+                        <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path>
+                        <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"></path>
+                    </svg>
+                </div>
+            {% endif %}
+            <div class="deblest-brand-text">
+                <strong>{{ platform_config.business_name }}</strong>
+                <small>Telecoms &bull; Networking &bull; Power</small>
+            </div>
+        </a>
+
+        <ul class="deblest-nav-menu" id="deblestNavMenu">
+            <li>
+                <a href="{% url 'deblest_index_view' slug=platform_config.slug_name %}"
+                   class="{% if request.resolver_match.url_name == 'deblest_index_view' %}active{% endif %}">Home</a>
+            </li>
+            <li>
+                <a href="{% url 'deblest_about_view' slug=platform_config.slug_name %}"
+                   class="{% if request.resolver_match.url_name == 'deblest_about_view' %}active{% endif %}">About &amp; Founder</a>
+            </li>
+            <li>
+                <a href="{% url 'deblest_services_view' slug=platform_config.slug_name %}"
+                   class="{% if request.resolver_match.url_name == 'deblest_services_view' %}active{% endif %}">
+                    Engineering Solutions
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </a>
+                <div class="deblest-dropdown">
+                    {% for div in service_divisions %}
+                        <a href="{% url 'deblest_services_view' slug=platform_config.slug_name %}?division={{ div.slug }}">
+                            <span class="deblest-dropdown-dot"></span>
+                            <div>
+                                <strong style="display:block; font-size:13px; color:#ffffff;">{{ div.name }}</strong>
+                                <small style="display:block; font-size:11px; color:#94a3b8;">{{ div.subtitle }}</small>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            </li>
+            <li>
+                <a href="{% url 'deblest_projects_view' slug=platform_config.slug_name %}"
+                   class="{% if request.resolver_match.url_name == 'deblest_projects_view' %}active{% endif %}">Deployments</a>
+            </li>
+            <li>
+                <a href="{% url 'deblest_contact_view' slug=platform_config.slug_name %}" class="btn-consult-nav">
+                    Contact Us
+                </a>
+            </li>
+        </ul>
+
+        <div class="deblest-nav-actions">
+            <button type="button" class="deblest-mobile-toggle" aria-label="Toggle Menu" onclick="toggleDeblestMobileMenu()">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+
+    <!-- FLOATING WHATSAPP ENGINEERING CONSULTATION BUTTON -->
+    <button type="button" class="floating-wa-btn" onclick="openDeblestWhatsApp('Telecom, Network & Power Engineering Consultation')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+        </svg>
+        Consult via WhatsApp
+    </button>
+
+    <!-- CORPORATE ENTERPRISE FOOTER -->
+    <footer class="deblest-footer">
+        <div class="deblest-footer-grid">
+            <div>
+                <h4>{{ platform_config.business_name }}</h4>
+                <p style="font-size: 13px; line-height: 1.75; color: #94a3b8;">
+                    Led by {{ platform_config.founder_name }}, delivering mission-critical telecommunications deployment, enterprise network integration, electrical power engineering, and technical mentorship across Lagos and Nigeria.
+                </p>
+            </div>
+            <div>
+                <h4>Engineering Divisions</h4>
+                <ul>
+                    {% for div in service_divisions %}
+                        <li><a href="{% url 'deblest_services_view' slug=platform_config.slug_name %}?division={{ div.slug }}">{{ div.name }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div>
+                <h4>Lagos Corporate Office</h4>
+                <ul>
+                    <li><strong>Location:</strong> {{ platform_config.contact_address }}</li>
+                    <li><strong>Phone:</strong> {{ platform_config.contact_phone }}</li>
+                    <li><strong>Email:</strong> {{ platform_config.contact_email }}</li>
+                    <li style="margin-top: 12px;">
+                        <a href="{% url 'deblest_admin_login_view' slug=platform_config.slug_name %}" style="color: var(--cyan-glow); font-weight: 700;">
+                            Portal Admin Login &rarr;
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="deblest-footer-bottom">
+            &copy; {% now "Y" %} {{ platform_config.business_name }}. Engineered in Lagos, Nigeria &bull; Powered by Corex Infrastructure.
+        </div>
+    </footer>
+
+    <script src="{% static 'deblest_telecom/js/deblest_base.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,169 @@
+{% extends 'deblest_telecom/base.html' %}
+{% load static %}
+
+{% block title %}{{ platform_config.business_name }} | Telecommunications, Networking & Electrical Engineering in Lagos{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_index.css' %}?v=3">
+{% endblock %}
+
+
+{% block content %}
+<!-- 📡 ENTERPRISE TELECOM & INFRASTRUCTURE HERO -->
+<section class="deblest-hero">
+    {% if platform_config.hero_banner_image %}
+        <img src="{{ platform_config.hero_banner_image.url }}" alt="{{ platform_config.business_name }}" class="deblest-hero-bg">
+    {% endif %}
+
+    <div class="deblest-hero-grid">
+        <div>
+            <span class="hero-kicker-badge">{{ platform_config.hero_badge }}</span>
+            <h1>{{ platform_config.hero_title }}</h1>
+            <p>{{ platform_config.hero_subtitle }}</p>
+
+            <div class="hero-btn-cluster">
+                <a href="{% url 'deblest_services_view' slug=platform_config.slug_name %}" class="btn-electric-primary">
+                    Explore Engineering Solutions &rarr;
+                </a>
+                <a href="{% url 'deblest_about_view' slug=platform_config.slug_name %}" class="btn-slate-outline">
+                    Meet Engr. Blessed Akudinobi
+                </a>
+            </div>
+        </div>
+
+        <div class="hero-telemetry-card">
+            <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--cyan-glow); font-weight: 800;">
+                Integrated Engineering Standards
+            </span>
+            <h3 style="font-size: 20px; margin: 10px 0 8px; color: #ffffff;">Telecoms, Enterprise Networks &amp; Clean Power</h3>
+            <p style="font-size: 13px; color: #94a3b8; margin-bottom: 0;">
+                From RF tower integration and fiber optic backhaul to structured LAN/WAN architecture and industrial backup power across Lagos and Nigeria.
+            </p>
+
+            <div class="telemetry-metrics-row">
+                <div class="telemetry-stat">
+                    <strong>{{ platform_config.stat_deployments }}</strong>
+                    <span>Sites Deployed</span>
+                </div>
+                <div class="telemetry-stat">
+                    <strong>{{ platform_config.stat_uptime }}</strong>
+                    <span>Uptime Design</span>
+                </div>
+                <div class="telemetry-stat">
+                    <strong>{{ platform_config.stat_mentees }}</strong>
+                    <span>Engineers Mentored</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ⚡ CALLIT-INSPIRED ALTERNATING ENGINEERING DIVISIONS -->
+<section class="deblest-section">
+    <div class="section-intro-head">
+        <span class="section-tag-line">Core Engineering Capabilities</span>
+        <h2>End-to-End Telecommunications, Network &amp; Power Integration</h2>
+        <p>We combine electrical engineering precision with deep telecommunications and enterprise networking expertise to build resilient infrastructure across Nigeria.</p>
+    </div>
+
+    {% for div in service_divisions %}
+        <div class="alternating-pillar-row {% if forloop.counter|divisibleby:2 %}reverse-row{% endif %}">
+            <div class="pillar-media-box">
+                {% if div.division_image %}
+                    <img src="{{ div.division_image.url }}" alt="{{ div.name }}">
+                {% else %}
+                    <div class="pillar-fallback-graphic">
+                        {% if div.slug == 'telecom-deployment' %}
+                            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+                        {% elif div.slug == 'enterprise-networking' %}
+                            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                        {% elif div.slug == 'electrical-power-systems' %}
+                            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        {% else %}
+                            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        {% endif %}
+                        <div style="font-size: 13px; font-weight: 700; color: #e2e8f0;">{{ div.subtitle }}</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="pillar-text-box">
+                <span class="section-tag-line">0{{ forloop.counter }} &bull; Engineering Division</span>
+                <h3>{{ div.name }}</h3>
+                <p>{{ div.description }}</p>
+                <div class="deliverables-pill">{{ div.key_deliverables }}</div>
+                <a href="{% url 'deblest_services_view' slug=platform_config.slug_name %}?division={{ div.slug }}" class="btn-electric-primary">
+                    View Technical Scope &rarr;
+                </a>
+            </div>
+        </div>
+    {% endfor %}
+</section>
+
+<!-- 🎓 EXECUTIVE FOUNDER & MENTOR SPOTLIGHT -->
+<section class="deblest-section">
+    <div class="founder-spotlight-banner">
+        <div class="founder-portrait-frame">
+            {% if platform_config.founder_photo %}
+                <img src="{{ platform_config.founder_photo.url }}" alt="{{ platform_config.founder_name }}">
+            {% else %}
+                <div style="text-align: center; padding: 36px; color: #94a3b8;">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 12px;">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <strong style="display: block; color: #ffffff; font-size: 15px;">{{ platform_config.founder_name }}</strong>
+                    <small>{{ platform_config.founder_education }}</small>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="founder-details-content">
+            <span class="founder-cred-badge">{{ platform_config.founder_education }}</span>
+            <h2>{{ platform_config.founder_name }}</h2>
+            <div class="founder-role-line">{{ platform_config.founder_title }}</div>
+            <p>{{ platform_config.founder_bio }}</p>
+            <div class="hero-btn-cluster">
+                <a href="{% url 'deblest_about_view' slug=platform_config.slug_name %}" class="btn-electric-primary">
+                    Full Engineering &amp; Mentorship Profile
+                </a>
+                <button type="button" class="btn-slate-outline" onclick="openDeblestWhatsApp('Direct Engineering Consultation with Engr. Blessed Akudinobi')">
+                    Connect on WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 🏗️ FEATURED FIELD DEPLOYMENTS -->
+<section class="deblest-section">
+    <div class="section-intro-head">
+        <span class="section-tag-line">Field Execution Track Record</span>
+        <h2>Recent Telecommunications, Network &amp; Power Deployments</h2>
+        <p>Selected infrastructure installations, rack integrations, and power commissioning projects delivered across Lagos and Nigeria.</p>
+    </div>
+
+    <div class="projects-showcase-grid">
+        {% for proj in featured_projects %}
+            <article class="project-deploy-card">
+                <div class="project-deploy-img">
+                    <span class="project-loc-pill">{{ proj.location }} &bull; {{ proj.completed_date }}</span>
+                    {% if proj.project_image %}
+                        <img src="{{ proj.project_image.url }}" alt="{{ proj.project_title }}">
+                    {% endif %}
+                </div>
+                <div class="project-deploy-body">
+                    <span class="project-div-tag">{{ proj.division.name|default:proj.client_sector }}</span>
+                    <h3>{{ proj.project_title }}</h3>
+                    <p>{{ proj.summary|truncatewords:22 }}</p>
+                </div>
+            </article>
+        {% empty %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 48px 20px; background: var(--white-card); border-radius: 16px; border: 1px dashed var(--border-light);">
+                <h3 style="font-size: 16px; margin-bottom: 6px; color: var(--navy-deep);">Field Deployment Gallery Ready</h3>
+                <p style="font-size: 13px; color: var(--text-muted);">Log into the Portal Admin Dashboard to upload telecom tower integrations, server rack setups, and electrical installations.</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

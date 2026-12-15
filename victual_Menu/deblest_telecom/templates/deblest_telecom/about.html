@@ -1,0 +1,98 @@
+{% extends 'deblest_telecom/base.html' %}
+{% load static %}
+
+{% block title %}About {{ platform_config.business_name }} &amp; {{ platform_config.founder_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_index.css' %}">
+<link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_pages.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="deblest-page-banner">
+    <span class="page-banner-tag">Corporate Profile &amp; Engineering Leadership</span>
+    <h1>{{ platform_config.about_headline }}</h1>
+    <p>Headquartered in Lagos, Nigeria, bridging electrical engineering, telecommunications deployment, enterprise network integration, and human capacity development.</p>
+</section>
+
+<section class="page-content-wrap">
+    <!-- EXECUTIVE FOUNDER BIOGRAPHY CARD -->
+    <div class="founder-spotlight-banner" style="margin-bottom: 56px;">
+        <div class="founder-portrait-frame">
+            {% if platform_config.founder_photo %}
+                <img src="{{ platform_config.founder_photo.url }}" alt="{{ platform_config.founder_name }}">
+            {% else %}
+                <div style="text-align: center; padding: 36px; color: #94a3b8;">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6" style="margin-bottom: 12px;">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <strong style="display: block; color: #ffffff; font-size: 16px;">{{ platform_config.founder_name }}</strong>
+                    <small>{{ platform_config.founder_education }}</small>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="founder-details-content">
+            <span class="founder-cred-badge">Founder &amp; Principal Engineer</span>
+            <h2>{{ platform_config.founder_name }}</h2>
+            <div class="founder-role-line">{{ platform_config.founder_education }} &bull; Seasoned Telecommunications Engineer</div>
+            <p>{{ platform_config.founder_bio }}</p>
+            <button type="button" class="btn-electric-primary"
+                    onclick="openDeblestWhatsApp('Engineering & Mentorship Inquiry for Engr. Blessed Oluebube Akudinobi')">
+                Schedule Consultation with Engr. Blessed &rarr;
+            </button>
+        </div>
+    </div>
+
+    <!-- CORPORATE INFRASTRUCTURE & FIELD OPERATIONS SECTION -->
+    <div class="alternating-pillar-row" style="margin-bottom: 56px;">
+        <div class="pillar-media-box">
+            {% if platform_config.about_banner_image %}
+                <img src="{{ platform_config.about_banner_image.url }}" alt="{{ platform_config.business_name }} Infrastructure">
+            {% else %}
+                <div class="pillar-fallback-graphic">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                    <div style="font-size: 13px; font-weight: 700;">Lagos Operations &amp; Deployment Hub</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="pillar-text-box">
+            <span class="section-tag-line">Corporate Overview &bull; Lagos, Nigeria</span>
+            <h3>Engineering Reliable Telecommunications &amp; Network Systems</h3>
+            <p>{{ platform_config.about_story }}</p>
+            <div class="deliverables-pill">Telecom Site Integration &bull; Structured Cabling &bull; Clean Power Systems</div>
+            <a href="{% url 'deblest_services_view' slug=platform_config.slug_name %}" class="btn-electric-primary">
+                Explore Our Engineering Divisions &rarr;
+            </a>
+        </div>
+    </div>
+
+    <!-- 3 CORE ENGINEERING & MENTORSHIP PILLARS -->
+    <div class="section-intro-head">
+        <span class="section-tag-line">Why Organizations Trust Deblest Enterprise</span>
+        <h2>Depth of Specialization &amp; Horizontal Systems Mastery</h2>
+    </div>
+
+    <div class="pillars-three-grid">
+        <div class="spec-card-box">
+            <div class="spec-card-num">01</div>
+            <h3>Electrical &amp; Electronic Foundation</h3>
+            <p>Grounded in formal Electrical and Electronic Engineering principles, ensuring every telecom tower, server room, and network rack is backed by clean power distribution, surge protection, and proper earthing.</p>
+        </div>
+
+        <div class="spec-card-box">
+            <div class="spec-card-num">02</div>
+            <h3>Telecom &amp; Network Integration</h3>
+            <p>Horizontal command across microwave radio links, fiber optic splicing, enterprise LAN/WAN switching, structured cabling, commercial WiFi, and firewall security across Lagos and Nigeria.</p>
+        </div>
+
+        <div class="spec-card-box">
+            <div class="spec-card-num">03</div>
+            <h3>Mentorship &amp; Human Development</h3>
+            <p>Committed to developing people alongside infrastructure—mentoring young Nigerian engineers with practical field troubleshooting, project discipline, and career leadership.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

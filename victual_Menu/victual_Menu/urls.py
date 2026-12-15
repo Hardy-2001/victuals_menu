@@ -38,8 +38,7 @@ urlpatterns = [
     path('farm_project/', include('farm_project.urls')),
     path('qr_generator/', include('qr_generator.urls')),
     path('corex_netauto/', include('corex_netauto.urls')),
-
-
+    path('deblest_telecom/', include('deblest_telecom.urls')),
 
     # 🛡️ CATCH-ALL FALLBACK: Catches any wrong path even when DEBUG = True!
     re_path(r'^.*$', lambda request: render(request, '404.html', status=404)),

@@ -1,0 +1,184 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engineering Portal | {{ platform_config.business_name }}</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_admin.css' %}">
+</head>
+<body>
+
+    <header class="portal-topbar">
+        <div class="portal-topbar-title">
+            <strong>{{ platform_config.business_name }}</strong>
+            <small>Telecom, Network &amp; Power Control Center</small>
+        </div>
+        <div class="portal-topbar-btns">
+            <a href="{% url 'deblest_index_view' slug=platform_config.slug_name %}" target="_blank" class="btn-portal-ghost">View Live Site</a>
+            <a href="{% url 'deblest_admin_logout_view' slug=platform_config.slug_name %}" class="btn-portal-danger">Logout</a>
+        </div>
+    </header>
+
+    <main class="portal-container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="portal-alert {% if message.tags == 'error' %}portal-alert-error{% else %}portal-alert-success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="portal-workspace-grid">
+            <!-- LEFT COLUMN: ADD & REMOVE ENGINEERING DIVISIONS -->
+            <div>
+                <section class="portal-card">
+                    <h2>Add Engineering Division</h2>
+                    <p class="portal-card-sub">Create a new service pillar (Telecoms, Networking, Electrical Power, or Training).</p>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_division">
+
+                        <div class="portal-field">
+                            <label>Division Name *</label>
+                            <input type="text" name="name" class="portal-control" placeholder="e.g. Fiber Optic Backbone Integration" required>
+                        </div>
+
+                        <div class="portal-field">
+                            <label>Dropdown Subtitle</label>
+                            <input type="text" name="subtitle" class="portal-control" placeholder="e.g. Splicing, OTDR Testing & Commissioning">
+                        </div>
+
+                        <div class="portal-field">
+                            <label>Key Technical Deliverables</label>
+                            <input type="text" name="key_deliverables" class="portal-control" placeholder="e.g. Site Survey • Installation • Commissioning">
+                        </div>
+
+                        <div class="portal-field">
+                            <label>Division Banner Photo (Optional)</label>
+                            <input type="file" name="division_image" accept="image/*" class="portal-control">
+                        </div>
+
+                        <div class="portal-field">
+                            <label>Technical Scope Description *</label>
+                            <textarea name="description" rows="3" class="portal-control" placeholder="Describe the engineering scope and standards..." required></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-portal-submit">+ Add Engineering Division</button>
+                    </form>
+                </section>
+
+                <section class="portal-card">
+                    <h2>Active Engineering Divisions ({{ service_divisions.count }})</h2>
+                    <p class="portal-card-sub">Removing a division updates your navigation dropdown and services page automatically.</p>
+
+                    {% for div in service_divisions %}
+                        <div class="division-item-row">
+                            <div>
+                                <strong>{{ div.name }}</strong>
+                                <small>{{ div.subtitle }} &bull; {{ div.projects.count }} project(s)</small>
+                            </div>
+                            <form method="POST" onsubmit="return confirm('Remove {{ div.name|escapejs }} from the website?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_division">
+                                <input type="hidden" name="division_id" value="{{ div.id }}">
+                                <button type="submit" class="btn-remove-div">Remove</button>
+                            </form>
+                        </div>
+                    {% empty %}
+                        <p style="font-size: 13px; color: var(--text-muted);">No service divisions listed yet.</p>
+                    {% endfor %}
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: PUBLISH DEPLOYED PROJECTS & PORTFOLIO -->
+            <div>
+                <section class="portal-card">
+                    <h2>Publish Field Deployment Project</h2>
+                    <p class="portal-card-sub">Upload completed telecom sites, network racks, or electrical power installations.</p>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_project">
+
+                        <div class="portal-field">
+                            <label>Project Title *</label>
+                            <input type="text" name="project_title" class="portal-control" placeholder="e.g. Enterprise Server Rack & Fiber Integration" required>
+                        </div>
+
+                        <div class="portal-row-2">
+                            <div class="portal-field">
+                                <label>Engineering Division *</label>
+                                <select name="division_id" class="portal-control" required>
+                                    <option value="">-- Select Division --</option>
+                                    {% for div in service_divisions %}
+                                        <option value="{{ div.id }}">{{ div.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="portal-field">
+                                <label>Site Location in Nigeria *</label>
+                                <input type="text" name="location" class="portal-control" placeholder="e.g. Lekki Phase 1, Lagos" required>
+                            </div>
+                        </div>
+
+                        <div class="portal-row-2">
+                            <div class="portal-field">
+                                <label>Client Sector</label>
+                                <input type="text" name="client_sector" class="portal-control" placeholder="e.g. Telecommunications / Banking">
+                            </div>
+
+                            <div class="portal-field">
+                                <label>Completion Year / Status</label>
+                                <input type="text" name="completed_date" class="portal-control" value="2026">
+                            </div>
+                        </div>
+
+                        <div class="portal-field">
+                            <label>Site / Equipment Photo *</label>
+                            <input type="file" name="project_image" accept="image/*" class="portal-control" required>
+                        </div>
+
+                        <div class="portal-field">
+                            <label>Technical Scope &amp; Outcome *</label>
+                            <textarea name="summary" rows="3" class="portal-control" placeholder="Describe the installation, hardware integrated, and reliability achieved..." required></textarea>
+                        </div>
+
+                        <label class="portal-check-label">
+                            <input type="checkbox" name="is_featured" checked>
+                            Feature this deployment on the Home Page
+                        </label>
+
+                        <button type="submit" class="btn-portal-submit">+ Publish Project to Portfolio</button>
+                    </form>
+                </section>
+
+                <section class="portal-card">
+                    <h2>Published Field Deployments ({{ all_projects.count }})</h2>
+                    <p class="portal-card-sub">Recent projects currently displayed on your corporate website.</p>
+
+                    {% for proj in all_projects|slice:":8" %}
+                        <div class="deployed-item-row">
+                            {% if proj.project_image %}
+                                <img src="{{ proj.project_image.url }}" alt="{{ proj.project_title }}">
+                            {% endif %}
+                            <div style="flex: 1;">
+                                <strong style="font-size: 14px; display: block; color: var(--navy-deep);">{{ proj.project_title }}</strong>
+                                <small style="font-size: 11.5px; color: var(--text-muted);">
+                                    {{ proj.division.name|default:proj.client_sector }} &bull; {{ proj.location }} ({{ proj.completed_date }})
+                                </small>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p style="font-size: 13px; color: var(--text-muted);">No field projects uploaded yet.</p>
+                    {% endfor %}
+                </section>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

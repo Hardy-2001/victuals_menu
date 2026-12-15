@@ -1,0 +1,431 @@
+/* =========================================================================
+   📡 TELECOM & INFRASTRUCTURE HERO BANNER (FULL ORIGINAL IMAGE CLARITY)
+   ========================================================================= */
+.deblest-hero {
+    position: relative;
+    background: #091326;
+    color: #ffffff;
+    padding: 92px 5% 84px;
+    overflow: hidden;
+}
+
+.deblest-hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 1;
+    filter: none;
+    z-index: 0;
+}
+
+.deblest-hero-grid {
+    position: relative;
+    z-index: 2;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 48px;
+    align-items: center;
+}
+
+.hero-kicker-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(7, 13, 25, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--cyan-glow);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 50px;
+    margin-bottom: 20px;
+    letter-spacing: 0.4px;
+}
+
+.deblest-hero-grid h1 {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 18px;
+    letter-spacing: -0.5px;
+    text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+}
+
+.deblest-hero-grid p {
+    font-size: 15.5px;
+    color: #f1f5f9;
+    margin-bottom: 30px;
+    max-width: 600px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+.hero-btn-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.btn-electric-primary {
+    background: var(--electric-blue);
+    color: #ffffff;
+    padding: 14px 26px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    transition: background 0.2s, transform 0.2s;
+}
+
+.btn-electric-primary:hover {
+    background: #0369a1;
+    transform: translateY(-2px);
+}
+
+.btn-slate-outline {
+    background: rgba(7, 13, 25, 0.72);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 14px 24px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.2s;
+}
+
+.btn-slate-outline:hover {
+    background: rgba(7, 13, 25, 0.9);
+}
+
+/* HERO RIGHT ENGINEERING TELEMETRY PANEL */
+.hero-telemetry-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 18px;
+    padding: 28px;
+    backdrop-filter: blur(8px);
+}
+
+.telemetry-metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 20px;
+    text-align: center;
+}
+
+.telemetry-stat {
+    background: rgba(7, 13, 25, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 14px 8px;
+    border-radius: 12px;
+}
+
+.telemetry-stat strong {
+    display: block;
+    font-size: 20px;
+    color: var(--cyan-glow);
+    font-weight: 800;
+}
+
+.telemetry-stat span {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+/* =========================================================================
+   ⚡ CALLIT-INSPIRED ALTERNATING INFRASTRUCTURE BLOCKS
+   ========================================================================= */
+.deblest-section {
+    max-width: 1200px;
+    margin: 76px auto;
+    padding: 0 5%;
+}
+
+.section-intro-head {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 52px;
+}
+
+.section-tag-line {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--electric-blue);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 8px;
+}
+
+.section-intro-head h2 {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--navy-deep);
+    margin-bottom: 12px;
+}
+
+.section-intro-head p {
+    font-size: 14.5px;
+    color: var(--text-muted);
+}
+
+.alternating-pillar-row {
+    background: var(--white-card);
+    border: 1px solid var(--border-light);
+    border-radius: 20px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    margin-bottom: 32px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+}
+
+.alternating-pillar-row.reverse-row .pillar-media-box {
+    order: 2;
+}
+
+.pillar-media-box {
+    height: 100%;
+    min-height: 330px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    position: relative;
+}
+
+.pillar-media-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pillar-fallback-graphic {
+    text-align: center;
+    padding: 36px;
+}
+
+.pillar-fallback-graphic svg {
+    color: var(--cyan-glow);
+    margin-bottom: 14px;
+}
+
+.pillar-text-box {
+    padding: 42px;
+}
+
+.pillar-text-box h3 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--navy-deep);
+    margin-bottom: 12px;
+}
+
+.pillar-text-box p {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.75;
+    margin-bottom: 18px;
+}
+
+.deliverables-pill {
+    background: #f1f5f9;
+    border-left: 3px solid var(--electric-blue);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy-surface);
+    margin-bottom: 22px;
+}
+
+
+
+
+
+
+
+
+/* =========================================================================
+   🎓 EXECUTIVE FOUNDER & MENTOR SPOTLIGHT (ENGR. BLESSED OLUEBUBE AKUDINOBI)
+   ========================================================================= */
+.founder-spotlight-banner {
+    background: linear-gradient(135deg, var(--navy-deep) 0%, #102a43 100%);
+    color: #ffffff;
+    border-radius: 22px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 0.85fr 1.15fr;
+    align-items: center;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    box-shadow: 0 20px 44px rgba(7, 13, 25, 0.2);
+}
+
+.founder-portrait-frame {
+    height: 100%;
+    min-height: 380px;
+    background: #0b192c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.founder-portrait-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.founder-details-content {
+    padding: 46px;
+}
+
+.founder-cred-badge {
+    display: inline-block;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    color: #fcd34d;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 50px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.founder-details-content h2 {
+    font-size: 30px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    color: #ffffff;
+}
+
+.founder-role-line {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cyan-glow);
+    margin-bottom: 18px;
+}
+
+.founder-details-content p {
+    font-size: 14px;
+    color: #cbd5e1;
+    line-height: 1.8;
+    margin-bottom: 24px;
+}
+
+/* =========================================================================
+   🏗️ DEPLOYED FIELD PROJECTS GRID
+   ========================================================================= */
+.projects-showcase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 24px;
+}
+
+.project-deploy-card {
+    background: var(--white-card);
+    border: 1px solid var(--border-light);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.project-deploy-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(15, 23, 42, 0.08);
+}
+
+.project-deploy-img {
+    height: 210px;
+    background: #0f172a;
+    position: relative;
+}
+
+.project-deploy-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.project-loc-pill {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(7, 13, 25, 0.88);
+    color: var(--cyan-glow);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.project-deploy-body {
+    padding: 22px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.project-div-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--electric-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+}
+
+.project-deploy-body h3 {
+    font-size: 17.5px;
+    font-weight: 800;
+    color: var(--navy-deep);
+    margin-bottom: 8px;
+}
+
+.project-deploy-body p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.65;
+    flex: 1;
+}
+
+/* =========================================================================
+   📱 MOBILE RESPONSIVE
+   ========================================================================= */
+@media (max-width: 900px) {
+    .deblest-hero-grid,
+    .alternating-pillar-row,
+    .founder-spotlight-banner {
+        grid-template-columns: 1fr;
+    }
+
+    .alternating-pillar-row.reverse-row .pillar-media-box {
+        order: 0;
+    }
+
+    .deblest-hero-grid h1 {
+        font-size: 30px;
+    }
+
+    .pillar-text-box,
+    .founder-details-content {
+        padding: 28px 22px;
+    }
+}

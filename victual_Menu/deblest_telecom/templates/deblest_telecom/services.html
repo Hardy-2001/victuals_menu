@@ -1,0 +1,125 @@
+{% extends 'deblest_telecom/base.html' %}
+{% load static %}
+
+{% block title %}
+    {% if selected_division %}{{ selected_division.name }}{% else %}Engineering Solutions{% endif %} | {{ platform_config.business_name }}
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_index.css' %}">
+<link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_pages.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="deblest-page-banner">
+    <span class="page-banner-tag">Telecommunications &bull; Networking &bull; Electrical Power</span>
+    <h1>
+        {% if selected_division %}
+            {{ selected_division.banner_heading }}
+        {% else %}
+            Integrated Telecommunications, Network &amp; Power Solutions
+        {% endif %}
+    </h1>
+    <p>
+        {% if selected_division %}
+            {{ selected_division.description }}
+        {% else %}
+            Explore our core engineering divisions across Lagos and Nigeria—from RF/fiber deployment and enterprise network architecture to clean power integration and technical mentorship.
+        {% endif %}
+    </p>
+</section>
+
+<section class="page-content-wrap">
+    <!-- DIVISION FILTER PILLS -->
+    <div class="division-filter-pills">
+        <a href="{% url 'deblest_services_view' slug=platform_config.slug_name %}?division=all"
+           class="div-pill-btn {% if active_division_slug == 'all' %}active-div{% endif %}">
+            All Engineering Divisions
+        </a>
+        {% for div in service_divisions %}
+            <a href="{% url 'deblest_services_view' slug=platform_config.slug_name %}?division={{ div.slug }}"
+               class="div-pill-btn {% if active_division_slug == div.slug %}active-div{% endif %}">
+                {{ div.name }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <!-- CALLIT-STYLE DETAILED SERVICE BLOCKS -->
+    {% if selected_division %}
+        <div class="alternating-pillar-row">
+            <div class="pillar-media-box">
+                {% if selected_division.division_image %}
+                    <img src="{{ selected_division.division_image.url }}" alt="{{ selected_division.name }}">
+                {% else %}
+                    <div class="pillar-fallback-graphic">
+                        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <div style="font-size: 13px; font-weight: 700;">{{ selected_division.subtitle }}</div>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="pillar-text-box">
+                <span class="section-tag-line">Technical Scope &amp; Integration</span>
+                <h3>{{ selected_division.name }}</h3>
+                <p>{{ selected_division.description }}</p>
+                <div class="deliverables-pill">{{ selected_division.key_deliverables }}</div>
+                <button type="button" class="btn-electric-primary"
+                        onclick="openDeblestWhatsApp('{{ selected_division.name|escapejs }}')">
+                    Request Site Survey for This Service &rarr;
+                </button>
+            </div>
+        </div>
+    {% else %}
+        {% for div in service_divisions %}
+            <div class="alternating-pillar-row {% if forloop.counter|divisibleby:2 %}reverse-row{% endif %}">
+                <div class="pillar-media-box">
+                    {% if div.division_image %}
+                        <img src="{{ div.division_image.url }}" alt="{{ div.name }}">
+                    {% else %}
+                        <div class="pillar-fallback-graphic">
+                            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <div style="font-size: 13px; font-weight: 700;">{{ div.subtitle }}</div>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="pillar-text-box">
+                    <span class="section-tag-line">Division 0{{ forloop.counter }}</span>
+                    <h3>{{ div.name }}</h3>
+                    <p>{{ div.description }}</p>
+                    <div class="deliverables-pill">{{ div.key_deliverables }}</div>
+                    <button type="button" class="btn-electric-primary"
+                            onclick="openDeblestWhatsApp('{{ div.name|escapejs }}')">
+                        Request Site Survey &rarr;
+                    </button>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- RELATED FIELD DEPLOYMENTS -->
+    {% if filtered_projects %}
+        <div style="margin-top: 64px;">
+            <div class="section-intro-head">
+                <span class="section-tag-line">Verified Field Work</span>
+                <h2>Completed Deployments in This Division</h2>
+            </div>
+            <div class="projects-showcase-grid">
+                {% for proj in filtered_projects %}
+                    <article class="project-deploy-card">
+                        <div class="project-deploy-img">
+                            <span class="project-loc-pill">{{ proj.location }} &bull; {{ proj.completed_date }}</span>
+                            {% if proj.project_image %}
+                                <img src="{{ proj.project_image.url }}" alt="{{ proj.project_title }}">
+                            {% endif %}
+                        </div>
+                        <div class="project-deploy-body">
+                            <span class="project-div-tag">{{ proj.division.name|default:proj.client_sector }}</span>
+                            <h3>{{ proj.project_title }}</h3>
+                            <p>{{ proj.summary }}</p>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

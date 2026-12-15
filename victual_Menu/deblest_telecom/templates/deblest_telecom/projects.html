@@ -1,0 +1,47 @@
+{% extends 'deblest_telecom/base.html' %}
+{% load static %}
+
+{% block title %}Deployed Engineering Projects | {{ platform_config.business_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_index.css' %}">
+<link rel="stylesheet" href="{% static 'deblest_telecom/css/deblest_pages.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="deblest-page-banner">
+    <span class="page-banner-tag">Proven Field Execution Across Nigeria</span>
+    <h1>Telecommunications, Network &amp; Power Deployments</h1>
+    <p>Explore completed base station integrations, enterprise server room cabling, commercial WiFi rollouts, and backup power installations executed by Deblest Enterprise Nigeria Limited.</p>
+</section>
+
+<section class="page-content-wrap">
+    <div class="projects-showcase-grid">
+        {% for proj in all_projects %}
+            <article class="project-deploy-card">
+                <div class="project-deploy-img">
+                    <span class="project-loc-pill">{{ proj.location }} &bull; {{ proj.completed_date }}</span>
+                    {% if proj.project_image %}
+                        <img src="{{ proj.project_image.url }}" alt="{{ proj.project_title }}">
+                    {% endif %}
+                </div>
+                <div class="project-deploy-body">
+                    <span class="project-div-tag">{{ proj.division.name|default:proj.client_sector }}</span>
+                    <h3>{{ proj.project_title }}</h3>
+                    <p>{{ proj.summary }}</p>
+                </div>
+            </article>
+        {% empty %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: var(--white-card); border-radius: 16px; border: 1px dashed var(--border-light);">
+                <h3 style="font-size: 18px; color: var(--navy-deep); margin-bottom: 8px;">Field Project Portfolio Ready</h3>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 20px;">
+                    Log into the Portal Admin Dashboard to upload telecom site integrations, network racks, and electrical power installations.
+                </p>
+                <a href="{% url 'deblest_admin_login_view' slug=platform_config.slug_name %}" class="btn-electric-primary">
+                    Open Portal Admin &rarr;
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
